@@ -1,51 +1,76 @@
-//! Minimal end-to-end demo of buffa-generated message types produced by the
-//! published `buf.build/anthropics/buffa` BSR remote plugin.
+//! Published ReallyMe Buffa types generated with local Buf plugins.
 //!
-//! Run with `cargo run` from this directory. To regenerate `src/gen/` after
-//! editing `proto/`, run `buf generate` (or `task gen-bsr-quickstart-example`
-//! from the repository root).
+//! Run `./generate.sh` after editing the schema, then `cargo run`.
 
 mod gen;
 
-use buffa::{Message, MessageView};
+use buffa::{DecodeOptions, Message, MessageView};
 use gen::example::v1::{
     greeting::{Recipient, RecipientView},
     Greeting, GreetingView, Mood,
 };
 
-fn main() {
-    // 1. Construct a message. Generated structs implement `Default`, so you
-    //    only need to set the fields you care about. Enum variants keep the
-    //    proto name verbatim (`MOOD_FRIENDLY`); `EnumValue<E>` wraps an open
-    //    enum, and `.into()` converts from the bare variant.
+const MAX_MESSAGE_BYTES: usize = 4096;
+const RECURSION_LIMIT: u32 = 16;
+const SAMPLE_UNIX_SECONDS: i64 = 1_700_000_000;
+
+#[derive(Debug, Eq, PartialEq, thiserror::Error)]
+enum QuickstartErrorReason {
+    #[error("binary greeting is invalid or exceeds its limits")]
+    BinaryDecoding,
+    #[error("borrowed greeting is invalid")]
+    ViewDecoding,
+    #[error("greeting cannot be represented as protobuf JSON")]
+    JsonEncoding,
+    #[error("protobuf JSON greeting is invalid or exceeds its limits")]
+    JsonDecoding,
+    #[error("round-trip values differ")]
+    RoundTripMismatch,
+}
+
+fn decode_greeting(input: &[u8]) -> Result<Greeting, QuickstartErrorReason> {
+    DecodeOptions::new()
+        .with_max_message_size(MAX_MESSAGE_BYTES)
+        .with_recursion_limit(RECURSION_LIMIT)
+        .decode_from_slice(input)
+        .map_err(|_| QuickstartErrorReason::BinaryDecoding)
+}
+
+fn encode_json(greeting: &Greeting) -> Result<String, QuickstartErrorReason> {
+    serde_json::to_string_pretty(greeting).map_err(|_| QuickstartErrorReason::JsonEncoding)
+}
+
+fn decode_json(input: &str) -> Result<Greeting, QuickstartErrorReason> {
+    if input.len() > MAX_MESSAGE_BYTES {
+        return Err(QuickstartErrorReason::JsonDecoding);
+    }
+    serde_json::from_str(input).map_err(|_| QuickstartErrorReason::JsonDecoding)
+}
+
+fn main() -> Result<(), QuickstartErrorReason> {
     let greeting = Greeting {
         text: "Hello from buffa!".into(),
         at: buffa_types::google::protobuf::Timestamp {
-            seconds: 1_700_000_000,
+            seconds: SAMPLE_UNIX_SECONDS,
             nanos: 0,
             ..Default::default()
         }
         .into(),
         mood: Mood::MOOD_FRIENDLY.into(),
         recipient: Some(Recipient::Name("Buf".into())),
-        tags: vec!["demo".into(), "bsr".into()],
+        tags: vec!["example".into(), "local".into()],
         ..Default::default()
     };
 
-    // 2. Binary protobuf round-trip. `encode_to_vec` and `decode_from_slice`
-    //    come from the `buffa::Message` trait.
     let wire = greeting.encode_to_vec();
+    let decoded = decode_greeting(&wire)?;
+    if decoded != greeting {
+        return Err(QuickstartErrorReason::RoundTripMismatch);
+    }
     println!("encoded {} bytes", wire.len());
-    let decoded = Greeting::decode_from_slice(&wire).expect("decode failed");
-    assert_eq!(decoded, greeting);
 
-    // 3. Zero-copy view: read fields straight from the wire bytes without
-    //    materialising owned `String`/`Vec` allocations. The view type is
-    //    re-exported at the package root alongside the owned struct. View
-    //    fields are direct (`&str`, `RepeatedView<&str>`, …), not getters.
-    //    Oneof view enums (`RecipientView`) live in a `<message_name>` module
-    //    next to the owned `Recipient` enum.
-    let view = GreetingView::decode_view(&wire).expect("decode_view failed");
+    // The owned decoder validates the complete tree before its bytes are viewed.
+    let view = GreetingView::decode_view(&wire).map_err(|_| QuickstartErrorReason::ViewDecoding)?;
     println!("view text = {:?}", view.text);
     println!("view tags = {:?}", view.tags.iter().collect::<Vec<_>>());
     match view.recipient {
@@ -54,10 +79,15 @@ fn main() {
         _ => println!("view recipient = unset"),
     }
 
-    // 4. Proto3 JSON. Generated types implement `serde::Serialize` and
-    //    `serde::Deserialize` because the plugin runs with `json=true`.
-    let json = serde_json::to_string_pretty(&greeting).expect("to JSON");
+    let json = encode_json(&greeting)?;
+    let from_json = decode_json(&json)?;
+    if from_json != greeting {
+        return Err(QuickstartErrorReason::RoundTripMismatch);
+    }
     println!("{json}");
-    let from_json: Greeting = serde_json::from_str(&json).expect("from JSON");
-    assert_eq!(from_json, greeting);
+    Ok(())
 }
+
+#[cfg(test)]
+#[path = "round_trip_tests.rs"]
+mod round_trip_tests;

@@ -108,14 +108,28 @@ jobs:
       - name: JSON diagnostics downstream compatibility
         run: cargo test -p reallyme-buffa-codegen --test json_diagnostics_compile -- --ignored
 
-      # `examples/bsr-quickstart` is outside the workspace, and its `src/gen/`
-      # is checked-in output from the published BSR plugin, not in-tree
-      # codegen. Its runtime deps are pinned to the plugin's release (see its
-      # `Cargo.toml`), so this fails if the pins diverge or `src/gen/` is
-      # hand-edited. `--locked` keeps new upstream releases of its transitive
-      # deps from changing the result. (#427)
-      - name: Check bsr-quickstart example
-        run: cargo check --locked --manifest-path examples/bsr-quickstart/Cargo.toml
+      # This independent consumer verifies the published runtime and tools.
+      - name: Install published quickstart generators
+        run: |
+          cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked
+          cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked
+      - name: Install Buf for quickstart
+        uses: bufbuild/buf-setup-action@a47c93e0b1648d5651a065437926377d060baa99 # v1.50.0
+      - name: Check quickstart generator guards
+        run: python3 examples/bsr-quickstart/test_generate.py
+      - name: Verify quickstart generation
+        run: |
+          examples/bsr-quickstart/generate.sh
+          generated_status="$(git status --porcelain --untracked-files=all -- examples/bsr-quickstart/src/gen)"
+          if [[ -n "${generated_status}" ]]; then
+            printf '%s\n' "${generated_status}"
+            git diff -- examples/bsr-quickstart/src/gen
+            exit 1
+          fi
+      - name: Lint quickstart example
+        run: cargo clippy --locked --all-targets --all-features --manifest-path examples/bsr-quickstart/Cargo.toml -- -D warnings
+      - name: Test quickstart example
+        run: cargo test --locked --all-features --manifest-path examples/bsr-quickstart/Cargo.toml
 
   # ── Markdown lint ────────────────────────────────────────────────────────
   # Same pinned markdownlint-cli version as `task lint-md`. Node is

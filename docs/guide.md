@@ -131,7 +131,7 @@ plugins:
 mod gen;  // generated mod.rs handles #[allow] and module hierarchy
 ```
 
-The historical `examples/bsr-quickstart` demonstrates the upstream hosted plugin. For this fork, use the local plugin configurations above.
+`examples/bsr-quickstart` uses the published ReallyMe Buffa runtimes and the local plugin configurations above.
 
 With `reflection=true` (or `reflect_mode=bridge|vtable`) over many packages, add `shared_descriptor_pool=true` to **both** plugins. The descriptor set is then embedded once in a shared `__buffa_fds` module in the generated `mod.rs`, and every package's `descriptor_pool()` / `FILE_DESCRIPTOR_SET_BYTES` delegates to it — instead of each package embedding its own copy, which dominates crate size for large trees.
 

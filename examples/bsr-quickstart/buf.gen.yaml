@@ -1,25 +1,11 @@
-# Generates Rust message types from the published `buf.build/anthropics/buffa`
-# remote plugin. No local plugin install required — `buf generate` sends the
-# compiled proto descriptors to the Buf Schema Registry, which runs the plugin
-# remotely and returns the generated source.
-#
-# `file_per_package=true` emits one self-contained `<dotted.package>.rs` per
-# proto package. The hand-written `src/gen/mod.rs` wires them into nested
-# `pub mod` blocks. To have the `mod.rs` generated for you, install
-# `protoc-gen-buffa-packaging` locally and add it as a second plugin (and
-# drop `file_per_package=true`).
-#
-# The plugin reference is pinned so the generated output is reproducible and a
-# plugin update can't silently change it. `Cargo.toml` pins `buffa` /
-# `buffa-types` to the same release: bump all three together, then run
-# `task gen-bsr-quickstart-example`.
+# ReallyMe Buffa uses local plugins; no hosted fork plugin is published.
 version: v2
+clean: true
 plugins:
-  - remote: buf.build/anthropics/buffa:v0.9.2
+  - local: protoc-gen-reallyme-buffa
     out: src/gen
-    opt:
-      - file_per_package=true
-      # `json=true` and `views=true` are the published plugin's defaults;
-      # listed for clarity.
-      - json=true
-      - views=true
+    strategy: all
+    opt: [json=true, views=true]
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: src/gen
+    strategy: all
