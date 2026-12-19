@@ -944,6 +944,87 @@ pub mod codecs {
     /// the merge and returns `None`.
     pub struct MessageCodec<M>(PhantomData<fn() -> M>);
 
+    impl<M: Message + Default> MessageCodec<M> {
+        /// Decode a singular message extension with an explicit recursion
+        /// limit, returning `(message, max_submessage_depth_used)` or
+        /// `Err(DecodeError::RecursionLimitExceeded)` if the limit was hit.
+        /// Malformed non-depth errors return `Ok(None)` matching `decode`.
+        #[cfg(any(feature = "json", feature = "text"))]
+        pub(crate) fn decode_with_depth_limit(
+            number: u32,
+            fields: &UnknownFields,
+            recursion_limit: u32,
+        ) -> Result<Option<(M, u32)>, crate::DecodeError> {
+            let mut msg: Option<M> = None;
+            let (limit, elem) = extension_decode_cells();
+            let min_depth = core::cell::Cell::new(recursion_limit);
+            let ctx = crate::DecodeContext::new(recursion_limit, &limit)
+                .with_element_memory(&elem)
+                .with_min_depth_seen(&min_depth);
+            for f in fields.iter().filter(|f| f.number == number) {
+                if let UnknownFieldData::LengthDelimited(bytes) = &f.data {
+                    let m = msg.get_or_insert_with(M::default);
+                    if let Err(err) = m.merge(&mut &bytes[..], ctx) {
+                        if matches!(err, crate::DecodeError::RecursionLimitExceeded) {
+                            return Err(err);
+                        }
+                        return Ok(None);
+                    }
+                }
+            }
+            let used = recursion_limit.saturating_sub(min_depth.get());
+            Ok(msg.map(|m| (m, used)))
+        }
+
+        /// Decode each element of a repeated message extension with an
+        /// explicit recursion limit, returning `(element, max_submessage_depth_used)`
+        /// per element. Surfaces `RecursionLimitExceeded` rather than silently
+        /// skipping over-deep elements.
+        #[cfg(feature = "json")]
+        pub(crate) fn decode_repeated_with_depth_limit(
+            number: u32,
+            fields: &UnknownFields,
+            recursion_limit: u32,
+        ) -> Result<Vec<(M, u32)>, crate::DecodeError> {
+            let (limit, elem) = extension_decode_cells();
+            let mut out = Vec::new();
+            for f in fields.iter().filter(|f| f.number == number) {
+                let UnknownFieldData::LengthDelimited(bytes) = &f.data else {
+                    continue;
+                };
+                if elem.get() == 0 {
+                    break;
+                }
+                let min_depth = core::cell::Cell::new(recursion_limit);
+                let ctx = crate::DecodeContext::new(recursion_limit, &limit)
+                    .with_element_memory(&elem)
+                    .with_min_depth_seen(&min_depth);
+                let res = ctx
+                    .register_element_memory(core::mem::size_of::<M>())
+                    .and_then(|()| {
+                        let mut m = M::default();
+                        m.merge(&mut &bytes[..], ctx)?;
+                        Ok(m)
+                    });
+                match res {
+                    Ok(m) => {
+                        let used = recursion_limit.saturating_sub(min_depth.get());
+                        out.push((m, used));
+                    }
+                    Err(crate::DecodeError::RecursionLimitExceeded) => {
+                        return Err(crate::DecodeError::RecursionLimitExceeded);
+                    }
+                    Err(crate::DecodeError::ElementMemoryLimitExceeded) => {
+                        ctx.exhaust_element_memory();
+                        break;
+                    }
+                    Err(_) => {}
+                }
+            }
+            Ok(out)
+        }
+    }
+
     impl<M: Message + Default> ExtensionCodec for MessageCodec<M> {
         type Value = M;
         type Output = Option<M>;
@@ -1020,6 +1101,42 @@ pub mod codecs {
     /// (same as [`MessageCodec`]). Any malformed record aborts and returns
     /// `None`.
     pub struct GroupCodec<M>(PhantomData<fn() -> M>);
+
+    impl<M: Message + Default> GroupCodec<M> {
+        /// Decode a singular group extension with an explicit recursion limit.
+        #[cfg(feature = "text")]
+        pub(crate) fn decode_with_depth_limit(
+            number: u32,
+            fields: &UnknownFields,
+            recursion_limit: u32,
+        ) -> Result<Option<(M, u32)>, crate::DecodeError> {
+            let mut msg: Option<M> = None;
+            let (limit, elem) = extension_decode_cells();
+            let min_depth = core::cell::Cell::new(recursion_limit);
+            let ctx = crate::DecodeContext::new(recursion_limit, &limit)
+                .with_element_memory(&elem)
+                .with_min_depth_seen(&min_depth);
+            for f in fields.iter().filter(|f| f.number == number) {
+                if let UnknownFieldData::Group(inner) = &f.data {
+                    let m = msg.get_or_insert_with(M::default);
+                    #[cfg(feature = "zeroize")]
+                    let mut buf = zeroize::Zeroizing::new(Vec::with_capacity(inner.encoded_len()));
+                    #[cfg(not(feature = "zeroize"))]
+                    let mut buf = Vec::with_capacity(inner.encoded_len());
+                    let vec: &mut Vec<u8> = &mut buf;
+                    inner.write_to(vec);
+                    if let Err(err) = m.merge(&mut &buf[..], ctx) {
+                        if matches!(err, crate::DecodeError::RecursionLimitExceeded) {
+                            return Err(err);
+                        }
+                        return Ok(None);
+                    }
+                }
+            }
+            let used = recursion_limit.saturating_sub(min_depth.get());
+            Ok(msg.map(|m| (m, used)))
+        }
+    }
 
     impl<M: Message + Default> ExtensionCodec for GroupCodec<M> {
         type Value = M;
@@ -1233,11 +1350,20 @@ pub mod codecs {
 
     /// Decodes a repeated extension under the crate-default budgets.
     fn decode_repeated<C: SingularCodec>(number: u32, fields: &UnknownFields) -> Vec<C::Value> {
+        decode_repeated_with_recursion_limit::<C>(number, fields, crate::RECURSION_LIMIT)
+    }
+
+    /// Decodes a repeated extension under the crate-default element/unknown
+    /// budgets and a caller-supplied recursion limit.
+    pub(crate) fn decode_repeated_with_recursion_limit<C: SingularCodec>(
+        number: u32,
+        fields: &UnknownFields,
+        recursion_limit: u32,
+    ) -> Vec<C::Value> {
         // Every element stays live in the returned `Vec`, so one budget
         // covers all of them.
         let (limit, elem) = extension_decode_cells();
-        let ctx =
-            crate::DecodeContext::new(crate::RECURSION_LIMIT, &limit).with_element_memory(&elem);
+        let ctx = crate::DecodeContext::new(recursion_limit, &limit).with_element_memory(&elem);
         decode_repeated_with_context::<C>(number, fields, ctx)
     }
 

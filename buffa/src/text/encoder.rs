@@ -303,6 +303,16 @@ impl<'a> TextEncoder<'a> {
     /// # Errors
     ///
     /// Propagates [`core::fmt::Error`] from the underlying writer.
+    /// Remaining nesting depth budget available when decoding an embedded
+    /// `Any` or extension payload whose body will be written inside a new
+    /// `{ ... }` block (`self.depth + 1`).
+    #[inline]
+    pub(crate) fn remaining_decode_depth(&self) -> u32 {
+        MAX_ANY_EXPANSION_DEPTH
+            .saturating_sub(self.depth)
+            .saturating_sub(1)
+    }
+
     pub fn try_write_any_expanded(
         &mut self,
         type_url: &str,
@@ -318,10 +328,13 @@ impl<'a> TextEncoder<'a> {
         let Some(entry) = crate::type_registry::global_text_any(type_url) else {
             return Ok(false);
         };
-        // An `Any` whose payload is another `Any` re-enters here through the
-        // registered encoder. Past the cap, fall back to the vanilla
-        // `type_url`/`value` form: still valid textproto, and finite.
-        if self.any_depth >= MAX_ANY_EXPANSION_DEPTH {
+        // An `Any` whose payload is another `Any` (or deep sub-messages
+        // ending in an `Any`) re-enters here through the registered encoder.
+        // Check total `self.depth` as well as `any_depth` so alternating
+        // regular messages and `Any` hops share one `MAX_ANY_EXPANSION_DEPTH`
+        // budget. Past the cap, fall back to the vanilla `type_url`/`value`
+        // form: still valid textproto, and finite.
+        if self.depth >= MAX_ANY_EXPANSION_DEPTH || self.any_depth >= MAX_ANY_EXPANSION_DEPTH {
             return Ok(false);
         }
         self.write_extension_name(type_url)?;
@@ -358,10 +371,12 @@ impl<'a> TextEncoder<'a> {
             return Ok(());
         }
         // Self-referential extensions decoded opaquely into `UnknownFields`
-        // re-enter here through the registered encoder. Bound nesting so
-        // nested extension payloads cannot overflow the stack.
-        if self.ext_depth >= MAX_ANY_EXPANSION_DEPTH {
-            return Err(core::fmt::Error);
+        // re-enter here through the registered encoder. Stop expanding once
+        // total nesting depth or extension depth reaches the cap — returning
+        // `Ok(())` rather than `Err(fmt::Error)` so enclosing messages still
+        // emit their closing braces cleanly instead of truncating output.
+        if self.depth >= MAX_ANY_EXPANSION_DEPTH || self.ext_depth >= MAX_ANY_EXPANSION_DEPTH {
+            return Ok(());
         }
         // One `text_encode` call per field number: the entry reads every
         // record at that number. Mirrors JSON's `serialize_extensions` dedup
@@ -1089,7 +1104,7 @@ mod tests {
     }
 
     #[test]
-    fn write_extension_fields_enforces_ext_depth_cap() {
+    fn write_extension_fields_stops_expanding_at_depth_cap_without_truncating() {
         use crate::unknown_fields::UnknownField;
         let mut fields = UnknownFields::new();
         fields.push(UnknownField {
@@ -1097,10 +1112,22 @@ mod tests {
             data: UnknownFieldData::Varint(1),
         });
         let mut s = String::new();
-        let mut enc = TextEncoder::new(&mut s);
-        enc.ext_depth = MAX_ANY_EXPANSION_DEPTH;
-        assert!(enc
-            .write_extension_fields("test.Extendee", &fields)
-            .is_err());
+        {
+            let mut enc = TextEncoder::new(&mut s);
+            enc.ext_depth = MAX_ANY_EXPANSION_DEPTH;
+            // Must return Ok(()) (leaving enclosing braces balanced) and emit nothing.
+            enc.write_extension_fields("test.Extendee", &fields)
+                .expect("depth cap must stop expanding cleanly without fmt::Error");
+        }
+        assert!(s.is_empty(), "expected no output past cap, got: {s}");
+
+        // Total `self.depth` at the cap must stop expanding as well.
+        {
+            let mut enc = TextEncoder::new(&mut s);
+            enc.depth = MAX_ANY_EXPANSION_DEPTH;
+            enc.write_extension_fields("test.Extendee", &fields)
+                .expect("total depth cap must stop expanding cleanly");
+        }
+        assert!(s.is_empty(), "expected no output past total depth cap, got: {s}");
     }
 }

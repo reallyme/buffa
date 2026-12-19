@@ -126,6 +126,7 @@ impl WktKind {
         d: D,
         flags: ParseFlags,
         budget: &Cell<usize>,
+        depth: u32,
     ) -> Result<DynamicMessage, D::Error> {
         // Two WKTs consult `ignore_unknown`: `Any` recurses into a
         // user-defined message type, and `Empty` parses from a plain object
@@ -133,7 +134,7 @@ impl WktKind {
         // scalar (a type error, never an unknown field) or are open schemas
         // that accept any member by construction.
         match self {
-            Self::Any => deserialize_any(pool, midx, d, flags, budget),
+            Self::Any => deserialize_any(pool, midx, d, flags, budget, depth),
             Self::Timestamp => {
                 let s = buffa::json_helpers::wkt::deserialize_string(d)?;
                 // This parsing buffer is distinct from any accepted owned payload.
@@ -274,9 +275,9 @@ impl WktKind {
                 }
                 Ok(m)
             }
-            Self::Struct => deserialize_struct(pool, midx, d, budget),
-            Self::ListValue => deserialize_list_value(pool, midx, d, budget),
-            Self::JsonValue => deserialize_json_value(pool, midx, d, budget),
+            Self::Struct => deserialize_struct(pool, midx, d, budget, depth),
+            Self::ListValue => deserialize_list_value(pool, midx, d, budget, depth),
+            Self::JsonValue => deserialize_json_value(pool, midx, d, budget, depth),
         }
     }
 }
@@ -379,11 +380,13 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
     midx: MessageIndex,
     d: D,
     budget: &Cell<usize>,
+    depth: u32,
 ) -> Result<DynamicMessage, D::Error> {
     struct ValueVisitor<'a> {
         pool: Arc<DescriptorPool>,
         midx: MessageIndex,
         budget: &'a Cell<usize>,
+        depth: u32,
     }
     impl<'de> Visitor<'de> for ValueVisitor<'_> {
         type Value = DynamicMessage;
@@ -437,6 +440,7 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
         }
         buffa::json_helpers::reject_other_json_kinds!(i128, u128, bytes, byte_buf);
         fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+            let inner_depth = descend_de(self.depth)?;
             let lv_idx = self
                 .pool
                 .message_index("google.protobuf.ListValue")
@@ -445,6 +449,7 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
                 pool: Arc::clone(&self.pool),
                 midx: lv_idx,
                 budget: self.budget,
+                depth: inner_depth,
             }
             .visit_seq(seq)?;
             let mut m = DynamicMessage::new(self.pool, self.midx);
@@ -452,6 +457,7 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
             Ok(m)
         }
         fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+            let inner_depth = descend_de(self.depth)?;
             let s_idx = self
                 .pool
                 .message_index("google.protobuf.Struct")
@@ -460,6 +466,7 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
                 pool: Arc::clone(&self.pool),
                 midx: s_idx,
                 budget: self.budget,
+                depth: inner_depth,
             }
             .visit_map(map)?;
             let mut m = DynamicMessage::new(self.pool, self.midx);
@@ -467,13 +474,19 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
             Ok(m)
         }
     }
-    d.deserialize_any(ValueVisitor { pool, midx, budget })
+    d.deserialize_any(ValueVisitor {
+        pool,
+        midx,
+        budget,
+        depth,
+    })
 }
 
 struct StructVisitor<'a> {
     pool: Arc<DescriptorPool>,
     midx: MessageIndex,
     budget: &'a Cell<usize>,
+    depth: u32,
 }
 
 impl<'de> Visitor<'de> for StructVisitor<'_> {
@@ -501,17 +514,15 @@ impl<'de> Visitor<'de> for StructVisitor<'_> {
             .ok_or_else(|| de::Error::custom("Value not in pool"))?;
         let mut fields: Vec<(MapKey, Value)> = Vec::new();
         while let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
-            if key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
-                #[cfg(feature = "zeroize")]
-                {
-                    let mut key = key;
-                    buffa::sensitive::Zeroize::zeroize(&mut key);
-                }
+            #[cfg(feature = "zeroize")]
+            let mut key = buffa::sensitive::Zeroizing::new(key);
+            if key.as_str() == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                 return Err(de::Error::invalid_type(
                     de::Unexpected::Other("number"),
                     &self,
                 ));
             }
+            let inner_depth = descend_de(self.depth)?;
             // The Value seed deliberately doesn't carry the parse flags:
             // `google.protobuf.Value` is a closed schema (null/bool/number/
             // string/Struct/ListValue) that cannot recurse into a
@@ -522,12 +533,15 @@ impl<'de> Visitor<'de> for StructVisitor<'_> {
                 msg_idx: value_idx,
                 flags: ParseFlags::default(),
                 budget: self.budget,
+                depth: inner_depth,
             })?;
             // `Struct.fields` is `map<string, Value>`.
             charge(
                 self.budget,
                 core::mem::size_of::<MapKey>() + core::mem::size_of::<Value>(),
             )?;
+            #[cfg(feature = "zeroize")]
+            let key = core::mem::take(&mut *key);
             fields.push((MapKey::String(key), Value::Message(v)));
         }
         let mut m = DynamicMessage::new(self.pool, self.midx);
@@ -541,10 +555,16 @@ fn deserialize_struct<'de, D: Deserializer<'de>>(
     midx: MessageIndex,
     d: D,
     budget: &Cell<usize>,
+    depth: u32,
 ) -> Result<DynamicMessage, D::Error> {
     // `deserialize_any` here and below so a mismatched kind reaches the
     // visitor, whose rejections name the JSON kind but not the value.
-    let visitor = StructVisitor { pool, midx, budget };
+    let visitor = StructVisitor {
+        pool,
+        midx,
+        budget,
+        depth,
+    };
     if d.is_human_readable() {
         d.deserialize_any(visitor)
     } else {
@@ -556,6 +576,7 @@ struct ListValueVisitor<'a> {
     pool: Arc<DescriptorPool>,
     midx: MessageIndex,
     budget: &'a Cell<usize>,
+    depth: u32,
 }
 
 impl<'de> Visitor<'de> for ListValueVisitor<'_> {
@@ -582,6 +603,7 @@ impl<'de> Visitor<'de> for ListValueVisitor<'_> {
             .message_index("google.protobuf.Value")
             .ok_or_else(|| de::Error::custom("Value not in pool"))?;
         let mut items = Vec::new();
+        let inner_depth = descend_de(self.depth)?;
         // See `StructVisitor::visit_map` for why the Value seed doesn't
         // carry the parse flags.
         while let Some(v) = seq.next_element_seed(NestedSeed {
@@ -589,6 +611,7 @@ impl<'de> Visitor<'de> for ListValueVisitor<'_> {
             msg_idx: value_idx,
             flags: ParseFlags::default(),
             budget: self.budget,
+            depth: inner_depth,
         })? {
             // `ListValue.values` is `repeated Value`.
             charge(self.budget, core::mem::size_of::<Value>())?;
@@ -605,8 +628,14 @@ fn deserialize_list_value<'de, D: Deserializer<'de>>(
     midx: MessageIndex,
     d: D,
     budget: &Cell<usize>,
+    depth: u32,
 ) -> Result<DynamicMessage, D::Error> {
-    let visitor = ListValueVisitor { pool, midx, budget };
+    let visitor = ListValueVisitor {
+        pool,
+        midx,
+        budget,
+        depth,
+    };
     if d.is_human_readable() {
         d.deserialize_any(visitor)
     } else {
@@ -693,6 +722,7 @@ fn deserialize_any<'de, D: Deserializer<'de>>(
     d: D,
     flags: ParseFlags,
     budget: &Cell<usize>,
+    depth: u32,
 ) -> Result<DynamicMessage, D::Error> {
     use buffa::json_helpers::buffered;
     use serde::de::Error as _;
@@ -745,20 +775,24 @@ fn deserialize_any<'de, D: Deserializer<'de>>(
         serde_json::Value::Object(obj)
     };
     // Re-deserialize the inner JSON value into the inner message type,
-    // propagating the lenient-parsing flag. The inner parse draws on the
-    // outer budget.
+    // propagating the lenient-parsing flag and consuming one level of the
+    // shared nesting budget.
+    let inner_depth = descend_de(depth)?;
     let inner = NestedSeed {
         pool: Arc::clone(&pool),
         msg_idx: inner_idx,
         flags,
         budget,
+        depth: inner_depth,
     }
     .deserialize(inner_json)
     .map_err(|e| {
-        // The budget error keeps its own text at any `Any` depth, so
-        // `DynamicMessageSeed::is_element_memory_limit_error` recognises it.
+        // The budget and nesting errors keep their own text at any `Any` depth,
+        // so `DynamicMessageSeed::is_element_memory_limit_error` recognises it.
         if DynamicMessageSeed::is_element_memory_limit_error(&e) {
             D::Error::custom(ELEMENT_MEMORY_LIMIT_EXCEEDED)
+        } else if e.to_string().contains("message nesting depth exceeds") {
+            de_nesting_too_deep()
         } else {
             D::Error::custom(if inner_wkt.is_some_and(WktKind::uses_any_value_wrapping) {
                 JsonValueError::AnyWellKnownType

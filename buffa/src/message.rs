@@ -154,6 +154,10 @@ pub struct DecodeContext<'a> {
     /// length-delimited message; 0 when the message runs to the end of the
     /// buffer.
     message_end: usize,
+    /// Optional tracker for the lowest `depth` reached during this decode,
+    /// used by `Any`/extension expansion to measure how many nesting levels
+    /// a decoded payload actually consumed.
+    min_depth_seen: Option<&'a core::cell::Cell<u32>>,
 }
 
 impl<'a> DecodeContext<'a> {
@@ -167,7 +171,17 @@ impl<'a> DecodeContext<'a> {
             reject_unknown_fields: unknown_field_limit.get() == 0,
             element_memory_remaining: None,
             message_end: 0,
+            min_depth_seen: None,
         }
+    }
+
+    /// Record the minimum `depth` reached during this decode in `cell`.
+    #[cfg(any(feature = "json", feature = "text"))]
+    #[inline]
+    #[must_use]
+    pub(crate) fn with_min_depth_seen(mut self, cell: &'a core::cell::Cell<u32>) -> Self {
+        self.min_depth_seen = Some(cell);
+        self
     }
 
     /// The number of bytes of the buffer that follow the innermost enclosing
@@ -293,6 +307,11 @@ impl<'a> DecodeContext<'a> {
             .depth
             .checked_sub(1)
             .ok_or(DecodeError::RecursionLimitExceeded)?;
+        if let Some(min_seen) = self.min_depth_seen {
+            if depth < min_seen.get() {
+                min_seen.set(depth);
+            }
+        }
         Ok(Self { depth, ..self })
     }
 

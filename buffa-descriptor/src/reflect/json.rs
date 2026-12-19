@@ -721,6 +721,20 @@ impl DynamicMessageSeed {
     }
 }
 
+/// The serde error for deserialization nesting exhausting the
+/// [`RECURSION_LIMIT`] budget.
+fn de_nesting_too_deep<E: de::Error>() -> E {
+    E::custom(format_args!(
+        "message nesting depth exceeds buffa::RECURSION_LIMIT ({RECURSION_LIMIT}) during JSON \
+         deserialization"
+    ))
+}
+
+/// Consume one level of deserialization nesting budget, or fail with a serde error.
+fn descend_de<E: de::Error>(depth: u32) -> Result<u32, E> {
+    depth.checked_sub(1).ok_or_else(de_nesting_too_deep)
+}
+
 impl<'de> DeserializeSeed<'de> for DynamicMessageSeed {
     type Value = DynamicMessage;
 
@@ -732,6 +746,7 @@ impl<'de> DeserializeSeed<'de> for DynamicMessageSeed {
             msg_idx: self.msg_idx,
             flags: self.flags,
             budget: &budget,
+            depth: RECURSION_LIMIT,
         }
         .deserialize(d)
     }
@@ -758,6 +773,7 @@ struct NestedSeed<'a> {
     msg_idx: MessageIndex,
     flags: ParseFlags,
     budget: &'a Cell<usize>,
+    depth: u32,
 }
 
 impl<'de> DeserializeSeed<'de> for NestedSeed<'_> {
@@ -766,7 +782,14 @@ impl<'de> DeserializeSeed<'de> for NestedSeed<'_> {
     fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
         let md = self.pool.message(self.msg_idx);
         if let Some(wkt) = WktKind::from_full_name(&md.full_name) {
-            return wkt.deserialize_message(self.pool, self.msg_idx, d, self.flags, self.budget);
+            return wkt.deserialize_message(
+                self.pool,
+                self.msg_idx,
+                d,
+                self.flags,
+                self.budget,
+                self.depth,
+            );
         }
         // `deserialize_any` so a non-object reaches the visitor, whose
         // rejections name the JSON kind but not the value.
@@ -779,6 +802,7 @@ impl<'de> DeserializeSeed<'de> for NestedSeed<'_> {
             msg_idx: self.msg_idx,
             flags: self.flags,
             budget: self.budget,
+            depth: self.depth,
         };
         if typed_map {
             d.deserialize_map(visitor)
@@ -793,6 +817,7 @@ struct MessageVisitor<'a> {
     msg_idx: MessageIndex,
     flags: ParseFlags,
     budget: &'a Cell<usize>,
+    depth: u32,
 }
 
 impl<'de> Visitor<'de> for MessageVisitor<'_> {
@@ -905,6 +930,7 @@ impl<'de> Visitor<'de> for MessageVisitor<'_> {
                 enum_type,
                 flags: self.flags,
                 budget: self.budget,
+                depth: self.depth,
             })?;
             // null → leave the field unset (per spec, except NullValue which
             // FieldSeed handles).
@@ -968,6 +994,7 @@ struct FieldSeed<'a> {
     enum_type: Option<EnumType>,
     flags: ParseFlags,
     budget: &'a Cell<usize>,
+    depth: u32,
 }
 
 impl<'de> DeserializeSeed<'de> for FieldSeed<'_> {
@@ -984,6 +1011,7 @@ impl<'de> DeserializeSeed<'de> for FieldSeed<'_> {
                 enum_type: self.enum_type,
                 flags: self.flags,
                 budget: self.budget,
+                depth: self.depth,
             }
             .deserialize(d),
             FieldKind::List(sk) => {
@@ -993,6 +1021,7 @@ impl<'de> DeserializeSeed<'de> for FieldSeed<'_> {
                     enum_type: self.enum_type,
                     flags: self.flags,
                     budget: self.budget,
+                    depth: self.depth,
                 };
                 if d.is_human_readable() {
                     d.deserialize_any(visitor)
@@ -1008,6 +1037,7 @@ impl<'de> DeserializeSeed<'de> for FieldSeed<'_> {
                     enum_type: self.enum_type,
                     flags: self.flags,
                     budget: self.budget,
+                    depth: self.depth,
                 };
                 if d.is_human_readable() {
                     d.deserialize_any(visitor)
@@ -1025,6 +1055,7 @@ struct SingularSeed<'a> {
     enum_type: Option<EnumType>,
     flags: ParseFlags,
     budget: &'a Cell<usize>,
+    depth: u32,
 }
 
 impl<'de> DeserializeSeed<'de> for SingularSeed<'_> {
@@ -1035,6 +1066,7 @@ impl<'de> DeserializeSeed<'de> for SingularSeed<'_> {
             SingularKind::Scalar(sc) => deserialize_optional_scalar(sc, d),
             SingularKind::Enum(eidx) => deserialize_enum(self.pool, eidx, self.enum_type, d),
             SingularKind::Message(midx) => {
+                let inner_depth = descend_de(self.depth)?;
                 // `google.protobuf.Value` treats JSON `null` as a present
                 // `null_value` member, not "unset" — dispatch straight to the
                 // WKT seed so its visitor sees the unit token.
@@ -1044,6 +1076,7 @@ impl<'de> DeserializeSeed<'de> for SingularSeed<'_> {
                         msg_idx: midx,
                         flags: self.flags,
                         budget: self.budget,
+                        depth: inner_depth,
                     }
                     .deserialize(d)
                     .map(|m| Some(Value::Message(m)));
@@ -1054,6 +1087,7 @@ impl<'de> DeserializeSeed<'de> for SingularSeed<'_> {
                     midx,
                     flags: self.flags,
                     budget: self.budget,
+                    depth: inner_depth,
                 })
             }
         }
@@ -1092,6 +1126,7 @@ struct NestedMessageVisitor<'a> {
     midx: MessageIndex,
     flags: ParseFlags,
     budget: &'a Cell<usize>,
+    depth: u32,
 }
 
 impl<'de> Visitor<'de> for NestedMessageVisitor<'_> {
@@ -1115,6 +1150,7 @@ impl<'de> Visitor<'de> for NestedMessageVisitor<'_> {
             msg_idx: self.midx,
             flags: self.flags,
             budget: self.budget,
+            depth: self.depth,
         }
         .deserialize(d)
         .map(|m| Some(Value::Message(m)))
@@ -1446,6 +1482,7 @@ struct ListVisitor<'a> {
     enum_type: Option<EnumType>,
     flags: ParseFlags,
     budget: &'a Cell<usize>,
+    depth: u32,
 }
 
 impl<'de> Visitor<'de> for ListVisitor<'_> {
@@ -1472,6 +1509,7 @@ impl<'de> Visitor<'de> for ListVisitor<'_> {
             enum_type: self.enum_type,
             flags: self.flags,
             budget: self.budget,
+            depth: self.depth,
         })? {
             // Per the spec, repeated fields cannot contain null elements.
             let v = v.ok_or_else(|| de::Error::custom("null element in repeated field"))?;
@@ -1492,6 +1530,7 @@ struct MapFieldVisitor<'a> {
     enum_type: Option<EnumType>,
     flags: ParseFlags,
     budget: &'a Cell<usize>,
+    depth: u32,
 }
 
 impl<'de> Visitor<'de> for MapFieldVisitor<'_> {
@@ -1524,6 +1563,7 @@ impl<'de> Visitor<'de> for MapFieldVisitor<'_> {
                 enum_type: self.enum_type,
                 flags: self.flags,
                 budget: self.budget,
+                depth: self.depth,
             })?;
             let v = v.ok_or_else(|| de::Error::custom("null value in map field"))?;
             charge(
