@@ -307,7 +307,6 @@ pub struct FileDescriptorSet {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub file: ::buffa::alloc::vec::Vec<FileDescriptorProto>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -425,7 +424,7 @@ impl ::buffa::text::TextFormat for FileDescriptorSet {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in &self.file {
+        for __v in self.file.iter() {
             enc.write_field_name("file")?;
             enc.write_message(__v)?;
         }
@@ -893,7 +892,7 @@ impl FileDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.name = Some(value.into());
+        self.name = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -903,7 +902,7 @@ impl FileDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.package = Some(value.into());
+        self.package = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -913,14 +912,14 @@ impl FileDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.syntax = Some(value.into());
+        self.syntax = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::edition`] to `Some(value)`, consuming and returning `self`.
     pub fn with_edition(mut self, value: impl ::core::convert::Into<Edition>) -> Self {
-        self.edition = Some(value.into());
+        self.edition = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -944,10 +943,10 @@ impl ::buffa::Message for FileDescriptorProto {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.package {
+        if let ::core::option::Option::Some(ref v) = self.package {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in &self.dependency {
@@ -1007,10 +1006,10 @@ impl ::buffa::Message for FileDescriptorProto {
         for v in &self.weak_dependency {
             size += 1u64 + ::buffa::types::int32_encoded_len(*v) as u64;
         }
-        if let Some(ref v) = self.syntax {
+        if let ::core::option::Option::Some(ref v) = self.syntax {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.edition {
+        if let ::core::option::Option::Some(ref v) = self.edition {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         for v in &self.option_dependency {
@@ -1026,10 +1025,10 @@ impl ::buffa::Message for FileDescriptorProto {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(ref v) = self.package {
+        if let ::core::option::Option::Some(ref v) = self.package {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
         for v in &self.dependency {
@@ -1089,10 +1088,10 @@ impl ::buffa::Message for FileDescriptorProto {
         for v in &self.weak_dependency {
             ::buffa::types::put_int32_field(11u32, *v, buf);
         }
-        if let Some(ref v) = self.syntax {
+        if let ::core::option::Option::Some(ref v) = self.syntax {
             ::buffa::types::put_string_field(12u32, v, buf);
         }
-        if let Some(ref v) = self.edition {
+        if let ::core::option::Option::Some(ref v) = self.edition {
             ::buffa::types::put_int32_field(14u32, v.to_i32(), buf);
         }
         for v in &self.option_dependency {
@@ -1398,35 +1397,35 @@ impl ::buffa::text::TextFormat for FileDescriptorProto {
             enc.write_field_name("edition")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in &self.dependency {
+        for __v in self.dependency.iter() {
             enc.write_field_name("dependency")?;
             enc.write_string(__v)?;
         }
-        for __v in &self.public_dependency {
+        for __v in self.public_dependency.iter() {
             enc.write_field_name("public_dependency")?;
             enc.write_i32(*__v)?;
         }
-        for __v in &self.weak_dependency {
+        for __v in self.weak_dependency.iter() {
             enc.write_field_name("weak_dependency")?;
             enc.write_i32(*__v)?;
         }
-        for __v in &self.option_dependency {
+        for __v in self.option_dependency.iter() {
             enc.write_field_name("option_dependency")?;
             enc.write_string(__v)?;
         }
-        for __v in &self.message_type {
+        for __v in self.message_type.iter() {
             enc.write_field_name("message_type")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.enum_type {
+        for __v in self.enum_type.iter() {
             enc.write_field_name("enum_type")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.service {
+        for __v in self.service.iter() {
             enc.write_field_name("service")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.extension {
+        for __v in self.extension.iter() {
             enc.write_field_name("extension")?;
             enc.write_message(__v)?;
         }
@@ -1736,7 +1735,7 @@ impl DescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.name = Some(value.into());
+        self.name = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -1746,7 +1745,7 @@ impl DescriptorProto {
         mut self,
         value: impl ::core::convert::Into<SymbolVisibility>,
     ) -> Self {
-        self.visibility = Some(value.into());
+        self.visibility = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -1770,7 +1769,7 @@ impl ::buffa::Message for DescriptorProto {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in &self.field {
@@ -1840,7 +1839,7 @@ impl ::buffa::Message for DescriptorProto {
         for v in &self.reserved_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.visibility {
+        if let ::core::option::Option::Some(ref v) = self.visibility {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -1853,7 +1852,7 @@ impl ::buffa::Message for DescriptorProto {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
         for v in &self.field {
@@ -1923,7 +1922,7 @@ impl ::buffa::Message for DescriptorProto {
         for v in &self.reserved_name {
             ::buffa::types::put_string_field(10u32, v, buf);
         }
-        if let Some(ref v) = self.visibility {
+        if let ::core::option::Option::Some(ref v) = self.visibility {
             ::buffa::types::put_int32_field(11u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -2125,35 +2124,35 @@ impl ::buffa::text::TextFormat for DescriptorProto {
             enc.write_field_name("visibility")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in &self.field {
+        for __v in self.field.iter() {
             enc.write_field_name("field")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.extension {
+        for __v in self.extension.iter() {
             enc.write_field_name("extension")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.nested_type {
+        for __v in self.nested_type.iter() {
             enc.write_field_name("nested_type")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.enum_type {
+        for __v in self.enum_type.iter() {
             enc.write_field_name("enum_type")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.extension_range {
+        for __v in self.extension_range.iter() {
             enc.write_field_name("extension_range")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.oneof_decl {
+        for __v in self.oneof_decl.iter() {
             enc.write_field_name("oneof_decl")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.reserved_range {
+        for __v in self.reserved_range.iter() {
             enc.write_field_name("reserved_range")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.reserved_name {
+        for __v in self.reserved_name.iter() {
             enc.write_field_name("reserved_name")?;
             enc.write_string(__v)?;
         }
@@ -2361,14 +2360,14 @@ pub mod descriptor_proto {
         #[inline]
         ///Sets [`Self::start`] to `Some(value)`, consuming and returning `self`.
         pub fn with_start(mut self, value: i32) -> Self {
-            self.start = Some(value);
+            self.start = ::core::option::Option::Some(value);
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
         #[inline]
         ///Sets [`Self::end`] to `Some(value)`, consuming and returning `self`.
         pub fn with_end(mut self, value: i32) -> Self {
-            self.end = Some(value);
+            self.end = ::core::option::Option::Some(value);
             self
         }
     }
@@ -2392,10 +2391,10 @@ pub mod descriptor_proto {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
             if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -2416,10 +2415,10 @@ pub mod descriptor_proto {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 ::buffa::types::put_int32_field(1u32, v, buf);
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 ::buffa::types::put_int32_field(2u32, v, buf);
             }
             if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -2621,14 +2620,14 @@ pub mod descriptor_proto {
         #[inline]
         ///Sets [`Self::start`] to `Some(value)`, consuming and returning `self`.
         pub fn with_start(mut self, value: i32) -> Self {
-            self.start = Some(value);
+            self.start = ::core::option::Option::Some(value);
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
         #[inline]
         ///Sets [`Self::end`] to `Some(value)`, consuming and returning `self`.
         pub fn with_end(mut self, value: i32) -> Self {
-            self.end = Some(value);
+            self.end = ::core::option::Option::Some(value);
             self
         }
     }
@@ -2652,10 +2651,10 @@ pub mod descriptor_proto {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -2668,10 +2667,10 @@ pub mod descriptor_proto {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 ::buffa::types::put_int32_field(1u32, v, buf);
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 ::buffa::types::put_int32_field(2u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -2820,7 +2819,6 @@ pub struct ExtensionRangeOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub uninterpreted_option: ::buffa::alloc::vec::Vec<UninterpretedOption>,
     /// For external users: DO NOT USE. We are in the process of open sourcing
     /// extension declaration and executing internal cleanups before it can be
@@ -2835,7 +2833,6 @@ pub struct ExtensionRangeOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub declaration: ::buffa::alloc::vec::Vec<extension_range_options::Declaration>,
     /// Any features defined in the specific edition.
     ///
@@ -2847,7 +2844,6 @@ pub struct ExtensionRangeOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub features: ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
     /// The verification state of the range.
     /// TODO: flip the default to DECLARATION once all empty ranges
@@ -2862,7 +2858,6 @@ pub struct ExtensionRangeOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub verification: ::core::option::Option<extension_range_options::VerificationState>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -2893,7 +2888,7 @@ impl ExtensionRangeOptions {
         mut self,
         value: impl ::core::convert::Into<extension_range_options::VerificationState>,
     ) -> Self {
-        self.verification = Some(value.into());
+        self.verification = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -2925,7 +2920,7 @@ impl ::buffa::Message for ExtensionRangeOptions {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(ref v) = self.verification {
+        if let ::core::option::Option::Some(ref v) = self.verification {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -2962,7 +2957,7 @@ impl ::buffa::Message for ExtensionRangeOptions {
             );
             v.write_to(__cache, buf);
         }
-        if let Some(ref v) = self.verification {
+        if let ::core::option::Option::Some(ref v) = self.verification {
             ::buffa::types::put_int32_field(3u32, v.to_i32(), buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -3088,11 +3083,11 @@ impl ::buffa::text::TextFormat for ExtensionRangeOptions {
             enc.write_field_name("verification")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in &self.uninterpreted_option {
+        for __v in self.uninterpreted_option.iter() {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.declaration {
+        for __v in self.declaration.iter() {
             enc.write_field_name("declaration")?;
             enc.write_message(__v)?;
         }
@@ -3601,7 +3596,7 @@ pub mod extension_range_options {
         #[inline]
         ///Sets [`Self::number`] to `Some(value)`, consuming and returning `self`.
         pub fn with_number(mut self, value: i32) -> Self {
-            self.number = Some(value);
+            self.number = ::core::option::Option::Some(value);
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -3611,7 +3606,7 @@ pub mod extension_range_options {
             mut self,
             value: impl ::core::convert::Into<::buffa::alloc::string::String>,
         ) -> Self {
-            self.full_name = Some(value.into());
+            self.full_name = ::core::option::Option::Some(value.into());
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -3621,21 +3616,21 @@ pub mod extension_range_options {
             mut self,
             value: impl ::core::convert::Into<::buffa::alloc::string::String>,
         ) -> Self {
-            self.r#type = Some(value.into());
+            self.r#type = ::core::option::Option::Some(value.into());
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
         #[inline]
         ///Sets [`Self::reserved`] to `Some(value)`, consuming and returning `self`.
         pub fn with_reserved(mut self, value: bool) -> Self {
-            self.reserved = Some(value);
+            self.reserved = ::core::option::Option::Some(value);
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
         #[inline]
         ///Sets [`Self::repeated`] to `Some(value)`, consuming and returning `self`.
         pub fn with_repeated(mut self, value: bool) -> Self {
-            self.repeated = Some(value);
+            self.repeated = ::core::option::Option::Some(value);
             self
         }
     }
@@ -3659,13 +3654,13 @@ pub mod extension_range_options {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(v) = self.number {
+            if let ::core::option::Option::Some(v) = self.number {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.full_name {
+            if let ::core::option::Option::Some(ref v) = self.full_name {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.r#type {
+            if let ::core::option::Option::Some(ref v) = self.r#type {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
             if self.reserved.is_some() {
@@ -3684,19 +3679,19 @@ pub mod extension_range_options {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(v) = self.number {
+            if let ::core::option::Option::Some(v) = self.number {
                 ::buffa::types::put_int32_field(1u32, v, buf);
             }
-            if let Some(ref v) = self.full_name {
+            if let ::core::option::Option::Some(ref v) = self.full_name {
                 ::buffa::types::put_string_field(2u32, v, buf);
             }
-            if let Some(ref v) = self.r#type {
+            if let ::core::option::Option::Some(ref v) = self.r#type {
                 ::buffa::types::put_string_field(3u32, v, buf);
             }
-            if let Some(v) = self.reserved {
+            if let ::core::option::Option::Some(v) = self.reserved {
                 ::buffa::types::put_bool_field(5u32, v, buf);
             }
-            if let Some(v) = self.repeated {
+            if let ::core::option::Option::Some(v) = self.repeated {
                 ::buffa::types::put_bool_field(6u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -4101,14 +4096,14 @@ impl FieldDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.name = Some(value.into());
+        self.name = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::number`] to `Some(value)`, consuming and returning `self`.
     pub fn with_number(mut self, value: i32) -> Self {
-        self.number = Some(value);
+        self.number = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -4118,7 +4113,7 @@ impl FieldDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<field_descriptor_proto::Label>,
     ) -> Self {
-        self.label = Some(value.into());
+        self.label = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -4128,7 +4123,7 @@ impl FieldDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<field_descriptor_proto::Type>,
     ) -> Self {
-        self.r#type = Some(value.into());
+        self.r#type = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -4138,7 +4133,7 @@ impl FieldDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.type_name = Some(value.into());
+        self.type_name = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -4148,7 +4143,7 @@ impl FieldDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.extendee = Some(value.into());
+        self.extendee = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -4158,14 +4153,14 @@ impl FieldDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.default_value = Some(value.into());
+        self.default_value = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::oneof_index`] to `Some(value)`, consuming and returning `self`.
     pub fn with_oneof_index(mut self, value: i32) -> Self {
-        self.oneof_index = Some(value);
+        self.oneof_index = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -4175,14 +4170,14 @@ impl FieldDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.json_name = Some(value.into());
+        self.json_name = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::proto3_optional`] to `Some(value)`, consuming and returning `self`.
     pub fn with_proto3_optional(mut self, value: bool) -> Self {
-        self.proto3_optional = Some(value);
+        self.proto3_optional = ::core::option::Option::Some(value);
         self
     }
 }
@@ -4206,25 +4201,25 @@ impl ::buffa::Message for FieldDescriptorProto {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.extendee {
+        if let ::core::option::Option::Some(ref v) = self.extendee {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(v) = self.number {
+        if let ::core::option::Option::Some(v) = self.number {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.label {
+        if let ::core::option::Option::Some(ref v) = self.label {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.r#type {
+        if let ::core::option::Option::Some(ref v) = self.r#type {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.type_name {
+        if let ::core::option::Option::Some(ref v) = self.type_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.default_value {
+        if let ::core::option::Option::Some(ref v) = self.default_value {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -4235,10 +4230,10 @@ impl ::buffa::Message for FieldDescriptorProto {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(v) = self.oneof_index {
+        if let ::core::option::Option::Some(v) = self.oneof_index {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.json_name {
+        if let ::core::option::Option::Some(ref v) = self.json_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if self.proto3_optional.is_some() {
@@ -4254,25 +4249,25 @@ impl ::buffa::Message for FieldDescriptorProto {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(ref v) = self.extendee {
+        if let ::core::option::Option::Some(ref v) = self.extendee {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
-        if let Some(v) = self.number {
+        if let ::core::option::Option::Some(v) = self.number {
             ::buffa::types::put_int32_field(3u32, v, buf);
         }
-        if let Some(ref v) = self.label {
+        if let ::core::option::Option::Some(ref v) = self.label {
             ::buffa::types::put_int32_field(4u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.r#type {
+        if let ::core::option::Option::Some(ref v) = self.r#type {
             ::buffa::types::put_int32_field(5u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.type_name {
+        if let ::core::option::Option::Some(ref v) = self.type_name {
             ::buffa::types::put_string_field(6u32, v, buf);
         }
-        if let Some(ref v) = self.default_value {
+        if let ::core::option::Option::Some(ref v) = self.default_value {
             ::buffa::types::put_string_field(7u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -4283,13 +4278,13 @@ impl ::buffa::Message for FieldDescriptorProto {
             );
             __v.write_to(__cache, buf);
         }
-        if let Some(v) = self.oneof_index {
+        if let ::core::option::Option::Some(v) = self.oneof_index {
             ::buffa::types::put_int32_field(9u32, v, buf);
         }
-        if let Some(ref v) = self.json_name {
+        if let ::core::option::Option::Some(ref v) = self.json_name {
             ::buffa::types::put_string_field(10u32, v, buf);
         }
-        if let Some(v) = self.proto3_optional {
+        if let ::core::option::Option::Some(v) = self.proto3_optional {
             ::buffa::types::put_bool_field(17u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -4985,7 +4980,7 @@ impl OneofDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.name = Some(value.into());
+        self.name = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -5009,7 +5004,7 @@ impl ::buffa::Message for OneofDescriptorProto {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -5030,7 +5025,7 @@ impl ::buffa::Message for OneofDescriptorProto {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -5279,7 +5274,7 @@ impl EnumDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.name = Some(value.into());
+        self.name = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -5289,7 +5284,7 @@ impl EnumDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<SymbolVisibility>,
     ) -> Self {
-        self.visibility = Some(value.into());
+        self.visibility = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -5313,7 +5308,7 @@ impl ::buffa::Message for EnumDescriptorProto {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in &self.value {
@@ -5343,7 +5338,7 @@ impl ::buffa::Message for EnumDescriptorProto {
         for v in &self.reserved_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.visibility {
+        if let ::core::option::Option::Some(ref v) = self.visibility {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -5356,7 +5351,7 @@ impl ::buffa::Message for EnumDescriptorProto {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
         for v in &self.value {
@@ -5386,7 +5381,7 @@ impl ::buffa::Message for EnumDescriptorProto {
         for v in &self.reserved_name {
             ::buffa::types::put_string_field(5u32, v, buf);
         }
-        if let Some(ref v) = self.visibility {
+        if let ::core::option::Option::Some(ref v) = self.visibility {
             ::buffa::types::put_int32_field(6u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -5523,15 +5518,15 @@ impl ::buffa::text::TextFormat for EnumDescriptorProto {
             enc.write_field_name("visibility")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in &self.value {
+        for __v in self.value.iter() {
             enc.write_field_name("value")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.reserved_range {
+        for __v in self.reserved_range.iter() {
             enc.write_field_name("reserved_range")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.reserved_name {
+        for __v in self.reserved_name.iter() {
             enc.write_field_name("reserved_name")?;
             enc.write_string(__v)?;
         }
@@ -5681,14 +5676,14 @@ pub mod enum_descriptor_proto {
         #[inline]
         ///Sets [`Self::start`] to `Some(value)`, consuming and returning `self`.
         pub fn with_start(mut self, value: i32) -> Self {
-            self.start = Some(value);
+            self.start = ::core::option::Option::Some(value);
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
         #[inline]
         ///Sets [`Self::end`] to `Some(value)`, consuming and returning `self`.
         pub fn with_end(mut self, value: i32) -> Self {
-            self.end = Some(value);
+            self.end = ::core::option::Option::Some(value);
             self
         }
     }
@@ -5712,10 +5707,10 @@ pub mod enum_descriptor_proto {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -5728,10 +5723,10 @@ pub mod enum_descriptor_proto {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 ::buffa::types::put_int32_field(1u32, v, buf);
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 ::buffa::types::put_int32_field(2u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -5926,14 +5921,14 @@ impl EnumValueDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.name = Some(value.into());
+        self.name = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::number`] to `Some(value)`, consuming and returning `self`.
     pub fn with_number(mut self, value: i32) -> Self {
-        self.number = Some(value);
+        self.number = ::core::option::Option::Some(value);
         self
     }
 }
@@ -5957,10 +5952,10 @@ impl ::buffa::Message for EnumValueDescriptorProto {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(v) = self.number {
+        if let ::core::option::Option::Some(v) = self.number {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -5981,10 +5976,10 @@ impl ::buffa::Message for EnumValueDescriptorProto {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(v) = self.number {
+        if let ::core::option::Option::Some(v) = self.number {
             ::buffa::types::put_int32_field(2u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -6199,7 +6194,7 @@ impl ServiceDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.name = Some(value.into());
+        self.name = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -6223,7 +6218,7 @@ impl ::buffa::Message for ServiceDescriptorProto {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in &self.method {
@@ -6252,7 +6247,7 @@ impl ::buffa::Message for ServiceDescriptorProto {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
         for v in &self.method {
@@ -6356,7 +6351,7 @@ impl ::buffa::text::TextFormat for ServiceDescriptorProto {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.method {
+        for __v in self.method.iter() {
             enc.write_field_name("method")?;
             enc.write_message(__v)?;
         }
@@ -6535,7 +6530,7 @@ impl MethodDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.name = Some(value.into());
+        self.name = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -6545,7 +6540,7 @@ impl MethodDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.input_type = Some(value.into());
+        self.input_type = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -6555,21 +6550,21 @@ impl MethodDescriptorProto {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.output_type = Some(value.into());
+        self.output_type = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::client_streaming`] to `Some(value)`, consuming and returning `self`.
     pub fn with_client_streaming(mut self, value: bool) -> Self {
-        self.client_streaming = Some(value);
+        self.client_streaming = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::server_streaming`] to `Some(value)`, consuming and returning `self`.
     pub fn with_server_streaming(mut self, value: bool) -> Self {
-        self.server_streaming = Some(value);
+        self.server_streaming = ::core::option::Option::Some(value);
         self
     }
 }
@@ -6593,13 +6588,13 @@ impl ::buffa::Message for MethodDescriptorProto {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.input_type {
+        if let ::core::option::Option::Some(ref v) = self.input_type {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.output_type {
+        if let ::core::option::Option::Some(ref v) = self.output_type {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -6626,13 +6621,13 @@ impl ::buffa::Message for MethodDescriptorProto {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(ref v) = self.input_type {
+        if let ::core::option::Option::Some(ref v) = self.input_type {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
-        if let Some(ref v) = self.output_type {
+        if let ::core::option::Option::Some(ref v) = self.output_type {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -6643,10 +6638,10 @@ impl ::buffa::Message for MethodDescriptorProto {
             );
             __v.write_to(__cache, buf);
         }
-        if let Some(v) = self.client_streaming {
+        if let ::core::option::Option::Some(v) = self.client_streaming {
             ::buffa::types::put_bool_field(5u32, v, buf);
         }
-        if let Some(v) = self.server_streaming {
+        if let ::core::option::Option::Some(v) = self.server_streaming {
             ::buffa::types::put_bool_field(6u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -6905,7 +6900,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub java_package: ::core::option::Option<::buffa::alloc::string::String>,
     /// Controls the name of the wrapper Java class generated for the .proto file.
     /// That class will always contain the .proto file's getDescriptor() method as
@@ -6923,7 +6917,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub java_outer_classname: ::core::option::Option<::buffa::alloc::string::String>,
     /// If enabled, then the Java code generator will generate a separate .java
     /// file for each top-level message, enum, and service defined in the .proto
@@ -6942,7 +6935,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub java_multiple_files: ::core::option::Option<bool>,
     /// This option does nothing.
     ///
@@ -6957,7 +6949,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub java_generate_equals_and_hash: ::core::option::Option<bool>,
     /// A proto2 file can set this to true to opt in to UTF-8 checking for Java,
     /// which will throw an exception if invalid UTF-8 is parsed from the wire or
@@ -6980,7 +6971,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub java_string_check_utf8: ::core::option::Option<bool>,
     /// Field 9: `optimize_for`
     #[cfg_attr(
@@ -6992,7 +6982,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub optimize_for: ::core::option::Option<file_options::OptimizeMode>,
     /// Sets the Go package where structs generated from this .proto will be
     /// placed. If omitted, the Go package will be derived from the following:
@@ -7010,7 +6999,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub go_package: ::core::option::Option<::buffa::alloc::string::String>,
     /// Should generic services be generated in each language?  "Generic" services
     /// are not specific to any particular RPC system.  They are generated by the
@@ -7033,7 +7021,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub cc_generic_services: ::core::option::Option<bool>,
     /// Field 17: `java_generic_services`
     #[cfg_attr(
@@ -7045,7 +7032,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub java_generic_services: ::core::option::Option<bool>,
     /// Field 18: `py_generic_services`
     #[cfg_attr(
@@ -7057,7 +7043,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub py_generic_services: ::core::option::Option<bool>,
     /// Is this file deprecated?
     /// Depending on the target platform, this can emit Deprecated annotations
@@ -7073,7 +7058,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub deprecated: ::core::option::Option<bool>,
     /// Enables the use of arenas for the proto messages in this file. This applies
     /// only to generated classes for C++.
@@ -7088,7 +7072,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub cc_enable_arenas: ::core::option::Option<bool>,
     /// Sets the objective c class prefix which is prepended to all objective c
     /// generated classes from this .proto. There is no default.
@@ -7103,7 +7086,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub objc_class_prefix: ::core::option::Option<::buffa::alloc::string::String>,
     /// Namespace for generated classes; defaults to the package.
     ///
@@ -7117,7 +7099,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub csharp_namespace: ::core::option::Option<::buffa::alloc::string::String>,
     /// By default Swift generators will take the proto package and CamelCase it
     /// replacing '.' with underscore and use that to prefix the types/symbols
@@ -7134,7 +7115,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub swift_prefix: ::core::option::Option<::buffa::alloc::string::String>,
     /// Sets the php class prefix which is prepended to all php generated classes
     /// from this .proto. Default is empty.
@@ -7149,7 +7129,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub php_class_prefix: ::core::option::Option<::buffa::alloc::string::String>,
     /// Use this option to change the namespace of php generated classes. Default
     /// is empty. When this option is empty, the package name will be used for
@@ -7165,7 +7144,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub php_namespace: ::core::option::Option<::buffa::alloc::string::String>,
     /// Use this option to change the namespace of php generated metadata classes.
     /// Default is empty. When this option is empty, the proto file name will be
@@ -7181,7 +7159,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub php_metadata_namespace: ::core::option::Option<::buffa::alloc::string::String>,
     /// Use this option to change the package of ruby generated classes. Default
     /// is empty. When this option is not set, the package name will be used for
@@ -7197,7 +7174,6 @@ pub struct FileOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub ruby_package: ::core::option::Option<::buffa::alloc::string::String>,
     /// Any features defined in the specific edition.
     /// WARNING: This field should only be used by protobuf plugins or special
@@ -7212,7 +7188,6 @@ pub struct FileOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub features: ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
     /// The parser stores options it doesn't recognize here.
     /// See the documentation for the "Options" section above.
@@ -7227,7 +7202,6 @@ pub struct FileOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub uninterpreted_option: ::buffa::alloc::vec::Vec<UninterpretedOption>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -7261,6 +7235,7 @@ impl ::core::fmt::Debug for FileOptions {
             .finish()
     }
 }
+#[allow(deprecated)]
 impl FileOptions {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
@@ -7277,7 +7252,7 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.java_package = Some(value.into());
+        self.java_package = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7287,14 +7262,14 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.java_outer_classname = Some(value.into());
+        self.java_outer_classname = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::java_multiple_files`] to `Some(value)`, consuming and returning `self`.
     pub fn with_java_multiple_files(mut self, value: bool) -> Self {
-        self.java_multiple_files = Some(value);
+        self.java_multiple_files = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7302,14 +7277,14 @@ impl FileOptions {
     ///Sets [`Self::java_generate_equals_and_hash`] to `Some(value)`, consuming and returning `self`.
     #[deprecated]
     pub fn with_java_generate_equals_and_hash(mut self, value: bool) -> Self {
-        self.java_generate_equals_and_hash = Some(value);
+        self.java_generate_equals_and_hash = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::java_string_check_utf8`] to `Some(value)`, consuming and returning `self`.
     pub fn with_java_string_check_utf8(mut self, value: bool) -> Self {
-        self.java_string_check_utf8 = Some(value);
+        self.java_string_check_utf8 = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7319,7 +7294,7 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<file_options::OptimizeMode>,
     ) -> Self {
-        self.optimize_for = Some(value.into());
+        self.optimize_for = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7329,42 +7304,42 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.go_package = Some(value.into());
+        self.go_package = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::cc_generic_services`] to `Some(value)`, consuming and returning `self`.
     pub fn with_cc_generic_services(mut self, value: bool) -> Self {
-        self.cc_generic_services = Some(value);
+        self.cc_generic_services = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::java_generic_services`] to `Some(value)`, consuming and returning `self`.
     pub fn with_java_generic_services(mut self, value: bool) -> Self {
-        self.java_generic_services = Some(value);
+        self.java_generic_services = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::py_generic_services`] to `Some(value)`, consuming and returning `self`.
     pub fn with_py_generic_services(mut self, value: bool) -> Self {
-        self.py_generic_services = Some(value);
+        self.py_generic_services = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::deprecated`] to `Some(value)`, consuming and returning `self`.
     pub fn with_deprecated(mut self, value: bool) -> Self {
-        self.deprecated = Some(value);
+        self.deprecated = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::cc_enable_arenas`] to `Some(value)`, consuming and returning `self`.
     pub fn with_cc_enable_arenas(mut self, value: bool) -> Self {
-        self.cc_enable_arenas = Some(value);
+        self.cc_enable_arenas = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7374,7 +7349,7 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.objc_class_prefix = Some(value.into());
+        self.objc_class_prefix = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7384,7 +7359,7 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.csharp_namespace = Some(value.into());
+        self.csharp_namespace = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7394,7 +7369,7 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.swift_prefix = Some(value.into());
+        self.swift_prefix = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7404,7 +7379,7 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.php_class_prefix = Some(value.into());
+        self.php_class_prefix = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7414,7 +7389,7 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.php_namespace = Some(value.into());
+        self.php_namespace = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7424,7 +7399,7 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.php_metadata_namespace = Some(value.into());
+        self.php_metadata_namespace = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -7434,7 +7409,7 @@ impl FileOptions {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.ruby_package = Some(value.into());
+        self.ruby_package = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -7459,19 +7434,19 @@ impl ::buffa::Message for FileOptions {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.java_package {
+        if let ::core::option::Option::Some(ref v) = self.java_package {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.java_outer_classname {
+        if let ::core::option::Option::Some(ref v) = self.java_outer_classname {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.optimize_for {
+        if let ::core::option::Option::Some(ref v) = self.optimize_for {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if self.java_multiple_files.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.go_package {
+        if let ::core::option::Option::Some(ref v) = self.go_package {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if self.cc_generic_services.is_some() {
@@ -7495,25 +7470,25 @@ impl ::buffa::Message for FileOptions {
         if self.cc_enable_arenas.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.objc_class_prefix {
+        if let ::core::option::Option::Some(ref v) = self.objc_class_prefix {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.csharp_namespace {
+        if let ::core::option::Option::Some(ref v) = self.csharp_namespace {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.swift_prefix {
+        if let ::core::option::Option::Some(ref v) = self.swift_prefix {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.php_class_prefix {
+        if let ::core::option::Option::Some(ref v) = self.php_class_prefix {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.php_namespace {
+        if let ::core::option::Option::Some(ref v) = self.php_namespace {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.php_metadata_namespace {
+        if let ::core::option::Option::Some(ref v) = self.php_metadata_namespace {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.ruby_package {
+        if let ::core::option::Option::Some(ref v) = self.ruby_package {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -7542,61 +7517,61 @@ impl ::buffa::Message for FileOptions {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.java_package {
+        if let ::core::option::Option::Some(ref v) = self.java_package {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(ref v) = self.java_outer_classname {
+        if let ::core::option::Option::Some(ref v) = self.java_outer_classname {
             ::buffa::types::put_string_field(8u32, v, buf);
         }
-        if let Some(ref v) = self.optimize_for {
+        if let ::core::option::Option::Some(ref v) = self.optimize_for {
             ::buffa::types::put_int32_field(9u32, v.to_i32(), buf);
         }
-        if let Some(v) = self.java_multiple_files {
+        if let ::core::option::Option::Some(v) = self.java_multiple_files {
             ::buffa::types::put_bool_field(10u32, v, buf);
         }
-        if let Some(ref v) = self.go_package {
+        if let ::core::option::Option::Some(ref v) = self.go_package {
             ::buffa::types::put_string_field(11u32, v, buf);
         }
-        if let Some(v) = self.cc_generic_services {
+        if let ::core::option::Option::Some(v) = self.cc_generic_services {
             ::buffa::types::put_bool_field(16u32, v, buf);
         }
-        if let Some(v) = self.java_generic_services {
+        if let ::core::option::Option::Some(v) = self.java_generic_services {
             ::buffa::types::put_bool_field(17u32, v, buf);
         }
-        if let Some(v) = self.py_generic_services {
+        if let ::core::option::Option::Some(v) = self.py_generic_services {
             ::buffa::types::put_bool_field(18u32, v, buf);
         }
-        if let Some(v) = self.java_generate_equals_and_hash {
+        if let ::core::option::Option::Some(v) = self.java_generate_equals_and_hash {
             ::buffa::types::put_bool_field(20u32, v, buf);
         }
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(23u32, v, buf);
         }
-        if let Some(v) = self.java_string_check_utf8 {
+        if let ::core::option::Option::Some(v) = self.java_string_check_utf8 {
             ::buffa::types::put_bool_field(27u32, v, buf);
         }
-        if let Some(v) = self.cc_enable_arenas {
+        if let ::core::option::Option::Some(v) = self.cc_enable_arenas {
             ::buffa::types::put_bool_field(31u32, v, buf);
         }
-        if let Some(ref v) = self.objc_class_prefix {
+        if let ::core::option::Option::Some(ref v) = self.objc_class_prefix {
             ::buffa::types::put_string_field(36u32, v, buf);
         }
-        if let Some(ref v) = self.csharp_namespace {
+        if let ::core::option::Option::Some(ref v) = self.csharp_namespace {
             ::buffa::types::put_string_field(37u32, v, buf);
         }
-        if let Some(ref v) = self.swift_prefix {
+        if let ::core::option::Option::Some(ref v) = self.swift_prefix {
             ::buffa::types::put_string_field(39u32, v, buf);
         }
-        if let Some(ref v) = self.php_class_prefix {
+        if let ::core::option::Option::Some(ref v) = self.php_class_prefix {
             ::buffa::types::put_string_field(40u32, v, buf);
         }
-        if let Some(ref v) = self.php_namespace {
+        if let ::core::option::Option::Some(ref v) = self.php_namespace {
             ::buffa::types::put_string_field(41u32, v, buf);
         }
-        if let Some(ref v) = self.php_metadata_namespace {
+        if let ::core::option::Option::Some(ref v) = self.php_metadata_namespace {
             ::buffa::types::put_string_field(44u32, v, buf);
         }
-        if let Some(ref v) = self.ruby_package {
+        if let ::core::option::Option::Some(ref v) = self.ruby_package {
             ::buffa::types::put_string_field(45u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -7993,7 +7968,7 @@ impl ::buffa::text::TextFormat for FileOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.uninterpreted_option {
+        for __v in self.uninterpreted_option.iter() {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -8945,7 +8920,6 @@ pub struct MessageOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub message_set_wire_format: ::core::option::Option<bool>,
     /// Disables the generation of the standard "descriptor()" accessor, which can
     /// conflict with a field of the same name.  This is meant to make migration
@@ -8961,7 +8935,6 @@ pub struct MessageOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub no_standard_descriptor_accessor: ::core::option::Option<bool>,
     /// Is this message deprecated?
     /// Depending on the target platform, this can emit Deprecated annotations
@@ -8977,7 +8950,6 @@ pub struct MessageOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub deprecated: ::core::option::Option<bool>,
     /// Whether the message is an automatically generated map entry type for the
     /// maps field.
@@ -9015,7 +8987,6 @@ pub struct MessageOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub map_entry: ::core::option::Option<bool>,
     /// Enable the legacy handling of JSON field name conflicts.  This lowercases
     /// and strips underscored from the fields before comparison in proto3 only.
@@ -9039,7 +9010,6 @@ pub struct MessageOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub deprecated_legacy_json_field_conflicts: ::core::option::Option<bool>,
     /// Any features defined in the specific edition.
     /// WARNING: This field should only be used by protobuf plugins or special
@@ -9054,7 +9024,6 @@ pub struct MessageOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub features: ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
     /// The parser stores options it doesn't recognize here. See above.
     ///
@@ -9068,7 +9037,6 @@ pub struct MessageOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub uninterpreted_option: ::buffa::alloc::vec::Vec<UninterpretedOption>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -9094,6 +9062,7 @@ impl ::core::fmt::Debug for MessageOptions {
             .finish()
     }
 }
+#[allow(deprecated)]
 impl MessageOptions {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
@@ -9107,28 +9076,28 @@ impl MessageOptions {
     #[inline]
     ///Sets [`Self::message_set_wire_format`] to `Some(value)`, consuming and returning `self`.
     pub fn with_message_set_wire_format(mut self, value: bool) -> Self {
-        self.message_set_wire_format = Some(value);
+        self.message_set_wire_format = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::no_standard_descriptor_accessor`] to `Some(value)`, consuming and returning `self`.
     pub fn with_no_standard_descriptor_accessor(mut self, value: bool) -> Self {
-        self.no_standard_descriptor_accessor = Some(value);
+        self.no_standard_descriptor_accessor = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::deprecated`] to `Some(value)`, consuming and returning `self`.
     pub fn with_deprecated(mut self, value: bool) -> Self {
-        self.deprecated = Some(value);
+        self.deprecated = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::map_entry`] to `Some(value)`, consuming and returning `self`.
     pub fn with_map_entry(mut self, value: bool) -> Self {
-        self.map_entry = Some(value);
+        self.map_entry = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -9136,7 +9105,9 @@ impl MessageOptions {
     ///Sets [`Self::deprecated_legacy_json_field_conflicts`] to `Some(value)`, consuming and returning `self`.
     #[deprecated]
     pub fn with_deprecated_legacy_json_field_conflicts(mut self, value: bool) -> Self {
-        self.deprecated_legacy_json_field_conflicts = Some(value);
+        self.deprecated_legacy_json_field_conflicts = ::core::option::Option::Some(
+            value,
+        );
         self
     }
 }
@@ -9202,19 +9173,21 @@ impl ::buffa::Message for MessageOptions {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.message_set_wire_format {
+        if let ::core::option::Option::Some(v) = self.message_set_wire_format {
             ::buffa::types::put_bool_field(1u32, v, buf);
         }
-        if let Some(v) = self.no_standard_descriptor_accessor {
+        if let ::core::option::Option::Some(v) = self.no_standard_descriptor_accessor {
             ::buffa::types::put_bool_field(2u32, v, buf);
         }
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(3u32, v, buf);
         }
-        if let Some(v) = self.map_entry {
+        if let ::core::option::Option::Some(v) = self.map_entry {
             ::buffa::types::put_bool_field(7u32, v, buf);
         }
-        if let Some(v) = self.deprecated_legacy_json_field_conflicts {
+        if let ::core::option::Option::Some(v) = self
+            .deprecated_legacy_json_field_conflicts
+        {
             ::buffa::types::put_bool_field(11u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -9378,7 +9351,7 @@ impl ::buffa::text::TextFormat for MessageOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.uninterpreted_option {
+        for __v in self.uninterpreted_option.iter() {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -9790,7 +9763,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub ctype: ::core::option::Option<field_options::CType>,
     /// The packed option can be enabled for repeated primitive fields to enable
     /// a more efficient representation on the wire. Rather than repeatedly
@@ -9809,7 +9781,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub packed: ::core::option::Option<bool>,
     /// The jstype option determines the JavaScript type used for values of the
     /// field.  The option is permitted only for 64 bit integral and fixed types
@@ -9832,7 +9803,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub jstype: ::core::option::Option<field_options::JSType>,
     /// Should this field be parsed lazily?  Lazy applies only to message-type
     /// fields.  It means that when the outer message is initially parsed, the
@@ -9866,7 +9836,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub lazy: ::core::option::Option<bool>,
     /// unverified_lazy does no correctness checks on the byte stream. This should
     /// only be used where lazy with verification is prohibitive for performance
@@ -9882,7 +9851,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub unverified_lazy: ::core::option::Option<bool>,
     /// Is this field deprecated?
     /// Depending on the target platform, this can emit Deprecated annotations
@@ -9898,7 +9866,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub deprecated: ::core::option::Option<bool>,
     /// DEPRECATED. DO NOT USE!
     /// For Google-internal migration only. Do not use.
@@ -9913,7 +9880,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub weak: ::core::option::Option<bool>,
     /// Indicate that the field value should not be printed out when using debug
     /// formats, e.g. when the field contains sensitive credentials.
@@ -9928,7 +9894,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub debug_redact: ::core::option::Option<bool>,
     /// Field 17: `retention`
     #[cfg_attr(
@@ -9939,7 +9904,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub retention: ::core::option::Option<field_options::OptionRetention>,
     /// Field 19: `targets`
     #[cfg_attr(
@@ -9950,7 +9914,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub targets: ::buffa::alloc::vec::Vec<field_options::OptionTargetType>,
     /// Field 20: `edition_defaults`
     #[cfg_attr(
@@ -9962,7 +9925,6 @@ pub struct FieldOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub edition_defaults: ::buffa::alloc::vec::Vec<field_options::EditionDefault>,
     /// Any features defined in the specific edition.
     /// WARNING: This field should only be used by protobuf plugins or special
@@ -9977,7 +9939,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub features: ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
     /// Field 22: `feature_support`
     #[cfg_attr(
@@ -9988,7 +9949,6 @@ pub struct FieldOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub feature_support: ::buffa::MessageField<
         field_options::FeatureSupport,
         ::buffa::Inline<field_options::FeatureSupport>,
@@ -10005,7 +9965,6 @@ pub struct FieldOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub uninterpreted_option: ::buffa::alloc::vec::Vec<UninterpretedOption>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -10032,6 +9991,7 @@ impl ::core::fmt::Debug for FieldOptions {
             .finish()
     }
 }
+#[allow(deprecated)]
 impl FieldOptions {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
@@ -10048,14 +10008,14 @@ impl FieldOptions {
         mut self,
         value: impl ::core::convert::Into<field_options::CType>,
     ) -> Self {
-        self.ctype = Some(value.into());
+        self.ctype = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::packed`] to `Some(value)`, consuming and returning `self`.
     pub fn with_packed(mut self, value: bool) -> Self {
-        self.packed = Some(value);
+        self.packed = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -10065,28 +10025,28 @@ impl FieldOptions {
         mut self,
         value: impl ::core::convert::Into<field_options::JSType>,
     ) -> Self {
-        self.jstype = Some(value.into());
+        self.jstype = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::lazy`] to `Some(value)`, consuming and returning `self`.
     pub fn with_lazy(mut self, value: bool) -> Self {
-        self.lazy = Some(value);
+        self.lazy = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::unverified_lazy`] to `Some(value)`, consuming and returning `self`.
     pub fn with_unverified_lazy(mut self, value: bool) -> Self {
-        self.unverified_lazy = Some(value);
+        self.unverified_lazy = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::deprecated`] to `Some(value)`, consuming and returning `self`.
     pub fn with_deprecated(mut self, value: bool) -> Self {
-        self.deprecated = Some(value);
+        self.deprecated = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -10094,14 +10054,14 @@ impl FieldOptions {
     ///Sets [`Self::weak`] to `Some(value)`, consuming and returning `self`.
     #[deprecated]
     pub fn with_weak(mut self, value: bool) -> Self {
-        self.weak = Some(value);
+        self.weak = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::debug_redact`] to `Some(value)`, consuming and returning `self`.
     pub fn with_debug_redact(mut self, value: bool) -> Self {
-        self.debug_redact = Some(value);
+        self.debug_redact = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -10111,7 +10071,7 @@ impl FieldOptions {
         mut self,
         value: impl ::core::convert::Into<field_options::OptionRetention>,
     ) -> Self {
-        self.retention = Some(value.into());
+        self.retention = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -10136,7 +10096,7 @@ impl ::buffa::Message for FieldOptions {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.ctype {
+        if let ::core::option::Option::Some(ref v) = self.ctype {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if self.packed.is_some() {
@@ -10148,7 +10108,7 @@ impl ::buffa::Message for FieldOptions {
         if self.lazy.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.jstype {
+        if let ::core::option::Option::Some(ref v) = self.jstype {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if self.weak.is_some() {
@@ -10160,7 +10120,7 @@ impl ::buffa::Message for FieldOptions {
         if self.debug_redact.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.retention {
+        if let ::core::option::Option::Some(ref v) = self.retention {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         for v in &self.targets {
@@ -10208,31 +10168,31 @@ impl ::buffa::Message for FieldOptions {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.ctype {
+        if let ::core::option::Option::Some(ref v) = self.ctype {
             ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
         }
-        if let Some(v) = self.packed {
+        if let ::core::option::Option::Some(v) = self.packed {
             ::buffa::types::put_bool_field(2u32, v, buf);
         }
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(3u32, v, buf);
         }
-        if let Some(v) = self.lazy {
+        if let ::core::option::Option::Some(v) = self.lazy {
             ::buffa::types::put_bool_field(5u32, v, buf);
         }
-        if let Some(ref v) = self.jstype {
+        if let ::core::option::Option::Some(ref v) = self.jstype {
             ::buffa::types::put_int32_field(6u32, v.to_i32(), buf);
         }
-        if let Some(v) = self.weak {
+        if let ::core::option::Option::Some(v) = self.weak {
             ::buffa::types::put_bool_field(10u32, v, buf);
         }
-        if let Some(v) = self.unverified_lazy {
+        if let ::core::option::Option::Some(v) = self.unverified_lazy {
             ::buffa::types::put_bool_field(15u32, v, buf);
         }
-        if let Some(v) = self.debug_redact {
+        if let ::core::option::Option::Some(v) = self.debug_redact {
             ::buffa::types::put_bool_field(16u32, v, buf);
         }
-        if let Some(ref v) = self.retention {
+        if let ::core::option::Option::Some(ref v) = self.retention {
             ::buffa::types::put_int32_field(17u32, v.to_i32(), buf);
         }
         for v in &self.targets {
@@ -10581,15 +10541,15 @@ impl ::buffa::text::TextFormat for FieldOptions {
             enc.write_field_name("feature_support")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.targets {
+        for __v in self.targets.iter() {
             enc.write_field_name("targets")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in &self.edition_defaults {
+        for __v in self.edition_defaults.iter() {
             enc.write_field_name("edition_defaults")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.uninterpreted_option {
+        for __v in self.uninterpreted_option.iter() {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -11680,7 +11640,7 @@ pub mod field_options {
             mut self,
             value: impl ::core::convert::Into<super::Edition>,
         ) -> Self {
-            self.edition = Some(value.into());
+            self.edition = ::core::option::Option::Some(value.into());
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -11690,7 +11650,7 @@ pub mod field_options {
             mut self,
             value: impl ::core::convert::Into<::buffa::alloc::string::String>,
         ) -> Self {
-            self.value = Some(value.into());
+            self.value = ::core::option::Option::Some(value.into());
             self
         }
     }
@@ -11714,10 +11674,10 @@ pub mod field_options {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(ref v) = self.value {
+            if let ::core::option::Option::Some(ref v) = self.value {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.edition {
+            if let ::core::option::Option::Some(ref v) = self.edition {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -11730,10 +11690,10 @@ pub mod field_options {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.value {
+            if let ::core::option::Option::Some(ref v) = self.value {
                 ::buffa::types::put_string_field(2u32, v, buf);
             }
-            if let Some(ref v) = self.edition {
+            if let ::core::option::Option::Some(ref v) = self.edition {
                 ::buffa::types::put_int32_field(3u32, v.to_i32(), buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -11970,7 +11930,7 @@ pub mod field_options {
             mut self,
             value: impl ::core::convert::Into<super::Edition>,
         ) -> Self {
-            self.edition_introduced = Some(value.into());
+            self.edition_introduced = ::core::option::Option::Some(value.into());
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -11980,7 +11940,7 @@ pub mod field_options {
             mut self,
             value: impl ::core::convert::Into<super::Edition>,
         ) -> Self {
-            self.edition_deprecated = Some(value.into());
+            self.edition_deprecated = ::core::option::Option::Some(value.into());
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -11990,7 +11950,7 @@ pub mod field_options {
             mut self,
             value: impl ::core::convert::Into<::buffa::alloc::string::String>,
         ) -> Self {
-            self.deprecation_warning = Some(value.into());
+            self.deprecation_warning = ::core::option::Option::Some(value.into());
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -12000,7 +11960,7 @@ pub mod field_options {
             mut self,
             value: impl ::core::convert::Into<super::Edition>,
         ) -> Self {
-            self.edition_removed = Some(value.into());
+            self.edition_removed = ::core::option::Option::Some(value.into());
             self
         }
     }
@@ -12024,16 +11984,16 @@ pub mod field_options {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(ref v) = self.edition_introduced {
+            if let ::core::option::Option::Some(ref v) = self.edition_introduced {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
-            if let Some(ref v) = self.edition_deprecated {
+            if let ::core::option::Option::Some(ref v) = self.edition_deprecated {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
-            if let Some(ref v) = self.deprecation_warning {
+            if let ::core::option::Option::Some(ref v) = self.deprecation_warning {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.edition_removed {
+            if let ::core::option::Option::Some(ref v) = self.edition_removed {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -12046,16 +12006,16 @@ pub mod field_options {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.edition_introduced {
+            if let ::core::option::Option::Some(ref v) = self.edition_introduced {
                 ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
             }
-            if let Some(ref v) = self.edition_deprecated {
+            if let ::core::option::Option::Some(ref v) = self.edition_deprecated {
                 ::buffa::types::put_int32_field(2u32, v.to_i32(), buf);
             }
-            if let Some(ref v) = self.deprecation_warning {
+            if let ::core::option::Option::Some(ref v) = self.deprecation_warning {
                 ::buffa::types::put_string_field(3u32, v, buf);
             }
-            if let Some(ref v) = self.edition_removed {
+            if let ::core::option::Option::Some(ref v) = self.edition_removed {
                 ::buffa::types::put_int32_field(4u32, v.to_i32(), buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -12284,7 +12244,6 @@ pub struct OneofOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub features: ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
     /// The parser stores options it doesn't recognize here. See above.
     ///
@@ -12298,7 +12257,6 @@ pub struct OneofOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub uninterpreted_option: ::buffa::alloc::vec::Vec<UninterpretedOption>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -12451,7 +12409,7 @@ impl ::buffa::text::TextFormat for OneofOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.uninterpreted_option {
+        for __v in self.uninterpreted_option.iter() {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -12715,7 +12673,6 @@ pub struct EnumOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub allow_alias: ::core::option::Option<bool>,
     /// Is this enum deprecated?
     /// Depending on the target platform, this can emit Deprecated annotations
@@ -12731,7 +12688,6 @@ pub struct EnumOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub deprecated: ::core::option::Option<bool>,
     /// Enable the legacy handling of JSON field name conflicts.  This lowercases
     /// and strips underscored from the fields before comparison in proto3 only.
@@ -12751,7 +12707,6 @@ pub struct EnumOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub deprecated_legacy_json_field_conflicts: ::core::option::Option<bool>,
     /// Any features defined in the specific edition.
     /// WARNING: This field should only be used by protobuf plugins or special
@@ -12766,7 +12721,6 @@ pub struct EnumOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub features: ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
     /// The parser stores options it doesn't recognize here. See above.
     ///
@@ -12780,7 +12734,6 @@ pub struct EnumOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub uninterpreted_option: ::buffa::alloc::vec::Vec<UninterpretedOption>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -12801,6 +12754,7 @@ impl ::core::fmt::Debug for EnumOptions {
             .finish()
     }
 }
+#[allow(deprecated)]
 impl EnumOptions {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
@@ -12814,14 +12768,14 @@ impl EnumOptions {
     #[inline]
     ///Sets [`Self::allow_alias`] to `Some(value)`, consuming and returning `self`.
     pub fn with_allow_alias(mut self, value: bool) -> Self {
-        self.allow_alias = Some(value);
+        self.allow_alias = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::deprecated`] to `Some(value)`, consuming and returning `self`.
     pub fn with_deprecated(mut self, value: bool) -> Self {
-        self.deprecated = Some(value);
+        self.deprecated = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -12829,7 +12783,9 @@ impl EnumOptions {
     ///Sets [`Self::deprecated_legacy_json_field_conflicts`] to `Some(value)`, consuming and returning `self`.
     #[deprecated]
     pub fn with_deprecated_legacy_json_field_conflicts(mut self, value: bool) -> Self {
-        self.deprecated_legacy_json_field_conflicts = Some(value);
+        self.deprecated_legacy_json_field_conflicts = ::core::option::Option::Some(
+            value,
+        );
         self
     }
 }
@@ -12889,13 +12845,15 @@ impl ::buffa::Message for EnumOptions {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.allow_alias {
+        if let ::core::option::Option::Some(v) = self.allow_alias {
             ::buffa::types::put_bool_field(2u32, v, buf);
         }
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(3u32, v, buf);
         }
-        if let Some(v) = self.deprecated_legacy_json_field_conflicts {
+        if let ::core::option::Option::Some(v) = self
+            .deprecated_legacy_json_field_conflicts
+        {
             ::buffa::types::put_bool_field(6u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -13029,7 +12987,7 @@ impl ::buffa::text::TextFormat for EnumOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.uninterpreted_option {
+        for __v in self.uninterpreted_option.iter() {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -13378,7 +13336,6 @@ pub struct EnumValueOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub deprecated: ::core::option::Option<bool>,
     /// Any features defined in the specific edition.
     /// WARNING: This field should only be used by protobuf plugins or special
@@ -13393,7 +13350,6 @@ pub struct EnumValueOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub features: ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
     /// Indicate that fields annotated with this enum value should not be printed
     /// out when using debug formats, e.g. when the field contains sensitive
@@ -13409,7 +13365,6 @@ pub struct EnumValueOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub debug_redact: ::core::option::Option<bool>,
     /// Information about the support window of a feature value.
     ///
@@ -13422,7 +13377,6 @@ pub struct EnumValueOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub feature_support: ::buffa::MessageField<
         field_options::FeatureSupport,
         ::buffa::Inline<field_options::FeatureSupport>,
@@ -13439,7 +13393,6 @@ pub struct EnumValueOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub uninterpreted_option: ::buffa::alloc::vec::Vec<UninterpretedOption>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -13468,14 +13421,14 @@ impl EnumValueOptions {
     #[inline]
     ///Sets [`Self::deprecated`] to `Some(value)`, consuming and returning `self`.
     pub fn with_deprecated(mut self, value: bool) -> Self {
-        self.deprecated = Some(value);
+        self.deprecated = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::debug_redact`] to `Some(value)`, consuming and returning `self`.
     pub fn with_debug_redact(mut self, value: bool) -> Self {
-        self.debug_redact = Some(value);
+        self.debug_redact = ::core::option::Option::Some(value);
         self
     }
 }
@@ -13539,7 +13492,7 @@ impl ::buffa::Message for EnumValueOptions {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(1u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -13550,7 +13503,7 @@ impl ::buffa::Message for EnumValueOptions {
             );
             __v.write_to(__cache, buf);
         }
-        if let Some(v) = self.debug_redact {
+        if let ::core::option::Option::Some(v) = self.debug_redact {
             ::buffa::types::put_bool_field(3u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.feature_support.as_option() {
@@ -13683,7 +13636,7 @@ impl ::buffa::text::TextFormat for EnumValueOptions {
             enc.write_field_name("feature_support")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.uninterpreted_option {
+        for __v in self.uninterpreted_option.iter() {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -14024,7 +13977,6 @@ pub struct ServiceOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub features: ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
     /// Note:  Field numbers 1 through 32 are reserved for Google's internal RPC
     ///   framework.  We apologize for hoarding these numbers to ourselves, but
@@ -14045,7 +13997,6 @@ pub struct ServiceOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub deprecated: ::core::option::Option<bool>,
     /// The parser stores options it doesn't recognize here. See above.
     ///
@@ -14059,7 +14010,6 @@ pub struct ServiceOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub uninterpreted_option: ::buffa::alloc::vec::Vec<UninterpretedOption>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -14086,7 +14036,7 @@ impl ServiceOptions {
     #[inline]
     ///Sets [`Self::deprecated`] to `Some(value)`, consuming and returning `self`.
     pub fn with_deprecated(mut self, value: bool) -> Self {
-        self.deprecated = Some(value);
+        self.deprecated = ::core::option::Option::Some(value);
         self
     }
 }
@@ -14139,7 +14089,7 @@ impl ::buffa::Message for ServiceOptions {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(33u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -14242,7 +14192,7 @@ impl ::buffa::text::TextFormat for ServiceOptions {
             enc.write_field_name("deprecated")?;
             enc.write_bool(*__v)?;
         }
-        for __v in &self.uninterpreted_option {
+        for __v in self.uninterpreted_option.iter() {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -14539,7 +14489,6 @@ pub struct MethodOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub deprecated: ::core::option::Option<bool>,
     /// Field 34: `idempotency_level`
     #[cfg_attr(
@@ -14551,7 +14500,6 @@ pub struct MethodOptions {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub idempotency_level: ::core::option::Option<method_options::IdempotencyLevel>,
     /// Any features defined in the specific edition.
     /// WARNING: This field should only be used by protobuf plugins or special
@@ -14566,7 +14514,6 @@ pub struct MethodOptions {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub features: ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
     /// The parser stores options it doesn't recognize here. See above.
     ///
@@ -14580,7 +14527,6 @@ pub struct MethodOptions {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub uninterpreted_option: ::buffa::alloc::vec::Vec<UninterpretedOption>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -14608,7 +14554,7 @@ impl MethodOptions {
     #[inline]
     ///Sets [`Self::deprecated`] to `Some(value)`, consuming and returning `self`.
     pub fn with_deprecated(mut self, value: bool) -> Self {
-        self.deprecated = Some(value);
+        self.deprecated = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -14618,7 +14564,7 @@ impl MethodOptions {
         mut self,
         value: impl ::core::convert::Into<method_options::IdempotencyLevel>,
     ) -> Self {
-        self.idempotency_level = Some(value.into());
+        self.idempotency_level = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -14645,7 +14591,7 @@ impl ::buffa::Message for MethodOptions {
         if self.deprecated.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.idempotency_level {
+        if let ::core::option::Option::Some(ref v) = self.idempotency_level {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -14674,10 +14620,10 @@ impl ::buffa::Message for MethodOptions {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(33u32, v, buf);
         }
-        if let Some(ref v) = self.idempotency_level {
+        if let ::core::option::Option::Some(ref v) = self.idempotency_level {
             ::buffa::types::put_int32_field(34u32, v.to_i32(), buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -14804,7 +14750,7 @@ impl ::buffa::text::TextFormat for MethodOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.uninterpreted_option {
+        for __v in self.uninterpreted_option.iter() {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -15338,28 +15284,28 @@ impl UninterpretedOption {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.identifier_value = Some(value.into());
+        self.identifier_value = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::positive_int_value`] to `Some(value)`, consuming and returning `self`.
     pub fn with_positive_int_value(mut self, value: u64) -> Self {
-        self.positive_int_value = Some(value);
+        self.positive_int_value = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::negative_int_value`] to `Some(value)`, consuming and returning `self`.
     pub fn with_negative_int_value(mut self, value: i64) -> Self {
-        self.negative_int_value = Some(value);
+        self.negative_int_value = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::double_value`] to `Some(value)`, consuming and returning `self`.
     pub fn with_double_value(mut self, value: f64) -> Self {
-        self.double_value = Some(value);
+        self.double_value = ::core::option::Option::Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -15369,7 +15315,7 @@ impl UninterpretedOption {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::vec::Vec<u8>>,
     ) -> Self {
-        self.string_value = Some(value.into());
+        self.string_value = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -15379,7 +15325,7 @@ impl UninterpretedOption {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.aggregate_value = Some(value.into());
+        self.aggregate_value = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -15411,22 +15357,22 @@ impl ::buffa::Message for UninterpretedOption {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(ref v) = self.identifier_value {
+        if let ::core::option::Option::Some(ref v) = self.identifier_value {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(v) = self.positive_int_value {
+        if let ::core::option::Option::Some(v) = self.positive_int_value {
             size += 1u64 + ::buffa::types::uint64_encoded_len(v) as u64;
         }
-        if let Some(v) = self.negative_int_value {
+        if let ::core::option::Option::Some(v) = self.negative_int_value {
             size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
         if self.double_value.is_some() {
             size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.string_value {
+        if let ::core::option::Option::Some(ref v) = self.string_value {
             size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.aggregate_value {
+        if let ::core::option::Option::Some(ref v) = self.aggregate_value {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -15447,22 +15393,22 @@ impl ::buffa::Message for UninterpretedOption {
             );
             v.write_to(__cache, buf);
         }
-        if let Some(ref v) = self.identifier_value {
+        if let ::core::option::Option::Some(ref v) = self.identifier_value {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        if let Some(v) = self.positive_int_value {
+        if let ::core::option::Option::Some(v) = self.positive_int_value {
             ::buffa::types::put_uint64_field(4u32, v, buf);
         }
-        if let Some(v) = self.negative_int_value {
+        if let ::core::option::Option::Some(v) = self.negative_int_value {
             ::buffa::types::put_int64_field(5u32, v, buf);
         }
-        if let Some(v) = self.double_value {
+        if let ::core::option::Option::Some(v) = self.double_value {
             ::buffa::types::put_double_field(6u32, v, buf);
         }
-        if let Some(ref v) = self.string_value {
+        if let ::core::option::Option::Some(ref v) = self.string_value {
             ::buffa::types::put_shared_bytes_field(7u32, v, buf);
         }
-        if let Some(ref v) = self.aggregate_value {
+        if let ::core::option::Option::Some(ref v) = self.aggregate_value {
             ::buffa::types::put_string_field(8u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -15610,7 +15556,7 @@ impl ::buffa::text::TextFormat for UninterpretedOption {
             enc.write_field_name("aggregate_value")?;
             enc.write_string(__v)?;
         }
-        for __v in &self.name {
+        for __v in self.name.iter() {
             enc.write_field_name("name")?;
             enc.write_message(__v)?;
         }
@@ -15922,7 +15868,6 @@ pub struct FeatureSet {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub field_presence: ::core::option::Option<feature_set::FieldPresence>,
     /// Field 2: `enum_type`
     #[cfg_attr(
@@ -15934,7 +15879,6 @@ pub struct FeatureSet {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub enum_type: ::core::option::Option<feature_set::EnumType>,
     /// Field 3: `repeated_field_encoding`
     #[cfg_attr(
@@ -15946,7 +15890,6 @@ pub struct FeatureSet {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub repeated_field_encoding: ::core::option::Option<
         feature_set::RepeatedFieldEncoding,
     >,
@@ -15960,7 +15903,6 @@ pub struct FeatureSet {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub utf8_validation: ::core::option::Option<feature_set::Utf8Validation>,
     /// Field 5: `message_encoding`
     #[cfg_attr(
@@ -15972,7 +15914,6 @@ pub struct FeatureSet {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub message_encoding: ::core::option::Option<feature_set::MessageEncoding>,
     /// Field 6: `json_format`
     #[cfg_attr(
@@ -15984,7 +15925,6 @@ pub struct FeatureSet {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub json_format: ::core::option::Option<feature_set::JsonFormat>,
     /// Field 7: `enforce_naming_style`
     #[cfg_attr(
@@ -15996,7 +15936,6 @@ pub struct FeatureSet {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub enforce_naming_style: ::core::option::Option<feature_set::EnforceNamingStyle>,
     /// Field 8: `default_symbol_visibility`
     #[cfg_attr(
@@ -16008,7 +15947,6 @@ pub struct FeatureSet {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub default_symbol_visibility: ::core::option::Option<
         feature_set::visibility_feature::DefaultSymbolVisibility,
     >,
@@ -16045,7 +15983,7 @@ impl FeatureSet {
         mut self,
         value: impl ::core::convert::Into<feature_set::FieldPresence>,
     ) -> Self {
-        self.field_presence = Some(value.into());
+        self.field_presence = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -16055,7 +15993,7 @@ impl FeatureSet {
         mut self,
         value: impl ::core::convert::Into<feature_set::EnumType>,
     ) -> Self {
-        self.enum_type = Some(value.into());
+        self.enum_type = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -16065,7 +16003,7 @@ impl FeatureSet {
         mut self,
         value: impl ::core::convert::Into<feature_set::RepeatedFieldEncoding>,
     ) -> Self {
-        self.repeated_field_encoding = Some(value.into());
+        self.repeated_field_encoding = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -16075,7 +16013,7 @@ impl FeatureSet {
         mut self,
         value: impl ::core::convert::Into<feature_set::Utf8Validation>,
     ) -> Self {
-        self.utf8_validation = Some(value.into());
+        self.utf8_validation = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -16085,7 +16023,7 @@ impl FeatureSet {
         mut self,
         value: impl ::core::convert::Into<feature_set::MessageEncoding>,
     ) -> Self {
-        self.message_encoding = Some(value.into());
+        self.message_encoding = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -16095,7 +16033,7 @@ impl FeatureSet {
         mut self,
         value: impl ::core::convert::Into<feature_set::JsonFormat>,
     ) -> Self {
-        self.json_format = Some(value.into());
+        self.json_format = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -16105,7 +16043,7 @@ impl FeatureSet {
         mut self,
         value: impl ::core::convert::Into<feature_set::EnforceNamingStyle>,
     ) -> Self {
-        self.enforce_naming_style = Some(value.into());
+        self.enforce_naming_style = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -16117,7 +16055,7 @@ impl FeatureSet {
             feature_set::visibility_feature::DefaultSymbolVisibility,
         >,
     ) -> Self {
-        self.default_symbol_visibility = Some(value.into());
+        self.default_symbol_visibility = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -16141,28 +16079,28 @@ impl ::buffa::Message for FeatureSet {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.field_presence {
+        if let ::core::option::Option::Some(ref v) = self.field_presence {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.enum_type {
+        if let ::core::option::Option::Some(ref v) = self.enum_type {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.repeated_field_encoding {
+        if let ::core::option::Option::Some(ref v) = self.repeated_field_encoding {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.utf8_validation {
+        if let ::core::option::Option::Some(ref v) = self.utf8_validation {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.message_encoding {
+        if let ::core::option::Option::Some(ref v) = self.message_encoding {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.json_format {
+        if let ::core::option::Option::Some(ref v) = self.json_format {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.enforce_naming_style {
+        if let ::core::option::Option::Some(ref v) = self.enforce_naming_style {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.default_symbol_visibility {
+        if let ::core::option::Option::Some(ref v) = self.default_symbol_visibility {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -16175,28 +16113,28 @@ impl ::buffa::Message for FeatureSet {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.field_presence {
+        if let ::core::option::Option::Some(ref v) = self.field_presence {
             ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.enum_type {
+        if let ::core::option::Option::Some(ref v) = self.enum_type {
             ::buffa::types::put_int32_field(2u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.repeated_field_encoding {
+        if let ::core::option::Option::Some(ref v) = self.repeated_field_encoding {
             ::buffa::types::put_int32_field(3u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.utf8_validation {
+        if let ::core::option::Option::Some(ref v) = self.utf8_validation {
             ::buffa::types::put_int32_field(4u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.message_encoding {
+        if let ::core::option::Option::Some(ref v) = self.message_encoding {
             ::buffa::types::put_int32_field(5u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.json_format {
+        if let ::core::option::Option::Some(ref v) = self.json_format {
             ::buffa::types::put_int32_field(6u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.enforce_naming_style {
+        if let ::core::option::Option::Some(ref v) = self.enforce_naming_style {
             ::buffa::types::put_int32_field(7u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.default_symbol_visibility {
+        if let ::core::option::Option::Some(ref v) = self.default_symbol_visibility {
             ::buffa::types::put_int32_field(8u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -17875,7 +17813,7 @@ impl FeatureSetDefaults {
         mut self,
         value: impl ::core::convert::Into<Edition>,
     ) -> Self {
-        self.minimum_edition = Some(value.into());
+        self.minimum_edition = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -17885,7 +17823,7 @@ impl FeatureSetDefaults {
         mut self,
         value: impl ::core::convert::Into<Edition>,
     ) -> Self {
-        self.maximum_edition = Some(value.into());
+        self.maximum_edition = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -17917,10 +17855,10 @@ impl ::buffa::Message for FeatureSetDefaults {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(ref v) = self.minimum_edition {
+        if let ::core::option::Option::Some(ref v) = self.minimum_edition {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.maximum_edition {
+        if let ::core::option::Option::Some(ref v) = self.maximum_edition {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -17941,10 +17879,10 @@ impl ::buffa::Message for FeatureSetDefaults {
             );
             v.write_to(__cache, buf);
         }
-        if let Some(ref v) = self.minimum_edition {
+        if let ::core::option::Option::Some(ref v) = self.minimum_edition {
             ::buffa::types::put_int32_field(4u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.maximum_edition {
+        if let ::core::option::Option::Some(ref v) = self.maximum_edition {
             ::buffa::types::put_int32_field(5u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -18049,7 +17987,7 @@ impl ::buffa::text::TextFormat for FeatureSetDefaults {
             enc.write_field_name("maximum_edition")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in &self.defaults {
+        for __v in self.defaults.iter() {
             enc.write_field_name("defaults")?;
             enc.write_message(__v)?;
         }
@@ -18201,7 +18139,7 @@ pub mod feature_set_defaults {
             mut self,
             value: impl ::core::convert::Into<super::Edition>,
         ) -> Self {
-            self.edition = Some(value.into());
+            self.edition = ::core::option::Option::Some(value.into());
             self
         }
     }
@@ -18225,7 +18163,7 @@ pub mod feature_set_defaults {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(ref v) = self.edition {
+            if let ::core::option::Option::Some(ref v) = self.edition {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
             if let ::core::option::Option::Some(__v) = self
@@ -18257,7 +18195,7 @@ pub mod feature_set_defaults {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.edition {
+            if let ::core::option::Option::Some(ref v) = self.edition {
                 ::buffa::types::put_int32_field(3u32, v.to_i32(), buf);
             }
             if let ::core::option::Option::Some(__v) = self
@@ -18510,7 +18448,6 @@ pub struct SourceCodeInfo {
             deserialize_with = "::buffa::json_helpers::null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub location: ::buffa::alloc::vec::Vec<source_code_info::Location>,
     #[cfg_attr(feature = "json", serde(flatten))]
     #[doc(hidden)]
@@ -18628,7 +18565,7 @@ impl ::buffa::text::TextFormat for SourceCodeInfo {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in &self.location {
+        for __v in self.location.iter() {
             enc.write_field_name("location")?;
             enc.write_message(__v)?;
         }
@@ -19040,7 +18977,7 @@ pub mod source_code_info {
             mut self,
             value: impl ::core::convert::Into<::buffa::alloc::string::String>,
         ) -> Self {
-            self.leading_comments = Some(value.into());
+            self.leading_comments = ::core::option::Option::Some(value.into());
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -19050,7 +18987,7 @@ pub mod source_code_info {
             mut self,
             value: impl ::core::convert::Into<::buffa::alloc::string::String>,
         ) -> Self {
-            self.trailing_comments = Some(value.into());
+            self.trailing_comments = ::core::option::Option::Some(value.into());
             self
         }
     }
@@ -19090,10 +19027,10 @@ pub mod source_code_info {
                     .sum::<u64>();
                 size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
             }
-            if let Some(ref v) = self.leading_comments {
+            if let ::core::option::Option::Some(ref v) = self.leading_comments {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.trailing_comments {
+            if let ::core::option::Option::Some(ref v) = self.trailing_comments {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
             for v in &self.leading_detached_comments {
@@ -19131,10 +19068,10 @@ pub mod source_code_info {
                     ::buffa::types::encode_int32(v, buf);
                 }
             }
-            if let Some(ref v) = self.leading_comments {
+            if let ::core::option::Option::Some(ref v) = self.leading_comments {
                 ::buffa::types::put_string_field(3u32, v, buf);
             }
-            if let Some(ref v) = self.trailing_comments {
+            if let ::core::option::Option::Some(ref v) = self.trailing_comments {
                 ::buffa::types::put_string_field(4u32, v, buf);
             }
             for v in &self.leading_detached_comments {
@@ -19309,15 +19246,15 @@ pub mod source_code_info {
                 enc.write_field_name("trailing_comments")?;
                 enc.write_string(__v)?;
             }
-            for __v in &self.path {
+            for __v in self.path.iter() {
                 enc.write_field_name("path")?;
                 enc.write_i32(*__v)?;
             }
-            for __v in &self.span {
+            for __v in self.span.iter() {
                 enc.write_field_name("span")?;
                 enc.write_i32(*__v)?;
             }
-            for __v in &self.leading_detached_comments {
+            for __v in self.leading_detached_comments.iter() {
                 enc.write_field_name("leading_detached_comments")?;
                 enc.write_string(__v)?;
             }
@@ -19543,7 +19480,7 @@ impl ::buffa::text::TextFormat for GeneratedCodeInfo {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in &self.annotation {
+        for __v in self.annotation.iter() {
             enc.write_field_name("annotation")?;
             enc.write_message(__v)?;
         }
@@ -19710,21 +19647,21 @@ pub mod generated_code_info {
             mut self,
             value: impl ::core::convert::Into<::buffa::alloc::string::String>,
         ) -> Self {
-            self.source_file = Some(value.into());
+            self.source_file = ::core::option::Option::Some(value.into());
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
         #[inline]
         ///Sets [`Self::begin`] to `Some(value)`, consuming and returning `self`.
         pub fn with_begin(mut self, value: i32) -> Self {
-            self.begin = Some(value);
+            self.begin = ::core::option::Option::Some(value);
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
         #[inline]
         ///Sets [`Self::end`] to `Some(value)`, consuming and returning `self`.
         pub fn with_end(mut self, value: i32) -> Self {
-            self.end = Some(value);
+            self.end = ::core::option::Option::Some(value);
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -19736,7 +19673,7 @@ pub mod generated_code_info {
                 super::generated_code_info::annotation::Semantic,
             >,
         ) -> Self {
-            self.semantic = Some(value.into());
+            self.semantic = ::core::option::Option::Some(value.into());
             self
         }
     }
@@ -19768,16 +19705,16 @@ pub mod generated_code_info {
                     .sum::<u64>();
                 size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
             }
-            if let Some(ref v) = self.source_file {
+            if let ::core::option::Option::Some(ref v) = self.source_file {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(v) = self.begin {
+            if let ::core::option::Option::Some(v) = self.begin {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.semantic {
+            if let ::core::option::Option::Some(ref v) = self.semantic {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -19801,16 +19738,16 @@ pub mod generated_code_info {
                     ::buffa::types::encode_int32(v, buf);
                 }
             }
-            if let Some(ref v) = self.source_file {
+            if let ::core::option::Option::Some(ref v) = self.source_file {
                 ::buffa::types::put_string_field(2u32, v, buf);
             }
-            if let Some(v) = self.begin {
+            if let ::core::option::Option::Some(v) = self.begin {
                 ::buffa::types::put_int32_field(3u32, v, buf);
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 ::buffa::types::put_int32_field(4u32, v, buf);
             }
-            if let Some(ref v) = self.semantic {
+            if let ::core::option::Option::Some(ref v) = self.semantic {
                 ::buffa::types::put_int32_field(5u32, v.to_i32(), buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -19964,7 +19901,7 @@ pub mod generated_code_info {
                 enc.write_field_name("semantic")?;
                 enc.write_enum_name(__v.proto_name())?;
             }
-            for __v in &self.path {
+            for __v in self.path.iter() {
                 enc.write_field_name("path")?;
                 enc.write_i32(*__v)?;
             }

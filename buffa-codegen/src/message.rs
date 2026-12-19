@@ -187,10 +187,14 @@ fn generate_message_with_nesting(
     // Direct struct fields (real oneof fields are excluded; they go in the oneof enum).
     // Type resolution uses the package path since the struct sits at the
     // package level, not inside the message's module.
+    let needs_custom_deserialize_early = ctx.config.generate_json
+        && (msg.field.iter().any(is_real_oneof_member)
+            || ctx.zeroizes_message(proto_fqn)
+            || (!msg.extension_range.is_empty() && ctx.preserve_unknown_fields(proto_fqn)));
     let generated_fields: Vec<GeneratedField> = msg
         .field
         .iter()
-        .map(|f| generate_field(scope, msg, f, resolver))
+        .map(|f| generate_field(scope, msg, f, resolver, needs_custom_deserialize_early))
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .flatten()
@@ -234,16 +238,16 @@ fn generate_message_with_nesting(
                 quote! { value }
             };
             let body = if s.wrap_optional {
-                if ctx.zeroizes_message(proto_fqn) {
-                    quote! { ::core::option::Option::Some(#value) }
-                } else {
-                    quote! { Some(#value) }
-                }
+                quote! { ::core::option::Option::Some(#value) }
             } else {
                 value
             };
             let erase = if ctx.zeroizes_message(proto_fqn) {
-                quote! {::buffa::sensitive::Zeroize::zeroize(&mut self.#field_ident);}
+                if s.wrap_optional {
+                    quote! {::buffa::sensitive::zeroize_option(&mut self.#field_ident);}
+                } else {
+                    quote! {::buffa::sensitive::Zeroize::zeroize(&mut self.#field_ident);}
+                }
             } else {
                 quote! {}
             };
@@ -525,49 +529,51 @@ fn generate_message_with_nesting(
     // `"value"` wrapping in Any JSON. The `any_to_json::<M>` /
     // `any_from_json::<M>` monomorphizations coerce to fn pointers in const
     // context (same pattern as enum_to_json<E> in extension_registry).
-    let (json_any_const, json_any_ident) = if ctx.config.generate_json {
-        let ident = format_ident!("__{}_JSON_ANY", upper);
-        let tokens = crate::feature_gates::cfg_block(
-            quote! {
-                #[doc(hidden)]
-                pub const #ident: ::buffa::type_registry::JsonAnyEntry
-                    = ::buffa::type_registry::JsonAnyEntry {
-                        type_url: #type_url,
-                        to_json: ::buffa::type_registry::any_to_json::<#name_ident>,
-                        from_json: ::buffa::type_registry::any_from_json::<#name_ident>,
-                        is_wkt: false,
-                    };
-            },
-            gates.json,
-        );
-        (tokens, Some(ident))
-    } else {
-        (quote! {}, None)
-    };
+    let (json_any_const, json_any_ident) =
+        if ctx.config.generate_json && !ctx.zeroizes_message(proto_fqn) {
+            let ident = format_ident!("__{}_JSON_ANY", upper);
+            let tokens = crate::feature_gates::cfg_block(
+                quote! {
+                    #[doc(hidden)]
+                    pub const #ident: ::buffa::type_registry::JsonAnyEntry
+                        = ::buffa::type_registry::JsonAnyEntry {
+                            type_url: #type_url,
+                            to_json: ::buffa::type_registry::any_to_json::<#name_ident>,
+                            from_json: ::buffa::type_registry::any_from_json::<#name_ident>,
+                            is_wkt: false,
+                        };
+                },
+                gates.json,
+            );
+            (tokens, Some(ident))
+        } else {
+            (quote! {}, None)
+        };
 
     // Text Any entry — one per message with `generate_text`. Independent of
     // `generate_json`: M implements TextFormat iff `generate_text` was on,
     // and the monomorphization only typechecks then. No `Option<fn>`
     // placeholder — JSON and text entries are separate consts in
     // feature-split maps, so presence in the text map means text-capable.
-    let (text_any_const, text_any_ident) = if ctx.config.generate_text {
-        let ident = format_ident!("__{}_TEXT_ANY", upper);
-        let tokens = crate::feature_gates::cfg_block(
-            quote! {
-                #[doc(hidden)]
-                pub const #ident: ::buffa::type_registry::TextAnyEntry
-                    = ::buffa::type_registry::TextAnyEntry {
-                        type_url: #type_url,
-                        text_encode: ::buffa::type_registry::any_encode_text::<#name_ident>,
-                        text_merge: ::buffa::type_registry::any_merge_text::<#name_ident>,
-                    };
-            },
-            gates.text,
-        );
-        (tokens, Some(ident))
-    } else {
-        (quote! {}, None)
-    };
+    let (text_any_const, text_any_ident) =
+        if ctx.config.generate_text && !ctx.zeroizes_message(proto_fqn) {
+            let ident = format_ident!("__{}_TEXT_ANY", upper);
+            let tokens = crate::feature_gates::cfg_block(
+                quote! {
+                    #[doc(hidden)]
+                    pub const #ident: ::buffa::type_registry::TextAnyEntry
+                        = ::buffa::type_registry::TextAnyEntry {
+                            type_url: #type_url,
+                            text_encode: ::buffa::type_registry::any_encode_text::<#name_ident>,
+                            text_merge: ::buffa::type_registry::any_merge_text::<#name_ident>,
+                        };
+                },
+                gates.text,
+            );
+            (tokens, Some(ident))
+        } else {
+            (quote! {}, None)
+        };
 
     let serde_struct_derive = if ctx.config.generate_json {
         let derives = if needs_custom_deserialize {
@@ -902,7 +908,7 @@ fn generate_message_with_nesting(
                 /// Sets this oneof, wiping an earlier value before replacement.
                 #[must_use]
                 pub fn #setter(mut self,value:#oneof_prefix #enum_ident)->Self {
-                    ::buffa::sensitive::Zeroize::zeroize(&mut self.#field);
+                    ::buffa::sensitive::zeroize_option(&mut self.#field);
                     self.#field = ::core::option::Option::Some(value);
                     self
                 }
@@ -939,6 +945,7 @@ fn generate_message_with_nesting(
 
         #custom_default_impl
 
+        #deprecated_field_allow
         impl #name_ident {
             /// Protobuf type URL for this message, for use with `Any::pack` and
             /// `Any::unpack_if`.
@@ -1776,9 +1783,14 @@ fn custom_deser_regular_field(
         });
         let record_presence = track_presence.then(|| quote! { #var_ident = true; });
         let assign = |value: TokenStream| {
+            let wipe = if !info.is_repeated && info.is_optional {
+                quote! { ::buffa::sensitive::zeroize_option(&mut __r.#field_ident); }
+            } else {
+                quote! { ::buffa::sensitive::Zeroize::zeroize(&mut __r.#field_ident); }
+            };
             quote! {
                 let value = #value;
-                ::buffa::sensitive::Zeroize::zeroize(&mut __r.#field_ident);
+                #wipe
                 __r.#field_ident = value;
             }
         };
@@ -1880,7 +1892,7 @@ fn custom_deser_oneof_group(
         (quote! {}, quote! { __r.#field_ident })
     } else {
         (
-            quote! { let mut #var_ident: ::core::option::Option<#oneof_prefix #enum_ident> = None; },
+            quote! { let mut #var_ident: ::core::option::Option<#oneof_prefix #enum_ident> = ::core::option::Option::None; },
             quote! { #var_ident },
         )
     };
@@ -2494,6 +2506,7 @@ fn generate_field(
     msg: &DescriptorProto,
     field: &crate::generated::descriptor::FieldDescriptorProto,
     resolver: &crate::imports::ImportResolver,
+    needs_custom_deserialize: bool,
 ) -> Result<Option<GeneratedField>, CodeGenError> {
     let MessageScope {
         ctx,
@@ -2581,6 +2594,7 @@ fn generate_field(
         Vec::new()
     };
     let (json_default_attr, json_default_helper) = if ctx.config.generate_json
+        && !needs_custom_deserialize
         && !caller_defaults.iter().any(Vec::is_empty)
     {
         let gates = ctx.config.feature_gates();

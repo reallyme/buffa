@@ -3610,7 +3610,7 @@ impl<'a> ::buffa::ViewEncode<'a> for NativeSelectorVariantView<'a> {
         for v in &self.aliases {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(v) = self.identifier {
+        if let ::core::option::Option::Some(v) = self.identifier {
             size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -3629,7 +3629,7 @@ impl<'a> ::buffa::ViewEncode<'a> for NativeSelectorVariantView<'a> {
         for v in &self.aliases {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        if let Some(v) = self.identifier {
+        if let ::core::option::Option::Some(v) = self.identifier {
             ::buffa::types::put_int64_field(4u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -5284,7 +5284,7 @@ impl<'a> ::buffa::ViewEncode<'a> for NativeClosedSelectorView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        if let Some(v) = self.non_exhaustive {
+        if let ::core::option::Option::Some(v) = self.non_exhaustive {
             ::buffa::types::put_bool_field(5u32, v, buf);
         }
         for v in &self.variants {
@@ -6255,10 +6255,10 @@ impl<'a> ::buffa::ViewEncode<'a> for NativePayloadTypeView<'a> {
             let val = self.kind.to_i32();
             size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
         }
-        if let Some(ref v) = self.source {
+        if let ::core::option::Option::Some(ref v) = self.source {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.rust_type {
+        if let ::core::option::Option::Some(ref v) = self.rust_type {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -6273,10 +6273,10 @@ impl<'a> ::buffa::ViewEncode<'a> for NativePayloadTypeView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         ::buffa::types::put_int32_field(1u32, self.kind.to_i32(), buf);
-        if let Some(ref v) = self.source {
+        if let ::core::option::Option::Some(ref v) = self.source {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
-        if let Some(ref v) = self.rust_type {
+        if let ::core::option::Option::Some(ref v) = self.rust_type {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -7256,7 +7256,7 @@ impl<'a> ::buffa::ViewEncode<'a> for NativePayloadView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(ref v) = self.port {
+        if let ::core::option::Option::Some(ref v) = self.port {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -7279,7 +7279,7 @@ impl<'a> ::buffa::ViewEncode<'a> for NativePayloadView<'a> {
             );
             v.write_to(__cache, buf);
         }
-        if let Some(ref v) = self.port {
+        if let ::core::option::Option::Some(ref v) = self.port {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -8701,13 +8701,13 @@ impl<'a> ::buffa::ViewEncode<'a> for NativeBorrowedSourceView<'a> {
             let val = self.kind.to_i32();
             size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
         }
-        if let Some(ref v) = self.source {
+        if let ::core::option::Option::Some(ref v) = self.source {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.message {
+        if let ::core::option::Option::Some(ref v) = self.message {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -8722,13 +8722,13 @@ impl<'a> ::buffa::ViewEncode<'a> for NativeBorrowedSourceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         ::buffa::types::put_int32_field(1u32, self.kind.to_i32(), buf);
-        if let Some(ref v) = self.source {
+        if let ::core::option::Option::Some(ref v) = self.source {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
-        if let Some(ref v) = self.message {
+        if let ::core::option::Option::Some(ref v) = self.message {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(4u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);

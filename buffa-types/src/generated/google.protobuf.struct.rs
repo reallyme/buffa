@@ -278,7 +278,7 @@ impl ::buffa::text::TextFormat for Struct {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for (__k, __v) in &self.fields {
+        for (__k, __v) in ::buffa::map_codec::MapStorage::storage_iter(&self.fields) {
             enc.write_field_name("fields")?;
             enc.write_map_entry(|enc| {
                 enc.write_field_name("key")?;
@@ -846,29 +846,29 @@ impl ::buffa::text::TextFormat for Value {
         while let ::core::option::Option::Some(__name) = dec.read_field_name()? {
             match __name {
                 "null_value" => {
+                    let __v = dec
+                        .read_enum_by_name::<NullValue>()
+                        .map(::buffa::EnumValue::from)?;
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::value::Kind::NullValue(
-                            dec
-                                .read_enum_by_name::<NullValue>()
-                                .map(::buffa::EnumValue::from)?,
-                        ),
+                        __buffa::oneof::value::Kind::NullValue(__v),
                     );
                 }
                 "number_value" => {
+                    let __v = dec.read_f64()?;
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::value::Kind::NumberValue(dec.read_f64()?),
+                        __buffa::oneof::value::Kind::NumberValue(__v),
                     );
                 }
                 "string_value" => {
+                    let __v = dec.read_string()?.into_owned();
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::value::Kind::StringValue(
-                            dec.read_string()?.into_owned(),
-                        ),
+                        __buffa::oneof::value::Kind::StringValue(__v),
                     );
                 }
                 "bool_value" => {
+                    let __v = dec.read_bool()?;
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::value::Kind::BoolValue(dec.read_bool()?),
+                        __buffa::oneof::value::Kind::BoolValue(__v),
                     );
                 }
                 "struct_value" => {
@@ -878,7 +878,7 @@ impl ::buffa::text::TextFormat for Value {
                     {
                         dec.merge_message(&mut **__existing)?;
                     } else {
-                        let mut __m = ::core::default::Default::default();
+                        let mut __m: Struct = ::core::default::Default::default();
                         dec.merge_message(&mut __m)?;
                         self.kind = ::core::option::Option::Some(
                             __buffa::oneof::value::Kind::StructValue(
@@ -894,7 +894,7 @@ impl ::buffa::text::TextFormat for Value {
                     {
                         dec.merge_message(&mut **__existing)?;
                     } else {
-                        let mut __m = ::core::default::Default::default();
+                        let mut __m: ListValue = ::core::default::Default::default();
                         dec.merge_message(&mut __m)?;
                         self.kind = ::core::option::Option::Some(
                             __buffa::oneof::value::Kind::ListValue(
@@ -1144,7 +1144,7 @@ impl ::buffa::text::TextFormat for ListValue {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in &self.values {
+        for __v in self.values.iter() {
             enc.write_field_name("values")?;
             enc.write_message(__v)?;
         }

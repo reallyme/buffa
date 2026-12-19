@@ -433,7 +433,7 @@ impl ::buffa::text::TextFormat for FieldMask {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in &self.paths {
+        for __v in self.paths.iter() {
             enc.write_field_name("paths")?;
             enc.write_string(__v)?;
         }

@@ -663,13 +663,33 @@ fn scalar_merge_arm(
         });
     }
 
+    let guarded = ctx.zeroizes_message(proto_fqn);
+
     // Enum.
     if ty == Type::TYPE_ENUM {
         let closed = is_closed_enum(features);
         let enum_ty = enum_type_path(ctx, field, current_package, nesting)?;
         let read = enum_read(closed, &enum_ty, &format_ident!("dec"));
         return Ok(if explicit {
-            quote! { #name_pat => self.#ident = ::core::option::Option::Some(#read?), }
+            if guarded {
+                quote! {
+                    #name_pat => {
+                        let __v = #read?;
+                        ::buffa::sensitive::zeroize_option(&mut self.#ident);
+                        self.#ident = ::core::option::Option::Some(__v);
+                    }
+                }
+            } else {
+                quote! { #name_pat => self.#ident = ::core::option::Option::Some(#read?), }
+            }
+        } else if guarded {
+            quote! {
+                #name_pat => {
+                    let __v = #read?;
+                    ::buffa::sensitive::Zeroize::zeroize(&mut self.#ident);
+                    self.#ident = __v;
+                }
+            }
         } else {
             quote! { #name_pat => self.#ident = #read?, }
         });
@@ -677,16 +697,39 @@ fn scalar_merge_arm(
 
     // String: `read_string()` returns `Cow<str>`, need `.into_owned()`.
     // Bytes: `read_bytes()` returns `Vec<u8>`; `bytes::Bytes: From<Vec<u8>>`.
+    // Guarded messages decode through `read_guarded_string`/`read_guarded_bytes`
+    // so temporary unescaped buffers are wiped before drop and custom
+    // `from_wire` hooks run.
     let read = match ty {
+        Type::TYPE_STRING if guarded => quote! { dec.read_guarded_string()? },
         Type::TYPE_STRING => text_string_into(
             field_string_repr(ctx, proto_fqn, proto_name),
             quote! { dec.read_string()?.into_owned() },
         ),
+        Type::TYPE_BYTES if guarded => quote! { dec.read_guarded_bytes()? },
         Type::TYPE_BYTES => text_bytes_into(&bytes_repr, quote! { dec.read_bytes()? }),
         _ => read_call(ty),
     };
     Ok(if explicit {
-        quote! { #name_pat => self.#ident = ::core::option::Option::Some(#read), }
+        if guarded {
+            quote! {
+                #name_pat => {
+                    let __v = #read;
+                    ::buffa::sensitive::zeroize_option(&mut self.#ident);
+                    self.#ident = ::core::option::Option::Some(__v);
+                }
+            }
+        } else {
+            quote! { #name_pat => self.#ident = ::core::option::Option::Some(#read), }
+        }
+    } else if guarded {
+        quote! {
+            #name_pat => {
+                let __v = #read;
+                ::buffa::sensitive::Zeroize::zeroize(&mut self.#ident);
+                self.#ident = __v;
+            }
+        }
     } else {
         quote! { #name_pat => self.#ident = #read, }
     })
@@ -720,7 +763,7 @@ fn repeated_encode_stmt(
         _ => write_call(ty, &quote! { __v }),
     };
     Ok(quote! {
-        for __v in &self.#ident {
+        for __v in self.#ident.iter() {
             enc.write_field_name(#name_lit)?;
             #body
         }
@@ -790,12 +833,18 @@ fn repeated_merge_arm(
             let enum_ty = enum_type_path(ctx, field, current_package, nesting)?;
             enum_read(closed, &enum_ty, &format_ident!("__d"))
         }
+        Type::TYPE_STRING if ctx.zeroizes_message(proto_fqn) => {
+            quote! { __d.read_guarded_string() }
+        }
         Type::TYPE_STRING => {
             let v = text_string_into(
                 field_string_repr(ctx, proto_fqn, proto_name),
                 quote! { __d.read_string()?.into_owned() },
             );
             quote! { ::core::result::Result::Ok(#v) }
+        }
+        Type::TYPE_BYTES if ctx.zeroizes_message(proto_fqn) => {
+            quote! { __d.read_guarded_bytes() }
         }
         Type::TYPE_BYTES if bytes_repr.is_default() => {
             // `Vec<u8>`: `read_bytes()` already yields `Result<Vec<u8>>`, so
@@ -936,11 +985,14 @@ fn oneof_merge_arms(
 
         // Message/group variants are boxed unless opted out. Merge-into-existing
         // matches binary oneof semantics (oneof_merge_arm in impl_message.rs).
-        let boxed = crate::oneof::variant_boxed(
-            ctx,
-            ty,
-            &format!(".{proto_fqn}.{oneof_name}.{proto_name}"),
-        );
+        let guarded = ctx.zeroizes_message(proto_fqn);
+        let variant_fqn = format!(".{proto_fqn}.{oneof_name}.{proto_name}");
+        let boxed = crate::oneof::variant_boxed(ctx, ty, &variant_fqn);
+        let wipe_prev = if guarded {
+            quote! { ::buffa::sensitive::zeroize_option(&mut self.#field_ident); }
+        } else {
+            quote! {}
+        };
         let assign = match ty {
             Type::TYPE_MESSAGE | Type::TYPE_GROUP => {
                 let existing_ref = if boxed {
@@ -948,8 +1000,17 @@ fn oneof_merge_arms(
                 } else {
                     quote! { __existing }
                 };
+                let type_name = field
+                    .type_name
+                    .as_deref()
+                    .ok_or(CodeGenError::MissingField("field.type_name"))?;
+                let msg_path = ctx
+                    .rust_type_relative(type_name, current_package, nesting)
+                    .ok_or_else(|| CodeGenError::Other(format!("unresolved type {type_name:?}")))?;
+                let msg_ty = crate::message::rust_path_to_tokens(&msg_path);
                 let wrapped = if boxed {
-                    quote! { ::buffa::alloc::boxed::Box::new(__m) }
+                    ctx.pointer_repr(&variant_fqn)
+                        .pointer_new(&msg_ty, &quote! { __m })?
                 } else {
                     quote! { __m }
                 };
@@ -959,8 +1020,9 @@ fn oneof_merge_arms(
                     ) = self.#field_ident {
                         dec.merge_message(#existing_ref)?;
                     } else {
-                        let mut __m = ::core::default::Default::default();
+                        let mut __m: #msg_ty = ::core::default::Default::default();
                         dec.merge_message(&mut __m)?;
+                        #wipe_prev
                         self.#field_ident = ::core::option::Option::Some(
                             #qualified::#variant(#wrapped)
                         );
@@ -972,35 +1034,51 @@ fn oneof_merge_arms(
                 let enum_ty = enum_type_path(ctx, field, current_package, nesting)?;
                 let read = enum_read(closed, &enum_ty, &format_ident!("dec"));
                 quote! {
+                    let __v = #read?;
+                    #wipe_prev
                     self.#field_ident = ::core::option::Option::Some(
-                        #qualified::#variant(#read?)
+                        #qualified::#variant(__v)
                     );
                 }
             }
             Type::TYPE_STRING => {
-                let read = text_string_into(
-                    field_string_repr(ctx, proto_fqn, proto_name),
-                    quote! { dec.read_string()?.into_owned() },
-                );
+                let read = if guarded {
+                    quote! { dec.read_guarded_string()? }
+                } else {
+                    text_string_into(
+                        field_string_repr(ctx, proto_fqn, proto_name),
+                        quote! { dec.read_string()?.into_owned() },
+                    )
+                };
                 quote! {
+                    let __v = #read;
+                    #wipe_prev
                     self.#field_ident = ::core::option::Option::Some(
-                        #qualified::#variant(#read)
+                        #qualified::#variant(__v)
                     );
                 }
             }
             Type::TYPE_BYTES => {
-                let read = text_bytes_into(&bytes_repr, quote! { dec.read_bytes()? });
+                let read = if guarded {
+                    quote! { dec.read_guarded_bytes()? }
+                } else {
+                    text_bytes_into(&bytes_repr, quote! { dec.read_bytes()? })
+                };
                 quote! {
+                    let __v = #read;
+                    #wipe_prev
                     self.#field_ident = ::core::option::Option::Some(
-                        #qualified::#variant(#read)
+                        #qualified::#variant(__v)
                     );
                 }
             }
             _ => {
                 let read = read_call(ty);
                 quote! {
+                    let __v = #read;
+                    #wipe_prev
                     self.#field_ident = ::core::option::Option::Some(
-                        #qualified::#variant(#read)
+                        #qualified::#variant(__v)
                     );
                 }
             }
@@ -1062,7 +1140,7 @@ fn map_encode_stmt(
     // `#key_write` / `#val_write` bodies (which contain type-specific calls
     // like `enc.write_i32(*__k)`) typecheck.
     Ok(quote! {
-        for (__k, __v) in &self.#ident {
+        for (__k, __v) in ::buffa::map_codec::MapStorage::storage_iter(&self.#ident) {
             enc.write_field_name(#name_lit)?;
             enc.write_map_entry(|enc| {
                 enc.write_field_name("key")?;
@@ -1097,9 +1175,11 @@ fn map_merge_arm(
     let val_ty = effective_type_in_map_entry(ctx, val_fd, features);
     let val_features = crate::features::resolve_field(ctx, val_fd, features);
 
+    let guarded = ctx.zeroizes_message(proto_fqn);
     // Key read (never enum, never message per proto spec). A custom `string_type`
     // on the map field promotes the `string` key to the configured owned type.
     let key_read = match key_ty {
+        Type::TYPE_STRING if guarded => quote! { __d.read_guarded_string()? },
         Type::TYPE_STRING => text_string_into(
             map_string_repr(ctx, key_ty, proto_fqn, proto_name),
             quote! { __d.read_string()?.into_owned() },
@@ -1135,10 +1215,12 @@ fn map_merge_arm(
             let read = enum_read(closed, &enum_ty, &format_ident!("__d"));
             quote! { #read? }
         }
+        Type::TYPE_STRING if guarded => quote! { __d.read_guarded_string()? },
         Type::TYPE_STRING => text_string_into(
             map_string_repr(ctx, val_ty, proto_fqn, proto_name),
             quote! { __d.read_string()?.into_owned() },
         ),
+        Type::TYPE_BYTES if guarded => quote! { __d.read_guarded_bytes()? },
         Type::TYPE_BYTES => text_bytes_into(&value_bytes_repr, quote! { __d.read_bytes()? }),
         Type::TYPE_INT32 | Type::TYPE_SINT32 | Type::TYPE_SFIXED32 => quote! { __d.read_i32()? },
         Type::TYPE_INT64 | Type::TYPE_SINT64 | Type::TYPE_SFIXED64 => quote! { __d.read_i64()? },

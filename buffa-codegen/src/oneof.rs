@@ -580,6 +580,13 @@ pub fn generate_oneof_enum(
     {
         *type_counts.entry(v.rust_type.to_string()).or_insert(0) += 1;
     }
+    let oneof_fields: Vec<&FieldDescriptorProto> = msg
+        .field
+        .iter()
+        .filter(|f| f.oneof_index == Some(idx as i32) && !f.proto3_optional.unwrap_or(false))
+        .collect();
+    let deprecated_allow =
+        crate::sensitive::oneof_deprecated_allow(ctx, msg, proto_fqn, oneof_name, &oneof_fields);
     let from_impls: Vec<_> = variants_info
         .iter()
         .filter(|v| is_boxed_variant(v.field_type) && type_counts[&v.rust_type.to_string()] == 1)
@@ -604,6 +611,7 @@ pub fn generate_oneof_enum(
             };
             // From<T> for Oneof — always legal (Oneof is local in T0 position).
             let from_oneof = quote! {
+                #deprecated_allow
                 impl ::core::convert::From<#ty> for #rust_enum_ident {
                     fn from(v: #ty) -> Self {
                         Self::#ident(#wrapped)
@@ -617,6 +625,7 @@ pub fn generate_oneof_enum(
                 quote! {}
             } else {
                 quote! {
+                    #deprecated_allow
                     impl ::core::convert::From<#ty> for ::core::option::Option<#rust_enum_ident> {
                         fn from(v: #ty) -> Self {
                             Self::Some(#rust_enum_ident::from(v))
@@ -630,7 +639,7 @@ pub fn generate_oneof_enum(
 
     let serde_impls = if ctx.config.generate_json {
         crate::feature_gates::cfg_block(
-            generate_oneof_serialize(&rust_enum_ident, &variants_info),
+            generate_oneof_serialize(&rust_enum_ident, &variants_info, &deprecated_allow),
             ctx.config.feature_gates().json,
         )
     } else {
@@ -641,13 +650,6 @@ pub fn generate_oneof_enum(
     } else {
         quote! {}
     };
-    let oneof_fields: Vec<&FieldDescriptorProto> = msg
-        .field
-        .iter()
-        .filter(|f| f.oneof_index == Some(idx as i32) && !f.proto3_optional.unwrap_or(false))
-        .collect();
-    let deprecated_allow =
-        crate::sensitive::oneof_deprecated_allow(ctx, msg, proto_fqn, oneof_name, &oneof_fields);
     let guarded_arbitrary = if ctx.config.generate_arbitrary && ctx.zeroizes_message(proto_fqn) {
         let last = variants_info
             .len()
@@ -753,6 +755,7 @@ pub fn generate_oneof_enum(
         (
             quote! { #[derive(Clone, PartialEq)] },
             quote! {
+                #deprecated_allow
                 impl ::core::fmt::Debug for #rust_enum_ident {
                     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                         match self {
@@ -838,6 +841,7 @@ fn serde_deserialize_helper_path(field_type: Type, custom_string: bool) -> Optio
 fn generate_oneof_serialize(
     enum_ident: &proc_macro2::Ident,
     variants: &[VariantInfo],
+    deprecated_allow: &TokenStream,
 ) -> TokenStream {
     let arms: Vec<_> = variants
         .iter()
@@ -911,10 +915,11 @@ fn generate_oneof_serialize(
         .collect();
 
     quote! {
+        #deprecated_allow
         impl ::serde::Serialize for #enum_ident {
             fn serialize<__S: ::serde::Serializer>(&self, s: __S) -> ::core::result::Result<__S::Ok, __S::Error> {
                 use ::serde::ser::SerializeMap;
-                let mut map = s.serialize_map(Some(1))?;
+                let mut map = s.serialize_map(::core::option::Option::Some(1))?;
                 match self {
                     #(#arms)*
                 }

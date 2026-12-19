@@ -1609,7 +1609,7 @@ fn scalar_compute_size_stmt(
     ctx: &CodeGenContext,
     field: &FieldDescriptorProto,
     features: &ResolvedFeatures,
-    cleanup: bool,
+    _cleanup: bool,
 ) -> Result<TokenStream, CodeGenError> {
     let field_name = field
         .name
@@ -1629,11 +1629,7 @@ fn scalar_compute_size_stmt(
     if is_explicit_presence_scalar(field, ty, features) {
         // Cleanup adds constructors in the consumer's module; its binary
         // codec must use the same unambiguous Option path as its setters.
-        let some = if cleanup {
-            quote! { ::core::option::Option::Some }
-        } else {
-            quote! { Some }
-        };
+        let some = quote! { ::core::option::Option::Some };
         return match ty {
             Type::TYPE_STRING => Ok(quote! {
                 if let #some(ref v) = self.#ident {
@@ -1772,7 +1768,7 @@ fn scalar_write_to_stmt(
     ctx: &CodeGenContext,
     field: &FieldDescriptorProto,
     features: &ResolvedFeatures,
-    cleanup: bool,
+    _cleanup: bool,
 ) -> Result<TokenStream, CodeGenError> {
     let field_name = field
         .name
@@ -1785,11 +1781,7 @@ fn scalar_write_to_stmt(
 
     // Explicit-presence field: encoded as Option<T>; always encode when Some.
     if is_explicit_presence_scalar(field, ty, features) {
-        let some = if cleanup {
-            quote! { ::core::option::Option::Some }
-        } else {
-            quote! { Some }
-        };
+        let some = quote! { ::core::option::Option::Some };
         return match ty {
             Type::TYPE_STRING => Ok(quote! {
                 if let #some(ref v) = self.#ident {

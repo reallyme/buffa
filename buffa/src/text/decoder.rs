@@ -88,7 +88,7 @@ impl<'a> TextDecoder<'a> {
     /// effect is that a textproto scalar list above roughly
     /// `DEFAULT_ELEMENT_MEMORY_LIMIT / size_of::<T>()` elements is refused
     /// where the equivalent binary payload is not.
-    fn charge_element<T>(&mut self) -> Result<(), ParseError> {
+    pub(crate) fn charge_element<T>(&mut self) -> Result<(), ParseError> {
         let cost = core::mem::size_of::<T>();
         if cost > self.elem_remaining {
             return Err(self
@@ -190,7 +190,19 @@ impl<'a> TextDecoder<'a> {
         if !signed && num.neg {
             return Err(self.err_at(tok, ParseErrorKind::InvalidNumber));
         }
+        #[cfg(feature = "zeroize")]
+        let owned_num: zeroize::Zeroizing<alloc::string::String>;
+        #[cfg(feature = "zeroize")]
+        let s: &str = match number_for_parse(tok.raw, &num) {
+            alloc::borrow::Cow::Owned(owned) => {
+                owned_num = zeroize::Zeroizing::new(owned);
+                owned_num.as_str()
+            }
+            alloc::borrow::Cow::Borrowed(b) => b,
+        };
+        #[cfg(not(feature = "zeroize"))]
         let cow = number_for_parse(tok.raw, &num);
+        #[cfg(not(feature = "zeroize"))]
         let s: &str = &cow;
         let parsed = match num.kind {
             NumKind::Dec => from_dec(s),
@@ -217,6 +229,11 @@ impl<'a> TextDecoder<'a> {
                     from_radix(digits, radix)
                 } else {
                     // Stitch `-` + digits for signed radix parse.
+                    #[cfg(feature = "zeroize")]
+                    let mut tmp = zeroize::Zeroizing::new(alloc::string::String::with_capacity(
+                        1 + digits.len(),
+                    ));
+                    #[cfg(not(feature = "zeroize"))]
                     let mut tmp = alloc::string::String::with_capacity(1 + digits.len());
                     tmp.push('-');
                     tmp.push_str(digits);
@@ -369,9 +386,18 @@ impl<'a> TextDecoder<'a> {
                         // rounds twice, and for a decimal just off the
                         // midpoint of two `f32` values the result is one ulp
                         // from the nearest `f32`.
-                        number_for_parse(tok.raw, &num)
-                            .parse::<T>()
-                            .map_err(|_| self.err_at(&tok, ParseErrorKind::InvalidNumber))
+                        let num_cow = number_for_parse(tok.raw, &num);
+                        #[cfg(feature = "zeroize")]
+                        let res = match num_cow {
+                            alloc::borrow::Cow::Owned(s) => {
+                                let z = zeroize::Zeroizing::new(s);
+                                z.parse::<T>()
+                            }
+                            alloc::borrow::Cow::Borrowed(b) => b.parse::<T>(),
+                        };
+                        #[cfg(not(feature = "zeroize"))]
+                        let res = num_cow.parse::<T>();
+                        res.map_err(|_| self.err_at(&tok, ParseErrorKind::InvalidNumber))
                     }
                     NumKind::Hex | NumKind::Oct => {
                         // The textproto spec's FLOAT production is base-10
@@ -523,6 +549,42 @@ impl<'a> TextDecoder<'a> {
                 },
             )),
         }
+    }
+
+    /// Read a string literal directly into a guarded [`ProtoString`](crate::ProtoString)
+    /// via [`ProtoString::from_wire`](crate::ProtoString::from_wire), wiping any
+    /// temporary owned unescape buffer before drop.
+    #[cfg(feature = "zeroize")]
+    #[doc(hidden)]
+    pub fn read_guarded_string<T: crate::ProtoString>(&mut self) -> Result<T, ParseError> {
+        let res = match self.read_string()? {
+            alloc::borrow::Cow::Borrowed(s) => {
+                T::from_wire(crate::WirePayload::borrowed(s.as_bytes()))
+            }
+            alloc::borrow::Cow::Owned(s) => {
+                let s = zeroize::Zeroizing::new(s);
+                T::from_wire(crate::WirePayload::borrowed(s.as_bytes()))
+            }
+        };
+        res.map_err(|_| {
+            self.tok.err_here(ParseErrorKind::InvalidString(
+                "custom representation rejected string",
+            ))
+        })
+    }
+
+    /// Read a bytes literal directly into a guarded [`ProtoBytes`](crate::ProtoBytes)
+    /// via [`ProtoBytes::from_wire`](crate::ProtoBytes::from_wire), wiping the
+    /// temporary unescape buffer before drop.
+    #[cfg(feature = "zeroize")]
+    #[doc(hidden)]
+    pub fn read_guarded_bytes<T: crate::ProtoBytes>(&mut self) -> Result<T, ParseError> {
+        let bytes = zeroize::Zeroizing::new(self.read_bytes()?);
+        T::from_wire(crate::WirePayload::borrowed(&bytes)).map_err(|_| {
+            self.tok.err_here(ParseErrorKind::InvalidString(
+                "custom representation rejected bytes",
+            ))
+        })
     }
 
     /// Read an enum value by variant name or by number (open-enum semantics).

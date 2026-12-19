@@ -351,7 +351,7 @@ impl ::buffa::text::TextFormat for Struct {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for (__k, __v) in &self.fields {
+        for (__k, __v) in ::buffa::map_codec::MapStorage::storage_iter(&self.fields) {
             enc.write_field_name("fields")?;
             enc.write_map_entry(|enc| {
                 enc.write_field_name("key")?;
@@ -397,7 +397,7 @@ impl ::buffa::text::TextFormat for Struct {
                                         "key" => {
                                             ::buffa::sensitive::zeroize_option(&mut *__k);
                                             *__k = ::core::option::Option::Some(
-                                                ::core::convert::Into::into(__d.read_string()?.into_owned()),
+                                                __d.read_guarded_string()?,
                                             );
                                         }
                                         "value" => {
@@ -426,12 +426,6 @@ impl ::buffa::text::TextFormat for Struct {
         ::core::result::Result::Ok(())
     }
 }
-#[doc(hidden)]
-pub const __STRUCT_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::buffa::type_registry::TextAnyEntry {
-    type_url: "type.googleapis.com/google.protobuf.Struct",
-    text_encode: ::buffa::type_registry::any_encode_text::<Struct>,
-    text_merge: ::buffa::type_registry::any_merge_text::<Struct>,
-};
 /// `Value` represents a dynamically typed value which can be either
 /// null, a number, a string, a boolean, a recursive struct value, or a
 /// list of values. A producer of value is expected to set one of these
@@ -460,7 +454,7 @@ impl Value {
     /// Sets this oneof, wiping an earlier value before replacement.
     #[must_use]
     pub fn with_kind(mut self, value: __buffa::oneof::value::Kind) -> Self {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        ::buffa::sensitive::zeroize_option(&mut self.kind);
         self.kind = ::core::option::Option::Some(value);
         self
     }
@@ -959,29 +953,33 @@ impl ::buffa::text::TextFormat for Value {
         while let ::core::option::Option::Some(__name) = dec.read_field_name()? {
             match __name {
                 "null_value" => {
+                    let __v = dec
+                        .read_enum_by_name::<NullValue>()
+                        .map(::buffa::EnumValue::from)?;
+                    ::buffa::sensitive::zeroize_option(&mut self.kind);
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::value::Kind::NullValue(
-                            dec
-                                .read_enum_by_name::<NullValue>()
-                                .map(::buffa::EnumValue::from)?,
-                        ),
+                        __buffa::oneof::value::Kind::NullValue(__v),
                     );
                 }
                 "number_value" => {
+                    let __v = dec.read_f64()?;
+                    ::buffa::sensitive::zeroize_option(&mut self.kind);
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::value::Kind::NumberValue(dec.read_f64()?),
+                        __buffa::oneof::value::Kind::NumberValue(__v),
                     );
                 }
                 "string_value" => {
+                    let __v = dec.read_guarded_string()?;
+                    ::buffa::sensitive::zeroize_option(&mut self.kind);
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::value::Kind::StringValue(
-                            ::core::convert::Into::into(dec.read_string()?.into_owned()),
-                        ),
+                        __buffa::oneof::value::Kind::StringValue(__v),
                     );
                 }
                 "bool_value" => {
+                    let __v = dec.read_bool()?;
+                    ::buffa::sensitive::zeroize_option(&mut self.kind);
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::value::Kind::BoolValue(dec.read_bool()?),
+                        __buffa::oneof::value::Kind::BoolValue(__v),
                     );
                 }
                 "struct_value" => {
@@ -991,8 +989,9 @@ impl ::buffa::text::TextFormat for Value {
                     {
                         dec.merge_message(&mut **__existing)?;
                     } else {
-                        let mut __m = ::core::default::Default::default();
+                        let mut __m: Struct = ::core::default::Default::default();
                         dec.merge_message(&mut __m)?;
+                        ::buffa::sensitive::zeroize_option(&mut self.kind);
                         self.kind = ::core::option::Option::Some(
                             __buffa::oneof::value::Kind::StructValue(
                                 ::buffa::alloc::boxed::Box::new(__m),
@@ -1007,8 +1006,9 @@ impl ::buffa::text::TextFormat for Value {
                     {
                         dec.merge_message(&mut **__existing)?;
                     } else {
-                        let mut __m = ::core::default::Default::default();
+                        let mut __m: ListValue = ::core::default::Default::default();
                         dec.merge_message(&mut __m)?;
+                        ::buffa::sensitive::zeroize_option(&mut self.kind);
                         self.kind = ::core::option::Option::Some(
                             __buffa::oneof::value::Kind::ListValue(
                                 ::buffa::alloc::boxed::Box::new(__m),
@@ -1022,12 +1022,6 @@ impl ::buffa::text::TextFormat for Value {
         ::core::result::Result::Ok(())
     }
 }
-#[doc(hidden)]
-pub const __VALUE_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::buffa::type_registry::TextAnyEntry {
-    type_url: "type.googleapis.com/google.protobuf.Value",
-    text_encode: ::buffa::type_registry::any_encode_text::<Value>,
-    text_merge: ::buffa::type_registry::any_merge_text::<Value>,
-};
 pub mod value {
     #[allow(unused_imports)]
     use super::*;
@@ -1291,7 +1285,7 @@ impl ::buffa::text::TextFormat for ListValue {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in &self.values {
+        for __v in self.values.iter() {
             enc.write_field_name("values")?;
             enc.write_message(__v)?;
         }
@@ -1321,9 +1315,3 @@ impl ::buffa::text::TextFormat for ListValue {
         ::core::result::Result::Ok(())
     }
 }
-#[doc(hidden)]
-pub const __LIST_VALUE_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::buffa::type_registry::TextAnyEntry {
-    type_url: "type.googleapis.com/google.protobuf.ListValue",
-    text_encode: ::buffa::type_registry::any_encode_text::<ListValue>,
-    text_merge: ::buffa::type_registry::any_merge_text::<ListValue>,
-};

@@ -376,17 +376,19 @@ impl ::buffa::text::TextFormat for Timestamp {
         use ::buffa::Enumeration as _;
         while let ::core::option::Option::Some(__name) = dec.read_field_name()? {
             match __name {
-                "seconds" => self.seconds = dec.read_i64()?,
-                "nanos" => self.nanos = dec.read_i32()?,
+                "seconds" => {
+                    let __v = dec.read_i64()?;
+                    ::buffa::sensitive::Zeroize::zeroize(&mut self.seconds);
+                    self.seconds = __v;
+                }
+                "nanos" => {
+                    let __v = dec.read_i32()?;
+                    ::buffa::sensitive::Zeroize::zeroize(&mut self.nanos);
+                    self.nanos = __v;
+                }
                 _ => return ::core::result::Result::Err(dec.unknown_field()),
             }
         }
         ::core::result::Result::Ok(())
     }
 }
-#[doc(hidden)]
-pub const __TIMESTAMP_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::buffa::type_registry::TextAnyEntry {
-    type_url: "type.googleapis.com/google.protobuf.Timestamp",
-    text_encode: ::buffa::type_registry::any_encode_text::<Timestamp>,
-    text_merge: ::buffa::type_registry::any_merge_text::<Timestamp>,
-};

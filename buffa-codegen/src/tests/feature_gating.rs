@@ -61,6 +61,14 @@ fn fixture() -> FileDescriptorProto {
         }],
         nested_type: vec![DescriptorProto {
             name: Some("Inner".to_string()),
+            field: vec![FieldDescriptorProto {
+                name: Some("tag".to_string()),
+                number: Some(1),
+                label: Some(Label::LABEL_OPTIONAL),
+                r#type: Some(Type::TYPE_STRING),
+                json_name: Some("tag".to_string()),
+                ..Default::default()
+            }],
             ..Default::default()
         }],
         ..Default::default()

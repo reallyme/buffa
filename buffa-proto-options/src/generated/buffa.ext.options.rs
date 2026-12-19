@@ -2168,19 +2168,19 @@ impl ::buffa::text::TextFormat for NativeAdapters {
         use ::buffa::Enumeration as _;
         enc.write_field_name("version")?;
         enc.write_u32(self.version)?;
-        for __v in &self.selectors {
+        for __v in self.selectors.iter() {
             enc.write_field_name("selectors")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.payloads {
+        for __v in self.payloads.iter() {
             enc.write_field_name("payloads")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.borrowed {
+        for __v in self.borrowed.iter() {
             enc.write_field_name("borrowed")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.ports {
+        for __v in self.ports.iter() {
             enc.write_field_name("ports")?;
             enc.write_message(__v)?;
         }
@@ -2906,7 +2906,7 @@ impl NativeSelectorVariant {
     #[inline]
     ///Sets [`Self::identifier`] to `Some(value)`, consuming and returning `self`.
     pub fn with_identifier(mut self, value: i64) -> Self {
-        self.identifier = Some(value);
+        self.identifier = ::core::option::Option::Some(value);
         self
     }
 }
@@ -3042,7 +3042,7 @@ impl ::buffa::Message for NativeSelectorVariant {
         for v in &self.aliases {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(v) = self.identifier {
+        if let ::core::option::Option::Some(v) = self.identifier {
             size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -3060,7 +3060,7 @@ impl ::buffa::Message for NativeSelectorVariant {
         for v in &self.aliases {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        if let Some(v) = self.identifier {
+        if let ::core::option::Option::Some(v) = self.identifier {
             ::buffa::types::put_int64_field(4u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -3150,7 +3150,7 @@ impl ::buffa::text::TextFormat for NativeSelectorVariant {
             enc.write_field_name("identifier")?;
             enc.write_i64(*__v)?;
         }
-        for __v in &self.aliases {
+        for __v in self.aliases.iter() {
             enc.write_field_name("aliases")?;
             enc.write_string(__v)?;
         }
@@ -3797,11 +3797,11 @@ impl ::buffa::text::TextFormat for NativeLegacySelector {
             enc.write_field_name("wire")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.normalizations {
+        for __v in self.normalizations.iter() {
             enc.write_field_name("normalizations")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.rejected {
+        for __v in self.rejected.iter() {
             enc.write_field_name("rejected")?;
             enc.write_string(__v)?;
         }
@@ -4000,7 +4000,7 @@ impl NativeClosedSelector {
     #[inline]
     ///Sets [`Self::non_exhaustive`] to `Some(value)`, consuming and returning `self`.
     pub fn with_non_exhaustive(mut self, value: bool) -> Self {
-        self.non_exhaustive = Some(value);
+        self.non_exhaustive = ::core::option::Option::Some(value);
         self
     }
 }
@@ -4241,7 +4241,7 @@ impl ::buffa::Message for NativeClosedSelector {
             );
             __v.write_to(__cache, buf);
         }
-        if let Some(v) = self.non_exhaustive {
+        if let ::core::option::Option::Some(v) = self.non_exhaustive {
             ::buffa::types::put_bool_field(5u32, v, buf);
         }
         for v in &self.variants {
@@ -4453,19 +4453,19 @@ impl ::buffa::text::TextFormat for NativeClosedSelector {
             enc.write_field_name("identifier_error")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.variants {
+        for __v in self.variants.iter() {
             enc.write_field_name("variants")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.normalizations {
+        for __v in self.normalizations.iter() {
             enc.write_field_name("normalizations")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.rejected {
+        for __v in self.rejected.iter() {
             enc.write_field_name("rejected")?;
             enc.write_string(__v)?;
         }
-        for __v in &self.legacy {
+        for __v in self.legacy.iter() {
             enc.write_field_name("legacy")?;
             enc.write_message(__v)?;
         }
@@ -4803,7 +4803,7 @@ impl ::buffa::text::TextFormat for NativeFieldSource {
         use ::buffa::Enumeration as _;
         enc.write_field_name("message")?;
         enc.write_string(&self.message)?;
-        for __v in &self.path {
+        for __v in self.path.iter() {
             enc.write_field_name("path")?;
             enc.write_string(__v)?;
         }
@@ -4924,7 +4924,7 @@ impl NativePayloadType {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.source = Some(value.into());
+        self.source = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -4934,7 +4934,7 @@ impl NativePayloadType {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.rust_type = Some(value.into());
+        self.rust_type = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -5073,10 +5073,10 @@ impl ::buffa::Message for NativePayloadType {
             let val = self.kind.to_i32();
             size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
         }
-        if let Some(ref v) = self.source {
+        if let ::core::option::Option::Some(ref v) = self.source {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.rust_type {
+        if let ::core::option::Option::Some(ref v) = self.rust_type {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -5090,10 +5090,10 @@ impl ::buffa::Message for NativePayloadType {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         ::buffa::types::put_int32_field(1u32, self.kind.to_i32(), buf);
-        if let Some(ref v) = self.source {
+        if let ::core::option::Option::Some(ref v) = self.source {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
-        if let Some(ref v) = self.rust_type {
+        if let ::core::option::Option::Some(ref v) = self.rust_type {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -5668,7 +5668,7 @@ impl NativePayload {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.port = Some(value.into());
+        self.port = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -5811,7 +5811,7 @@ impl ::buffa::Message for NativePayload {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(ref v) = self.port {
+        if let ::core::option::Option::Some(ref v) = self.port {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -5833,7 +5833,7 @@ impl ::buffa::Message for NativePayload {
             );
             v.write_to(__cache, buf);
         }
-        if let Some(ref v) = self.port {
+        if let ::core::option::Option::Some(ref v) = self.port {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -5927,7 +5927,7 @@ impl ::buffa::text::TextFormat for NativePayload {
             enc.write_field_name("port")?;
             enc.write_string(__v)?;
         }
-        for __v in &self.fields {
+        for __v in self.fields.iter() {
             enc.write_field_name("fields")?;
             enc.write_message(__v)?;
         }
@@ -6280,7 +6280,7 @@ impl ::buffa::text::TextFormat for NativePayloadVariant {
             enc.write_field_name("payload")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.cases {
+        for __v in self.cases.iter() {
             enc.write_field_name("cases")?;
             enc.write_string(__v)?;
         }
@@ -6635,7 +6635,7 @@ impl ::buffa::text::TextFormat for NativePayloadSelector {
         enc.write_string(&self.name)?;
         enc.write_field_name("source")?;
         enc.write_string(&self.source)?;
-        for __v in &self.variants {
+        for __v in self.variants.iter() {
             enc.write_field_name("variants")?;
             enc.write_message(__v)?;
         }
@@ -6772,7 +6772,7 @@ impl NativeBorrowedSource {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.source = Some(value.into());
+        self.source = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -6782,7 +6782,7 @@ impl NativeBorrowedSource {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.message = Some(value.into());
+        self.message = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -6792,7 +6792,7 @@ impl NativeBorrowedSource {
         mut self,
         value: impl ::core::convert::Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.name = Some(value.into());
+        self.name = ::core::option::Option::Some(value.into());
         self
     }
 }
@@ -6937,13 +6937,13 @@ impl ::buffa::Message for NativeBorrowedSource {
             let val = self.kind.to_i32();
             size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
         }
-        if let Some(ref v) = self.source {
+        if let ::core::option::Option::Some(ref v) = self.source {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.message {
+        if let ::core::option::Option::Some(ref v) = self.message {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -6957,13 +6957,13 @@ impl ::buffa::Message for NativeBorrowedSource {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         ::buffa::types::put_int32_field(1u32, self.kind.to_i32(), buf);
-        if let Some(ref v) = self.source {
+        if let ::core::option::Option::Some(ref v) = self.source {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
-        if let Some(ref v) = self.message {
+        if let ::core::option::Option::Some(ref v) = self.message {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(4u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -7460,7 +7460,7 @@ impl ::buffa::text::TextFormat for NativeBorrowedAdapter {
             enc.write_field_name("source")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.variants {
+        for __v in self.variants.iter() {
             enc.write_field_name("variants")?;
             enc.write_message(__v)?;
         }

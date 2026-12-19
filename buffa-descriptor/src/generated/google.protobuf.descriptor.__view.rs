@@ -726,10 +726,10 @@ impl<'a> ::buffa::ViewEncode<'a> for FileDescriptorProtoView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.package {
+        if let ::core::option::Option::Some(ref v) = self.package {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in &self.dependency {
@@ -789,10 +789,10 @@ impl<'a> ::buffa::ViewEncode<'a> for FileDescriptorProtoView<'a> {
         for v in &self.weak_dependency {
             size += 1u64 + ::buffa::types::int32_encoded_len(*v) as u64;
         }
-        if let Some(ref v) = self.syntax {
+        if let ::core::option::Option::Some(ref v) = self.syntax {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.edition {
+        if let ::core::option::Option::Some(ref v) = self.edition {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         for v in &self.option_dependency {
@@ -809,10 +809,10 @@ impl<'a> ::buffa::ViewEncode<'a> for FileDescriptorProtoView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(ref v) = self.package {
+        if let ::core::option::Option::Some(ref v) = self.package {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
         for v in &self.dependency {
@@ -872,10 +872,10 @@ impl<'a> ::buffa::ViewEncode<'a> for FileDescriptorProtoView<'a> {
         for v in &self.weak_dependency {
             ::buffa::types::put_int32_field(11u32, *v, buf);
         }
-        if let Some(ref v) = self.syntax {
+        if let ::core::option::Option::Some(ref v) = self.syntax {
             ::buffa::types::put_string_field(12u32, v, buf);
         }
-        if let Some(ref v) = self.edition {
+        if let ::core::option::Option::Some(ref v) = self.edition {
             ::buffa::types::put_int32_field(14u32, v.to_i32(), buf);
         }
         for v in &self.option_dependency {
@@ -1583,7 +1583,7 @@ impl<'a> ::buffa::ViewEncode<'a> for DescriptorProtoView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in &self.field {
@@ -1653,7 +1653,7 @@ impl<'a> ::buffa::ViewEncode<'a> for DescriptorProtoView<'a> {
         for v in &self.reserved_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.visibility {
+        if let ::core::option::Option::Some(ref v) = self.visibility {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -1667,7 +1667,7 @@ impl<'a> ::buffa::ViewEncode<'a> for DescriptorProtoView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
         for v in &self.field {
@@ -1737,7 +1737,7 @@ impl<'a> ::buffa::ViewEncode<'a> for DescriptorProtoView<'a> {
         for v in &self.reserved_name {
             ::buffa::types::put_string_field(10u32, v, buf);
         }
-        if let Some(ref v) = self.visibility {
+        if let ::core::option::Option::Some(ref v) = self.visibility {
             ::buffa::types::put_int32_field(11u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -2174,10 +2174,10 @@ pub mod descriptor_proto {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
             if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -2199,10 +2199,10 @@ pub mod descriptor_proto {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 ::buffa::types::put_int32_field(1u32, v, buf);
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 ::buffa::types::put_int32_field(2u32, v, buf);
             }
             if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -2508,10 +2508,10 @@ pub mod descriptor_proto {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -2525,10 +2525,10 @@ pub mod descriptor_proto {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 ::buffa::types::put_int32_field(1u32, v, buf);
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 ::buffa::types::put_int32_field(2u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -2915,7 +2915,7 @@ impl<'a> ::buffa::ViewEncode<'a> for ExtensionRangeOptionsView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(ref v) = self.verification {
+        if let ::core::option::Option::Some(ref v) = self.verification {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -2953,7 +2953,7 @@ impl<'a> ::buffa::ViewEncode<'a> for ExtensionRangeOptionsView<'a> {
             );
             v.write_to(__cache, buf);
         }
-        if let Some(ref v) = self.verification {
+        if let ::core::option::Option::Some(ref v) = self.verification {
             ::buffa::types::put_int32_field(3u32, v.to_i32(), buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -3346,13 +3346,13 @@ pub mod extension_range_options {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(v) = self.number {
+            if let ::core::option::Option::Some(v) = self.number {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.full_name {
+            if let ::core::option::Option::Some(ref v) = self.full_name {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.r#type {
+            if let ::core::option::Option::Some(ref v) = self.r#type {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
             if self.reserved.is_some() {
@@ -3372,19 +3372,19 @@ pub mod extension_range_options {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(v) = self.number {
+            if let ::core::option::Option::Some(v) = self.number {
                 ::buffa::types::put_int32_field(1u32, v, buf);
             }
-            if let Some(ref v) = self.full_name {
+            if let ::core::option::Option::Some(ref v) = self.full_name {
                 ::buffa::types::put_string_field(2u32, v, buf);
             }
-            if let Some(ref v) = self.r#type {
+            if let ::core::option::Option::Some(ref v) = self.r#type {
                 ::buffa::types::put_string_field(3u32, v, buf);
             }
-            if let Some(v) = self.reserved {
+            if let ::core::option::Option::Some(v) = self.reserved {
                 ::buffa::types::put_bool_field(5u32, v, buf);
             }
-            if let Some(v) = self.repeated {
+            if let ::core::option::Option::Some(v) = self.repeated {
                 ::buffa::types::put_bool_field(6u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -3889,25 +3889,25 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldDescriptorProtoView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.extendee {
+        if let ::core::option::Option::Some(ref v) = self.extendee {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(v) = self.number {
+        if let ::core::option::Option::Some(v) = self.number {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.label {
+        if let ::core::option::Option::Some(ref v) = self.label {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.r#type {
+        if let ::core::option::Option::Some(ref v) = self.r#type {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.type_name {
+        if let ::core::option::Option::Some(ref v) = self.type_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.default_value {
+        if let ::core::option::Option::Some(ref v) = self.default_value {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -3918,10 +3918,10 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldDescriptorProtoView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(v) = self.oneof_index {
+        if let ::core::option::Option::Some(v) = self.oneof_index {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.json_name {
+        if let ::core::option::Option::Some(ref v) = self.json_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if self.proto3_optional.is_some() {
@@ -3938,25 +3938,25 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldDescriptorProtoView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(ref v) = self.extendee {
+        if let ::core::option::Option::Some(ref v) = self.extendee {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
-        if let Some(v) = self.number {
+        if let ::core::option::Option::Some(v) = self.number {
             ::buffa::types::put_int32_field(3u32, v, buf);
         }
-        if let Some(ref v) = self.label {
+        if let ::core::option::Option::Some(ref v) = self.label {
             ::buffa::types::put_int32_field(4u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.r#type {
+        if let ::core::option::Option::Some(ref v) = self.r#type {
             ::buffa::types::put_int32_field(5u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.type_name {
+        if let ::core::option::Option::Some(ref v) = self.type_name {
             ::buffa::types::put_string_field(6u32, v, buf);
         }
-        if let Some(ref v) = self.default_value {
+        if let ::core::option::Option::Some(ref v) = self.default_value {
             ::buffa::types::put_string_field(7u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -3967,13 +3967,13 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldDescriptorProtoView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        if let Some(v) = self.oneof_index {
+        if let ::core::option::Option::Some(v) = self.oneof_index {
             ::buffa::types::put_int32_field(9u32, v, buf);
         }
-        if let Some(ref v) = self.json_name {
+        if let ::core::option::Option::Some(ref v) = self.json_name {
             ::buffa::types::put_string_field(10u32, v, buf);
         }
-        if let Some(v) = self.proto3_optional {
+        if let ::core::option::Option::Some(v) = self.proto3_optional {
             ::buffa::types::put_bool_field(17u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -4395,7 +4395,7 @@ impl<'a> ::buffa::ViewEncode<'a> for OneofDescriptorProtoView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -4417,7 +4417,7 @@ impl<'a> ::buffa::ViewEncode<'a> for OneofDescriptorProtoView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -4824,7 +4824,7 @@ impl<'a> ::buffa::ViewEncode<'a> for EnumDescriptorProtoView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in &self.value {
@@ -4854,7 +4854,7 @@ impl<'a> ::buffa::ViewEncode<'a> for EnumDescriptorProtoView<'a> {
         for v in &self.reserved_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.visibility {
+        if let ::core::option::Option::Some(ref v) = self.visibility {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -4868,7 +4868,7 @@ impl<'a> ::buffa::ViewEncode<'a> for EnumDescriptorProtoView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
         for v in &self.value {
@@ -4898,7 +4898,7 @@ impl<'a> ::buffa::ViewEncode<'a> for EnumDescriptorProtoView<'a> {
         for v in &self.reserved_name {
             ::buffa::types::put_string_field(5u32, v, buf);
         }
-        if let Some(ref v) = self.visibility {
+        if let ::core::option::Option::Some(ref v) = self.visibility {
             ::buffa::types::put_int32_field(6u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -5242,10 +5242,10 @@ pub mod enum_descriptor_proto {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -5259,10 +5259,10 @@ pub mod enum_descriptor_proto {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(v) = self.start {
+            if let ::core::option::Option::Some(v) = self.start {
                 ::buffa::types::put_int32_field(1u32, v, buf);
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 ::buffa::types::put_int32_field(2u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -5575,10 +5575,10 @@ impl<'a> ::buffa::ViewEncode<'a> for EnumValueDescriptorProtoView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(v) = self.number {
+        if let ::core::option::Option::Some(v) = self.number {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -5600,10 +5600,10 @@ impl<'a> ::buffa::ViewEncode<'a> for EnumValueDescriptorProtoView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(v) = self.number {
+        if let ::core::option::Option::Some(v) = self.number {
             ::buffa::types::put_int32_field(2u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -5948,7 +5948,7 @@ impl<'a> ::buffa::ViewEncode<'a> for ServiceDescriptorProtoView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in &self.method {
@@ -5978,7 +5978,7 @@ impl<'a> ::buffa::ViewEncode<'a> for ServiceDescriptorProtoView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
         for v in &self.method {
@@ -6361,13 +6361,13 @@ impl<'a> ::buffa::ViewEncode<'a> for MethodDescriptorProtoView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.input_type {
+        if let ::core::option::Option::Some(ref v) = self.input_type {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.output_type {
+        if let ::core::option::Option::Some(ref v) = self.output_type {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -6395,13 +6395,13 @@ impl<'a> ::buffa::ViewEncode<'a> for MethodDescriptorProtoView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.name {
+        if let ::core::option::Option::Some(ref v) = self.name {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(ref v) = self.input_type {
+        if let ::core::option::Option::Some(ref v) = self.input_type {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
-        if let Some(ref v) = self.output_type {
+        if let ::core::option::Option::Some(ref v) = self.output_type {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.options.as_option() {
@@ -6412,10 +6412,10 @@ impl<'a> ::buffa::ViewEncode<'a> for MethodDescriptorProtoView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        if let Some(v) = self.client_streaming {
+        if let ::core::option::Option::Some(v) = self.client_streaming {
             ::buffa::types::put_bool_field(5u32, v, buf);
         }
-        if let Some(v) = self.server_streaming {
+        if let ::core::option::Option::Some(v) = self.server_streaming {
             ::buffa::types::put_bool_field(6u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -7120,19 +7120,19 @@ impl<'a> ::buffa::ViewEncode<'a> for FileOptionsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.java_package {
+        if let ::core::option::Option::Some(ref v) = self.java_package {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.java_outer_classname {
+        if let ::core::option::Option::Some(ref v) = self.java_outer_classname {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.optimize_for {
+        if let ::core::option::Option::Some(ref v) = self.optimize_for {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if self.java_multiple_files.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.go_package {
+        if let ::core::option::Option::Some(ref v) = self.go_package {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if self.cc_generic_services.is_some() {
@@ -7156,25 +7156,25 @@ impl<'a> ::buffa::ViewEncode<'a> for FileOptionsView<'a> {
         if self.cc_enable_arenas.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.objc_class_prefix {
+        if let ::core::option::Option::Some(ref v) = self.objc_class_prefix {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.csharp_namespace {
+        if let ::core::option::Option::Some(ref v) = self.csharp_namespace {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.swift_prefix {
+        if let ::core::option::Option::Some(ref v) = self.swift_prefix {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.php_class_prefix {
+        if let ::core::option::Option::Some(ref v) = self.php_class_prefix {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.php_namespace {
+        if let ::core::option::Option::Some(ref v) = self.php_namespace {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.php_metadata_namespace {
+        if let ::core::option::Option::Some(ref v) = self.php_metadata_namespace {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.ruby_package {
+        if let ::core::option::Option::Some(ref v) = self.ruby_package {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -7204,61 +7204,61 @@ impl<'a> ::buffa::ViewEncode<'a> for FileOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.java_package {
+        if let ::core::option::Option::Some(ref v) = self.java_package {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if let Some(ref v) = self.java_outer_classname {
+        if let ::core::option::Option::Some(ref v) = self.java_outer_classname {
             ::buffa::types::put_string_field(8u32, v, buf);
         }
-        if let Some(ref v) = self.optimize_for {
+        if let ::core::option::Option::Some(ref v) = self.optimize_for {
             ::buffa::types::put_int32_field(9u32, v.to_i32(), buf);
         }
-        if let Some(v) = self.java_multiple_files {
+        if let ::core::option::Option::Some(v) = self.java_multiple_files {
             ::buffa::types::put_bool_field(10u32, v, buf);
         }
-        if let Some(ref v) = self.go_package {
+        if let ::core::option::Option::Some(ref v) = self.go_package {
             ::buffa::types::put_string_field(11u32, v, buf);
         }
-        if let Some(v) = self.cc_generic_services {
+        if let ::core::option::Option::Some(v) = self.cc_generic_services {
             ::buffa::types::put_bool_field(16u32, v, buf);
         }
-        if let Some(v) = self.java_generic_services {
+        if let ::core::option::Option::Some(v) = self.java_generic_services {
             ::buffa::types::put_bool_field(17u32, v, buf);
         }
-        if let Some(v) = self.py_generic_services {
+        if let ::core::option::Option::Some(v) = self.py_generic_services {
             ::buffa::types::put_bool_field(18u32, v, buf);
         }
-        if let Some(v) = self.java_generate_equals_and_hash {
+        if let ::core::option::Option::Some(v) = self.java_generate_equals_and_hash {
             ::buffa::types::put_bool_field(20u32, v, buf);
         }
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(23u32, v, buf);
         }
-        if let Some(v) = self.java_string_check_utf8 {
+        if let ::core::option::Option::Some(v) = self.java_string_check_utf8 {
             ::buffa::types::put_bool_field(27u32, v, buf);
         }
-        if let Some(v) = self.cc_enable_arenas {
+        if let ::core::option::Option::Some(v) = self.cc_enable_arenas {
             ::buffa::types::put_bool_field(31u32, v, buf);
         }
-        if let Some(ref v) = self.objc_class_prefix {
+        if let ::core::option::Option::Some(ref v) = self.objc_class_prefix {
             ::buffa::types::put_string_field(36u32, v, buf);
         }
-        if let Some(ref v) = self.csharp_namespace {
+        if let ::core::option::Option::Some(ref v) = self.csharp_namespace {
             ::buffa::types::put_string_field(37u32, v, buf);
         }
-        if let Some(ref v) = self.swift_prefix {
+        if let ::core::option::Option::Some(ref v) = self.swift_prefix {
             ::buffa::types::put_string_field(39u32, v, buf);
         }
-        if let Some(ref v) = self.php_class_prefix {
+        if let ::core::option::Option::Some(ref v) = self.php_class_prefix {
             ::buffa::types::put_string_field(40u32, v, buf);
         }
-        if let Some(ref v) = self.php_namespace {
+        if let ::core::option::Option::Some(ref v) = self.php_namespace {
             ::buffa::types::put_string_field(41u32, v, buf);
         }
-        if let Some(ref v) = self.php_metadata_namespace {
+        if let ::core::option::Option::Some(ref v) = self.php_metadata_namespace {
             ::buffa::types::put_string_field(44u32, v, buf);
         }
-        if let Some(ref v) = self.ruby_package {
+        if let ::core::option::Option::Some(ref v) = self.ruby_package {
             ::buffa::types::put_string_field(45u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -8013,19 +8013,21 @@ impl<'a> ::buffa::ViewEncode<'a> for MessageOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.message_set_wire_format {
+        if let ::core::option::Option::Some(v) = self.message_set_wire_format {
             ::buffa::types::put_bool_field(1u32, v, buf);
         }
-        if let Some(v) = self.no_standard_descriptor_accessor {
+        if let ::core::option::Option::Some(v) = self.no_standard_descriptor_accessor {
             ::buffa::types::put_bool_field(2u32, v, buf);
         }
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(3u32, v, buf);
         }
-        if let Some(v) = self.map_entry {
+        if let ::core::option::Option::Some(v) = self.map_entry {
             ::buffa::types::put_bool_field(7u32, v, buf);
         }
-        if let Some(v) = self.deprecated_legacy_json_field_conflicts {
+        if let ::core::option::Option::Some(v) = self
+            .deprecated_legacy_json_field_conflicts
+        {
             ::buffa::types::put_bool_field(11u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -8784,7 +8786,7 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldOptionsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.ctype {
+        if let ::core::option::Option::Some(ref v) = self.ctype {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if self.packed.is_some() {
@@ -8796,7 +8798,7 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldOptionsView<'a> {
         if self.lazy.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.jstype {
+        if let ::core::option::Option::Some(ref v) = self.jstype {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if self.weak.is_some() {
@@ -8808,7 +8810,7 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldOptionsView<'a> {
         if self.debug_redact.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.retention {
+        if let ::core::option::Option::Some(ref v) = self.retention {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         for v in &self.targets {
@@ -8857,31 +8859,31 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.ctype {
+        if let ::core::option::Option::Some(ref v) = self.ctype {
             ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
         }
-        if let Some(v) = self.packed {
+        if let ::core::option::Option::Some(v) = self.packed {
             ::buffa::types::put_bool_field(2u32, v, buf);
         }
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(3u32, v, buf);
         }
-        if let Some(v) = self.lazy {
+        if let ::core::option::Option::Some(v) = self.lazy {
             ::buffa::types::put_bool_field(5u32, v, buf);
         }
-        if let Some(ref v) = self.jstype {
+        if let ::core::option::Option::Some(ref v) = self.jstype {
             ::buffa::types::put_int32_field(6u32, v.to_i32(), buf);
         }
-        if let Some(v) = self.weak {
+        if let ::core::option::Option::Some(v) = self.weak {
             ::buffa::types::put_bool_field(10u32, v, buf);
         }
-        if let Some(v) = self.unverified_lazy {
+        if let ::core::option::Option::Some(v) = self.unverified_lazy {
             ::buffa::types::put_bool_field(15u32, v, buf);
         }
-        if let Some(v) = self.debug_redact {
+        if let ::core::option::Option::Some(v) = self.debug_redact {
             ::buffa::types::put_bool_field(16u32, v, buf);
         }
-        if let Some(ref v) = self.retention {
+        if let ::core::option::Option::Some(ref v) = self.retention {
             ::buffa::types::put_int32_field(17u32, v.to_i32(), buf);
         }
         for v in &self.targets {
@@ -9405,10 +9407,10 @@ pub mod field_options {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(ref v) = self.value {
+            if let ::core::option::Option::Some(ref v) = self.value {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.edition {
+            if let ::core::option::Option::Some(ref v) = self.edition {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -9422,10 +9424,10 @@ pub mod field_options {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.value {
+            if let ::core::option::Option::Some(ref v) = self.value {
                 ::buffa::types::put_string_field(2u32, v, buf);
             }
-            if let Some(ref v) = self.edition {
+            if let ::core::option::Option::Some(ref v) = self.edition {
                 ::buffa::types::put_int32_field(3u32, v.to_i32(), buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -9763,16 +9765,16 @@ pub mod field_options {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(ref v) = self.edition_introduced {
+            if let ::core::option::Option::Some(ref v) = self.edition_introduced {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
-            if let Some(ref v) = self.edition_deprecated {
+            if let ::core::option::Option::Some(ref v) = self.edition_deprecated {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
-            if let Some(ref v) = self.deprecation_warning {
+            if let ::core::option::Option::Some(ref v) = self.deprecation_warning {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.edition_removed {
+            if let ::core::option::Option::Some(ref v) = self.edition_removed {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -9786,16 +9788,16 @@ pub mod field_options {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.edition_introduced {
+            if let ::core::option::Option::Some(ref v) = self.edition_introduced {
                 ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
             }
-            if let Some(ref v) = self.edition_deprecated {
+            if let ::core::option::Option::Some(ref v) = self.edition_deprecated {
                 ::buffa::types::put_int32_field(2u32, v.to_i32(), buf);
             }
-            if let Some(ref v) = self.deprecation_warning {
+            if let ::core::option::Option::Some(ref v) = self.deprecation_warning {
                 ::buffa::types::put_string_field(3u32, v, buf);
             }
-            if let Some(ref v) = self.edition_removed {
+            if let ::core::option::Option::Some(ref v) = self.edition_removed {
                 ::buffa::types::put_int32_field(4u32, v.to_i32(), buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
@@ -10609,13 +10611,15 @@ impl<'a> ::buffa::ViewEncode<'a> for EnumOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.allow_alias {
+        if let ::core::option::Option::Some(v) = self.allow_alias {
             ::buffa::types::put_bool_field(2u32, v, buf);
         }
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(3u32, v, buf);
         }
-        if let Some(v) = self.deprecated_legacy_json_field_conflicts {
+        if let ::core::option::Option::Some(v) = self
+            .deprecated_legacy_json_field_conflicts
+        {
             ::buffa::types::put_bool_field(6u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -11110,7 +11114,7 @@ impl<'a> ::buffa::ViewEncode<'a> for EnumValueOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(1u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -11121,7 +11125,7 @@ impl<'a> ::buffa::ViewEncode<'a> for EnumValueOptionsView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        if let Some(v) = self.debug_redact {
+        if let ::core::option::Option::Some(v) = self.debug_redact {
             ::buffa::types::put_bool_field(3u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.feature_support.as_option() {
@@ -11555,7 +11559,7 @@ impl<'a> ::buffa::ViewEncode<'a> for ServiceOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(33u32, v, buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -11960,7 +11964,7 @@ impl<'a> ::buffa::ViewEncode<'a> for MethodOptionsView<'a> {
         if self.deprecated.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.idempotency_level {
+        if let ::core::option::Option::Some(ref v) = self.idempotency_level {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -11990,10 +11994,10 @@ impl<'a> ::buffa::ViewEncode<'a> for MethodOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(v) = self.deprecated {
+        if let ::core::option::Option::Some(v) = self.deprecated {
             ::buffa::types::put_bool_field(33u32, v, buf);
         }
-        if let Some(ref v) = self.idempotency_level {
+        if let ::core::option::Option::Some(ref v) = self.idempotency_level {
             ::buffa::types::put_int32_field(34u32, v.to_i32(), buf);
         }
         if let ::core::option::Option::Some(__v) = self.features.as_option() {
@@ -12418,22 +12422,22 @@ impl<'a> ::buffa::ViewEncode<'a> for UninterpretedOptionView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(ref v) = self.identifier_value {
+        if let ::core::option::Option::Some(ref v) = self.identifier_value {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(v) = self.positive_int_value {
+        if let ::core::option::Option::Some(v) = self.positive_int_value {
             size += 1u64 + ::buffa::types::uint64_encoded_len(v) as u64;
         }
-        if let Some(v) = self.negative_int_value {
+        if let ::core::option::Option::Some(v) = self.negative_int_value {
             size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
         if self.double_value.is_some() {
             size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
         }
-        if let Some(ref v) = self.string_value {
+        if let ::core::option::Option::Some(ref v) = self.string_value {
             size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.aggregate_value {
+        if let ::core::option::Option::Some(ref v) = self.aggregate_value {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -12455,22 +12459,22 @@ impl<'a> ::buffa::ViewEncode<'a> for UninterpretedOptionView<'a> {
             );
             v.write_to(__cache, buf);
         }
-        if let Some(ref v) = self.identifier_value {
+        if let ::core::option::Option::Some(ref v) = self.identifier_value {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        if let Some(v) = self.positive_int_value {
+        if let ::core::option::Option::Some(v) = self.positive_int_value {
             ::buffa::types::put_uint64_field(4u32, v, buf);
         }
-        if let Some(v) = self.negative_int_value {
+        if let ::core::option::Option::Some(v) = self.negative_int_value {
             ::buffa::types::put_int64_field(5u32, v, buf);
         }
-        if let Some(v) = self.double_value {
+        if let ::core::option::Option::Some(v) = self.double_value {
             ::buffa::types::put_double_field(6u32, v, buf);
         }
-        if let Some(ref v) = self.string_value {
+        if let ::core::option::Option::Some(ref v) = self.string_value {
             ::buffa::types::put_shared_bytes_field(7u32, v, buf);
         }
-        if let Some(ref v) = self.aggregate_value {
+        if let ::core::option::Option::Some(ref v) = self.aggregate_value {
             ::buffa::types::put_string_field(8u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -13252,28 +13256,28 @@ impl<'a> ::buffa::ViewEncode<'a> for FeatureSetView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.field_presence {
+        if let ::core::option::Option::Some(ref v) = self.field_presence {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.enum_type {
+        if let ::core::option::Option::Some(ref v) = self.enum_type {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.repeated_field_encoding {
+        if let ::core::option::Option::Some(ref v) = self.repeated_field_encoding {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.utf8_validation {
+        if let ::core::option::Option::Some(ref v) = self.utf8_validation {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.message_encoding {
+        if let ::core::option::Option::Some(ref v) = self.message_encoding {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.json_format {
+        if let ::core::option::Option::Some(ref v) = self.json_format {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.enforce_naming_style {
+        if let ::core::option::Option::Some(ref v) = self.enforce_naming_style {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.default_symbol_visibility {
+        if let ::core::option::Option::Some(ref v) = self.default_symbol_visibility {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -13287,28 +13291,28 @@ impl<'a> ::buffa::ViewEncode<'a> for FeatureSetView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.field_presence {
+        if let ::core::option::Option::Some(ref v) = self.field_presence {
             ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.enum_type {
+        if let ::core::option::Option::Some(ref v) = self.enum_type {
             ::buffa::types::put_int32_field(2u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.repeated_field_encoding {
+        if let ::core::option::Option::Some(ref v) = self.repeated_field_encoding {
             ::buffa::types::put_int32_field(3u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.utf8_validation {
+        if let ::core::option::Option::Some(ref v) = self.utf8_validation {
             ::buffa::types::put_int32_field(4u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.message_encoding {
+        if let ::core::option::Option::Some(ref v) = self.message_encoding {
             ::buffa::types::put_int32_field(5u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.json_format {
+        if let ::core::option::Option::Some(ref v) = self.json_format {
             ::buffa::types::put_int32_field(6u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.enforce_naming_style {
+        if let ::core::option::Option::Some(ref v) = self.enforce_naming_style {
             ::buffa::types::put_int32_field(7u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.default_symbol_visibility {
+        if let ::core::option::Option::Some(ref v) = self.default_symbol_visibility {
             ::buffa::types::put_int32_field(8u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -13977,10 +13981,10 @@ impl<'a> ::buffa::ViewEncode<'a> for FeatureSetDefaultsView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let Some(ref v) = self.minimum_edition {
+        if let ::core::option::Option::Some(ref v) = self.minimum_edition {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.maximum_edition {
+        if let ::core::option::Option::Some(ref v) = self.maximum_edition {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -14002,10 +14006,10 @@ impl<'a> ::buffa::ViewEncode<'a> for FeatureSetDefaultsView<'a> {
             );
             v.write_to(__cache, buf);
         }
-        if let Some(ref v) = self.minimum_edition {
+        if let ::core::option::Option::Some(ref v) = self.minimum_edition {
             ::buffa::types::put_int32_field(4u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.maximum_edition {
+        if let ::core::option::Option::Some(ref v) = self.maximum_edition {
             ::buffa::types::put_int32_field(5u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -14388,7 +14392,7 @@ pub mod feature_set_defaults {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(ref v) = self.edition {
+            if let ::core::option::Option::Some(ref v) = self.edition {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
             if let ::core::option::Option::Some(__v) = self
@@ -14421,7 +14425,7 @@ pub mod feature_set_defaults {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.edition {
+            if let ::core::option::Option::Some(ref v) = self.edition {
                 ::buffa::types::put_int32_field(3u32, v.to_i32(), buf);
             }
             if let ::core::option::Option::Some(__v) = self
@@ -15304,10 +15308,10 @@ pub mod source_code_info {
                     .sum::<u64>();
                 size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
             }
-            if let Some(ref v) = self.leading_comments {
+            if let ::core::option::Option::Some(ref v) = self.leading_comments {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.trailing_comments {
+            if let ::core::option::Option::Some(ref v) = self.trailing_comments {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
             for v in &self.leading_detached_comments {
@@ -15346,10 +15350,10 @@ pub mod source_code_info {
                     ::buffa::types::encode_int32(v, buf);
                 }
             }
-            if let Some(ref v) = self.leading_comments {
+            if let ::core::option::Option::Some(ref v) = self.leading_comments {
                 ::buffa::types::put_string_field(3u32, v, buf);
             }
-            if let Some(ref v) = self.trailing_comments {
+            if let ::core::option::Option::Some(ref v) = self.trailing_comments {
                 ::buffa::types::put_string_field(4u32, v, buf);
             }
             for v in &self.leading_detached_comments {
@@ -16121,16 +16125,16 @@ pub mod generated_code_info {
                     .sum::<u64>();
                 size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
             }
-            if let Some(ref v) = self.source_file {
+            if let ::core::option::Option::Some(ref v) = self.source_file {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
-            if let Some(v) = self.begin {
+            if let ::core::option::Option::Some(v) = self.begin {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if let Some(ref v) = self.semantic {
+            if let ::core::option::Option::Some(ref v) = self.semantic {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -16155,16 +16159,16 @@ pub mod generated_code_info {
                     ::buffa::types::encode_int32(v, buf);
                 }
             }
-            if let Some(ref v) = self.source_file {
+            if let ::core::option::Option::Some(ref v) = self.source_file {
                 ::buffa::types::put_string_field(2u32, v, buf);
             }
-            if let Some(v) = self.begin {
+            if let ::core::option::Option::Some(v) = self.begin {
                 ::buffa::types::put_int32_field(3u32, v, buf);
             }
-            if let Some(v) = self.end {
+            if let ::core::option::Option::Some(v) = self.end {
                 ::buffa::types::put_int32_field(4u32, v, buf);
             }
-            if let Some(ref v) = self.semantic {
+            if let ::core::option::Option::Some(ref v) = self.semantic {
                 ::buffa::types::put_int32_field(5u32, v.to_i32(), buf);
             }
             self.__buffa_unknown_fields.write_to(buf);

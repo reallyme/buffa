@@ -42,14 +42,6 @@ pub mod __buffa {
         use super::*;
         include!("google.protobuf.struct.__oneof.rs");
     }
-    /// Register this package's `Any` type entries and extension entries.
-    pub fn register_types(reg: &mut ::buffa::type_registry::TypeRegistry) {
-        reg.register_text_any(super::__TIMESTAMP_TEXT_ANY);
-        reg.register_text_any(super::__DURATION_TEXT_ANY);
-        reg.register_text_any(super::__STRUCT_TEXT_ANY);
-        reg.register_text_any(super::__VALUE_TEXT_ANY);
-        reg.register_text_any(super::__LIST_VALUE_TEXT_ANY);
-    }
     #[cfg(feature = "reflect")]
     /// Reflection support: embedded descriptor pool shared by this
     /// package's [`Reflectable`](::buffa_descriptor::reflect::Reflectable)
@@ -141,5 +133,3 @@ pub use self::__buffa::lazy_view::ValueLazyView;
 pub use self::__buffa::view::ListValueView;
 #[doc(inline)]
 pub use self::__buffa::lazy_view::ListValueLazyView;
-#[doc(inline)]
-pub use self::__buffa::register_types;

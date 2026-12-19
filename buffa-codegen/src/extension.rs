@@ -88,6 +88,20 @@ fn generate_one(
         format!("{scope_fqn}.{proto_name}")
     };
 
+    // Extensions are stored inside the extendee's `UnknownFields` (plain
+    // unwiped `Vec<u8>`), so a guarded message or a message containing a
+    // guarded message cannot be used as an extension type.
+    if matches!(ty, Type::TYPE_MESSAGE | Type::TYPE_GROUP) {
+        if let Some(type_name) = field.type_name.as_deref() {
+            if ctx.zeroizes_message(type_name) || ctx.contains_guarded_message(type_name) {
+                return Err(CodeGenError::InvalidZeroizeConfiguration {
+                    message: full_name,
+                    reason: crate::ZeroizeConfigurationErrorReason::UnknownFieldStorage,
+                });
+            }
+        }
+    }
+
     let codec = if repeated {
         if crate::impl_message::is_field_packed(field, features) {
             quote! { ::buffa::extension::codecs::PackedRepeated<#inner_codec> }

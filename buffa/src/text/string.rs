@@ -58,7 +58,14 @@ pub enum UnescapeError {
 /// `'`, when anything other than whitespace and `#` comments follows the last
 /// literal, and on the first malformed escape or unterminated literal.
 pub fn unescape(raw: &str) -> Result<Vec<u8>, UnescapeError> {
-    let mut out = Vec::new();
+    // Unescaped bytes can never exceed `raw.len()`, so pre-sizing avoids
+    // reallocations that could leave secret prefixes in freed heap blocks.
+    // Under `zeroize`, wrap `out` in `Zeroizing` so partial unescaped bytes
+    // are wiped on any escape error.
+    #[cfg(feature = "zeroize")]
+    let mut out = zeroize::Zeroizing::new(Vec::with_capacity(raw.len()));
+    #[cfg(not(feature = "zeroize"))]
+    let mut out = Vec::with_capacity(raw.len());
     let mut s = raw.as_bytes();
     loop {
         // Each iteration consumes one quoted literal. Every iteration after
@@ -172,7 +179,12 @@ pub fn unescape(raw: &str) -> Result<Vec<u8>, UnescapeError> {
                     "unexpected content after string literal",
                 ));
             }
-            None => return Ok(out),
+            None => {
+                #[cfg(feature = "zeroize")]
+                return Ok(core::mem::take(&mut *out));
+                #[cfg(not(feature = "zeroize"))]
+                return Ok(out);
+            }
         }
     }
 }
@@ -218,9 +230,20 @@ pub fn unescape_str(raw: &str) -> Result<Cow<'_, str>, UnescapeError> {
     }
     // Slow path.
     let owned = unescape(raw)?;
-    alloc::string::String::from_utf8(owned)
-        .map(Cow::Owned)
-        .map_err(|_| UnescapeError::InvalidUtf8)
+    match alloc::string::String::from_utf8(owned) {
+        Ok(s) => Ok(Cow::Owned(s)),
+        Err(e) => {
+            #[cfg(feature = "zeroize")]
+            {
+                use zeroize::Zeroize as _;
+                let mut bytes = e.into_bytes();
+                bytes.zeroize();
+            }
+            #[cfg(not(feature = "zeroize"))]
+            let _ = e;
+            Err(UnescapeError::InvalidUtf8)
+        }
+    }
 }
 
 /// Consume up to `max` hex digits from the front of `s`, returning the

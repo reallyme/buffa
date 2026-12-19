@@ -496,15 +496,15 @@ impl ::buffa::text::TextFormat for Type {
             enc.write_field_name("edition")?;
             enc.write_string(&self.edition)?;
         }
-        for __v in &self.fields {
+        for __v in self.fields.iter() {
             enc.write_field_name("fields")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.oneofs {
+        for __v in self.oneofs.iter() {
             enc.write_field_name("oneofs")?;
             enc.write_string(__v)?;
         }
-        for __v in &self.options {
+        for __v in self.options.iter() {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }
@@ -1050,7 +1050,7 @@ impl ::buffa::text::TextFormat for Field {
             enc.write_field_name("default_value")?;
             enc.write_string(&self.default_value)?;
         }
-        for __v in &self.options {
+        for __v in self.options.iter() {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }
@@ -1814,11 +1814,11 @@ impl ::buffa::text::TextFormat for Enum {
             enc.write_field_name("edition")?;
             enc.write_string(&self.edition)?;
         }
-        for __v in &self.enumvalue {
+        for __v in self.enumvalue.iter() {
             enc.write_field_name("enumvalue")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.options {
+        for __v in self.options.iter() {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }
@@ -2152,7 +2152,7 @@ impl ::buffa::text::TextFormat for EnumValue {
             enc.write_field_name("number")?;
             enc.write_i32(self.number)?;
         }
-        for __v in &self.options {
+        for __v in self.options.iter() {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }

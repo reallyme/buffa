@@ -492,15 +492,15 @@ impl ::buffa::text::TextFormat for Api {
             enc.write_field_name("edition")?;
             enc.write_string(&self.edition)?;
         }
-        for __v in &self.methods {
+        for __v in self.methods.iter() {
             enc.write_field_name("methods")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.options {
+        for __v in self.options.iter() {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }
-        for __v in &self.mixins {
+        for __v in self.mixins.iter() {
             enc.write_field_name("mixins")?;
             enc.write_message(__v)?;
         }
@@ -636,6 +636,7 @@ impl ::core::fmt::Debug for Method {
             .finish()
     }
 }
+#[allow(deprecated)]
 impl Method {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
@@ -1011,7 +1012,7 @@ impl ::buffa::text::TextFormat for Method {
             enc.write_field_name("edition")?;
             enc.write_string(&self.edition)?;
         }
-        for __v in &self.options {
+        for __v in self.options.iter() {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }

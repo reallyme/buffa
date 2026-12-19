@@ -82,6 +82,12 @@ fn bytes_to_owned(
             quote! { ::buffa::view::bytes_from_source(__buffa_src, #expr) }
         }
         crate::BytesRepr::Vec => quote! { (#expr).to_vec() },
+        // Guarded messages construct custom bytes directly from the borrowed
+        // slice via `ProtoBytes::from_wire` so no temporary unwiped `Vec<u8>`
+        // is staged on the heap.
+        crate::BytesRepr::Custom(_) if ctx.zeroizes_message(proto_fqn) => {
+            quote! { ::buffa::ProtoBytes::from_wire(::buffa::WirePayload::borrowed(#expr))? }
+        }
         // A custom type is built from a freshly-copied `Vec<u8>` via
         // `From<Vec<u8>>` (the `ProtoBytes` bound).
         crate::BytesRepr::Custom(_) => {
@@ -2160,7 +2166,12 @@ fn build_to_owned_fields(
     owned_oneof_prefix: &TokenStream,
     oneof_idents: &std::collections::HashMap<usize, proc_macro2::Ident>,
 ) -> Result<Vec<(proc_macro2::Ident, TokenStream)>, CodeGenError> {
-    let MessageScope { ctx, features, .. } = scope;
+    let MessageScope {
+        ctx,
+        features,
+        proto_fqn,
+        ..
+    } = scope;
     let preserve_unknown_fields = scope.preserve_unknown_fields();
     let mut out = Vec::new();
 
@@ -2227,13 +2238,33 @@ fn build_to_owned_fields(
             })
             .collect::<Result<Vec<_>, CodeGenError>>()?;
 
-        // Message-typed variants convert fallibly (`?` inside the arm), which
-        // a closure-based `Option::map` cannot propagate — use a `match` for
-        // those groups. Scalar-only groups keep `map` (clippy::manual_map
+        // Message-typed variants (and guarded custom bytes/string variants
+        // converted via `from_wire`) convert fallibly (`?` inside the arm),
+        // which a closure-based `Option::map` cannot propagate — use a `match`
+        // for those groups. Scalar-only groups keep `map` (clippy::manual_map
         // fires on the match form when no `?` is present).
+        let guarded = ctx.zeroizes_message(proto_fqn);
         let has_fallible_variant = group.iter().any(|f| {
             let t = effective_type(ctx, f, features);
-            t == Type::TYPE_MESSAGE || t == Type::TYPE_GROUP
+            if t == Type::TYPE_MESSAGE || t == Type::TYPE_GROUP {
+                return true;
+            }
+            if !guarded {
+                return false;
+            }
+            let Some(fname) = f.name.as_deref() else {
+                return false;
+            };
+            match t {
+                Type::TYPE_BYTES => {
+                    matches!(
+                        crate::impl_message::field_bytes_repr(ctx, proto_fqn, fname),
+                        crate::BytesRepr::Custom(_)
+                    )
+                }
+                Type::TYPE_STRING => !field_string_repr(ctx, proto_fqn, fname).is_default(),
+                _ => false,
+            }
         });
         if has_fallible_variant {
             out.push((
@@ -2281,9 +2312,11 @@ fn build_to_owned_fields(
 /// to before this knob existed. Other representations use
 /// `ProtoString::copy_from_str`, with the field type driving inference.
 /// Both paths auto-deref iterator and match-ergonomics `&&str` bindings.
-fn str_view_to_owned(repr: crate::StringRepr, binding: TokenStream) -> TokenStream {
+fn str_view_to_owned(guarded: bool, repr: crate::StringRepr, binding: TokenStream) -> TokenStream {
     if repr.is_default() {
         quote! { #binding.to_string() }
+    } else if guarded {
+        quote! { ::buffa::ProtoString::from_wire(::buffa::WirePayload::borrowed((#binding).as_bytes()))? }
     } else {
         quote! { ::buffa::ProtoString::copy_from_str(#binding) }
     }
@@ -2302,6 +2335,7 @@ pub(crate) fn singular_to_owned(
         features,
         ..
     } = scope;
+    let guarded = ctx.zeroizes_message(proto_fqn);
     if is_explicit_presence_scalar(field, ty, features) {
         return Ok(match ty {
             Type::TYPE_STRING => {
@@ -2311,19 +2345,39 @@ pub(crate) fn singular_to_owned(
                 // the consumer crate). Inference picks the target from the field.
                 if field_string_repr(ctx, proto_fqn, field_name).is_default() {
                     quote! { self.#ident.map(|s| s.to_string()) }
+                } else if guarded {
+                    quote! {
+                        self.#ident
+                            .map(|s| ::buffa::ProtoString::from_wire(::buffa::WirePayload::borrowed(s.as_bytes())))
+                            .transpose()?
+                    }
                 } else {
                     quote! { self.#ident.map(::buffa::ProtoString::copy_from_str) }
                 }
             }
             Type::TYPE_BYTES => {
-                let conv = bytes_to_owned(ctx, proto_fqn, field_name, quote! { b });
-                quote! { self.#ident.map(|b| #conv) }
+                if guarded
+                    && matches!(
+                        crate::impl_message::field_bytes_repr(ctx, proto_fqn, field_name),
+                        crate::BytesRepr::Custom(_)
+                    )
+                {
+                    quote! {
+                        self.#ident
+                            .map(|b| ::buffa::ProtoBytes::from_wire(::buffa::WirePayload::borrowed(b)))
+                            .transpose()?
+                    }
+                } else {
+                    let conv = bytes_to_owned(ctx, proto_fqn, field_name, quote! { b });
+                    quote! { self.#ident.map(|b| #conv) }
+                }
             }
             _ => quote! { self.#ident },
         });
     }
     Ok(match ty {
         Type::TYPE_STRING => str_view_to_owned(
+            guarded,
             field_string_repr(ctx, proto_fqn, field_name),
             quote! { self.#ident },
         ),
@@ -2358,17 +2412,41 @@ pub(crate) fn repeated_to_owned(
     field_name: &str,
 ) -> TokenStream {
     let MessageScope { ctx, proto_fqn, .. } = scope;
+    let guarded = ctx.zeroizes_message(proto_fqn);
     match ty {
         Type::TYPE_STRING => {
             // RepeatedView<&str>::iter() yields `&&str` (double ref).
-            let conv =
-                str_view_to_owned(field_string_repr(ctx, proto_fqn, field_name), quote! { s });
-            quote! { self.#ident.iter().map(|s| #conv).collect() }
+            let repr = field_string_repr(ctx, proto_fqn, field_name);
+            if guarded && !repr.is_default() {
+                quote! {
+                    self.#ident
+                        .iter()
+                        .map(|s| ::buffa::ProtoString::from_wire(::buffa::WirePayload::borrowed(s.as_bytes())))
+                        .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?
+                }
+            } else {
+                let conv = str_view_to_owned(false, repr, quote! { s });
+                quote! { self.#ident.iter().map(|s| #conv).collect() }
+            }
         }
         Type::TYPE_BYTES => {
             // Vec<&[u8]>::iter() → b: &&[u8]. bytes_to_owned handles double-ref.
-            let conv = bytes_to_owned(ctx, proto_fqn, field_name, quote! { b });
-            quote! { self.#ident.iter().map(|b| #conv).collect() }
+            if guarded
+                && matches!(
+                    crate::impl_message::field_bytes_repr(ctx, proto_fqn, field_name),
+                    crate::BytesRepr::Custom(_)
+                )
+            {
+                quote! {
+                    self.#ident
+                        .iter()
+                        .map(|b| ::buffa::ProtoBytes::from_wire(::buffa::WirePayload::borrowed(b)))
+                        .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?
+                }
+            } else {
+                let conv = bytes_to_owned(ctx, proto_fqn, field_name, quote! { b });
+                quote! { self.#ident.iter().map(|b| #conv).collect() }
+            }
         }
         Type::TYPE_MESSAGE | Type::TYPE_GROUP => {
             quote! {
@@ -2423,9 +2501,18 @@ pub(crate) fn map_to_owned_expr(
         (Type::TYPE_BYTES, _) => quote! {::buffa::alloc::vec::Vec<u8>},
         _ => scalar_ty(key_ty),
     };
+    let guarded = ctx.zeroizes_message(proto_fqn);
+    let key_fallible = guarded
+        && matches!(
+            (key_ty, &key_string_repr),
+            (Type::TYPE_STRING, crate::StringRepr::Custom(_))
+        );
     let key_conv = match key_ty {
         Type::TYPE_STRING => match key_string_repr {
             crate::StringRepr::String => quote! { k.to_string() },
+            crate::StringRepr::Custom(_) if guarded => {
+                quote! { ::buffa::ProtoString::from_wire(::buffa::WirePayload::borrowed(k.as_bytes()))? }
+            }
             crate::StringRepr::Custom(_) => quote! { ::buffa::ProtoString::copy_from_str(k) },
         },
         // utf8_validation = NONE on a string map key: &[u8] → Vec<u8>.
@@ -2436,19 +2523,33 @@ pub(crate) fn map_to_owned_expr(
     // `bytes_type` on the outer map field promotes `bytes` values to the
     // configured representation, matching the owned-side map type (shared
     // carve-out in `map_value_bytes_repr`). `Bytes` converts zero-copy via
-    // `bytes_from_source`; a custom type constructs from a fresh `Vec<u8>`.
+    // `bytes_from_source`; a custom type constructs via `from_wire` on guarded
+    // messages or from a fresh `Vec<u8>` on unguarded messages.
     let value_bytes_repr =
         map_value_bytes_repr(ctx, Some(key_ty), Some(val_ty), proto_fqn, field_name);
     let val_string_repr = map_string_repr(ctx, val_ty, proto_fqn, field_name);
+    let val_fallible = val_ty == Type::TYPE_MESSAGE
+        || (guarded
+            && matches!(
+                (val_ty, &val_string_repr, &value_bytes_repr),
+                (Type::TYPE_STRING, crate::StringRepr::Custom(_), _)
+                    | (Type::TYPE_BYTES, _, crate::BytesRepr::Custom(_))
+            ));
     let val_conv = match val_ty {
         Type::TYPE_STRING => match val_string_repr {
             crate::StringRepr::String => quote! { v.to_string() },
+            crate::StringRepr::Custom(_) if guarded => {
+                quote! { ::buffa::ProtoString::from_wire(::buffa::WirePayload::borrowed(v.as_bytes()))? }
+            }
             crate::StringRepr::Custom(_) => quote! { ::buffa::ProtoString::copy_from_str(v) },
         },
         Type::TYPE_BYTES => match value_bytes_repr {
             crate::BytesRepr::Vec => quote! { v.to_vec() },
             crate::BytesRepr::Bytes => {
                 quote! { ::buffa::view::bytes_from_source(__buffa_src, v) }
+            }
+            crate::BytesRepr::Custom(_) if guarded => {
+                quote! { ::buffa::ProtoBytes::from_wire(::buffa::WirePayload::borrowed(v))? }
             }
             crate::BytesRepr::Custom(_) => quote! { ::core::convert::Into::into(v.to_vec()) },
         },
@@ -2460,10 +2561,10 @@ pub(crate) fn map_to_owned_expr(
         _ => quote! { *v },
     };
 
-    // Message values convert fallibly; collect through Result so the `?`
-    // inside the closure has a Result-typed closure return to operate on.
-    if val_ty == Type::TYPE_MESSAGE {
-        if ctx.zeroizes_message(proto_fqn) {
+    // Message values and guarded custom key/value conversions are fallible;
+    // collect through Result so `?` propagates `DecodeError`.
+    if key_fallible || val_fallible {
+        if guarded {
             return Ok(quote! {
                 self.#ident.iter().map(|(k,v)| {
                     let key: ::buffa::sensitive::Slot<#owned_key_type>=::buffa::sensitive::Slot::new(#key_conv,::buffa::sensitive::Zeroize::zeroize);
@@ -2486,6 +2587,41 @@ pub(crate) fn map_to_owned_expr(
     })
 }
 
+/// Whether any variant in `group` produces a fallible (`?`) conversion inside
+/// `oneof_variant_to_owned` (shared between eager and lazy views).
+pub(crate) fn has_fallible_oneof_variant_to_owned(
+    scope: MessageScope<'_>,
+    group: &[&FieldDescriptorProto],
+) -> bool {
+    let MessageScope {
+        ctx,
+        proto_fqn,
+        features,
+        ..
+    } = scope;
+    let guarded = ctx.zeroizes_message(proto_fqn);
+    group.iter().any(|f| {
+        let t = effective_type(ctx, f, features);
+        if t == Type::TYPE_MESSAGE || t == Type::TYPE_GROUP {
+            return true;
+        }
+        if !guarded {
+            return false;
+        }
+        let Some(fname) = f.name.as_deref() else {
+            return false;
+        };
+        match t {
+            Type::TYPE_BYTES => matches!(
+                crate::impl_message::field_bytes_repr(ctx, proto_fqn, fname),
+                crate::BytesRepr::Custom(_)
+            ),
+            Type::TYPE_STRING => !field_string_repr(ctx, proto_fqn, fname).is_default(),
+            _ => false,
+        }
+    })
+}
+
 pub(crate) fn oneof_variant_to_owned(
     scope: MessageScope<'_>,
     ty: Type,
@@ -2493,10 +2629,15 @@ pub(crate) fn oneof_variant_to_owned(
     field_name: &str,
 ) -> TokenStream {
     let MessageScope { ctx, proto_fqn, .. } = scope;
+    let guarded = ctx.zeroizes_message(proto_fqn);
     match ty {
         Type::TYPE_STRING => {
             // Match ergonomics on `&ViewEnum` binds `v` as `&&str` (double ref).
-            str_view_to_owned(field_string_repr(ctx, proto_fqn, field_name), quote! { v })
+            str_view_to_owned(
+                guarded,
+                field_string_repr(ctx, proto_fqn, field_name),
+                quote! { v },
+            )
         }
         // match-ergonomics on &ViewEnum → v: &&[u8]. bytes_to_owned handles it.
         Type::TYPE_BYTES => bytes_to_owned(ctx, proto_fqn, field_name, quote! { v }),

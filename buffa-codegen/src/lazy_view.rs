@@ -918,10 +918,7 @@ fn build_lazy_to_owned_fields(
         // `Option::map` cannot propagate — use a `match` for those groups.
         // Scalar-only groups keep `map` (clippy::manual_map fires on the
         // match form when no `?` is present).
-        let has_fallible_variant = group.iter().any(|f| {
-            let t = effective_type(ctx, f, features);
-            t == Type::TYPE_MESSAGE || t == Type::TYPE_GROUP
-        });
+        let has_fallible_variant = crate::view::has_fallible_oneof_variant_to_owned(scope, &group);
         if has_fallible_variant {
             out.push((
                 field_ident.clone(),

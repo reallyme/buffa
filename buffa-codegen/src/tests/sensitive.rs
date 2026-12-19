@@ -779,3 +779,131 @@ fn guarded_views_zeroize_required_bits_and_guarded_json_uses_field_key_seed() {
         "missing #[allow(deprecated)] on GuardedArbitrary:\n{code}"
     );
 }
+
+#[test]
+fn guarded_views_reset_borrowed_slices_and_omit_any_entries_and_reject_guarded_extensions() {
+    let mut file = FileDescriptorProto {
+        name: Some("guarded_pass_c.proto".into()),
+        package: Some("guarded_pass_c".into()),
+        syntax: Some("proto2".into()),
+        ..Default::default()
+    };
+    let s_field = make_field("label", 1, Label::LABEL_OPTIONAL, Type::TYPE_STRING);
+    let b_field = make_field("raw", 2, Label::LABEL_REQUIRED, Type::TYPE_BYTES);
+    let mut oneof_s = make_field("secret_text", 3, Label::LABEL_OPTIONAL, Type::TYPE_STRING);
+    oneof_s.oneof_index = Some(0);
+    file.message_type.push(DescriptorProto {
+        name: Some("Secret".into()),
+        field: vec![s_field, b_field, oneof_s],
+        oneof_decl: vec![OneofDescriptorProto {
+            name: Some("payload".into()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    // Bare (non-leading-dot) type_name reference to Secret from a parent message.
+    let mut child_ref = make_field("secret", 1, Label::LABEL_OPTIONAL, Type::TYPE_MESSAGE);
+    child_ref.type_name = Some("guarded_pass_c.Secret".into());
+    file.message_type.push(DescriptorProto {
+        name: Some("Wrapper".into()),
+        field: vec![child_ref],
+        ..Default::default()
+    });
+
+    let config = CodeGenConfig {
+        preserve_unknown_fields: false,
+        generate_views: true,
+        generate_json: true,
+        generate_text: true,
+        zeroize_messages: vec![".guarded_pass_c.Secret".into()],
+        string_fields: vec![(
+            ".guarded_pass_c".into(),
+            StringRepr::Custom("crate::SecretString".into()),
+        )],
+        bytes_fields: vec![(
+            ".guarded_pass_c".into(),
+            BytesRepr::Custom("crate::SecretBytes".into()),
+        )],
+        json_policy_types: vec!["crate::SecretString".into(), "crate::SecretBytes".into()],
+        ..Default::default()
+    };
+    // First: Wrapper references Secret via bare (non-leading-dot) type_name;
+    // leaving Wrapper out of zeroize_messages must be rejected with ContainingMessage.
+    let err_missing_wrapper = generate(
+        core::slice::from_ref(&file),
+        &["guarded_pass_c.proto".into()],
+        &config,
+    )
+    .expect_err("wrapper referencing guarded child via bare type_name must be caught");
+    assert!(
+        matches!(
+            err_missing_wrapper,
+            CodeGenError::InvalidZeroizeConfiguration {
+                reason: ZeroizeConfigurationErrorReason::ContainingMessage,
+                ..
+            }
+        ),
+        "expected ContainingMessage error, got: {err_missing_wrapper}"
+    );
+
+    // Restore leading dot for full codegen, and include Wrapper in zeroize_messages.
+    file.message_type[1].field[0].type_name = Some(".guarded_pass_c.Secret".into());
+    let mut full_config = config.clone();
+    full_config
+        .zeroize_messages
+        .push(".guarded_pass_c.Wrapper".into());
+    let code = joined(
+        &generate(
+            core::slice::from_ref(&file),
+            &["guarded_pass_c.proto".into()],
+            &full_config,
+        )
+        .unwrap(),
+    );
+    // Borrowed &str and &[u8] slices on guarded views are reset in Zeroize::zeroize.
+    assert!(
+        code.contains("::buffa::sensitive::reset_copy(&mut self.label)"),
+        "missing reset_copy for optional &str view field:\n{code}"
+    );
+    assert!(
+        code.contains("::buffa::sensitive::reset_copy(&mut self.raw)"),
+        "missing reset_copy for required &[u8] view field:\n{code}"
+    );
+    assert!(
+        code.contains("::buffa::sensitive::reset_copy(value)"),
+        "missing reset_copy for oneof &str view variant:\n{code}"
+    );
+    // Guarded messages omit Any registry entries.
+    assert!(
+        !code.contains("__SECRET_JSON_ANY") && !code.contains("__SECRET_TEXT_ANY"),
+        "guarded message must not emit Any registry entries:\n{code}"
+    );
+    assert!(
+        !code.contains("__WRAPPER_JSON_ANY") && !code.contains("__WRAPPER_TEXT_ANY"),
+        "wrapper referencing guarded child must not emit Any registry entries:\n{code}"
+    );
+
+    // An extension carrying a guarded message type must be rejected.
+    let mut ext_file = file;
+    ext_file.message_type.push(DescriptorProto {
+        name: Some("Carrier".into()),
+        extension_range: vec![
+            crate::generated::descriptor::descriptor_proto::ExtensionRange {
+                start: Some(100),
+                end: Some(200),
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    });
+    let mut ext = make_field("secret_ext", 100, Label::LABEL_OPTIONAL, Type::TYPE_MESSAGE);
+    ext.extendee = Some(".guarded_pass_c.Carrier".into());
+    ext.type_name = Some(".guarded_pass_c.Secret".into());
+    ext_file.extension.push(ext);
+    let err = generate(&[ext_file], &["guarded_pass_c.proto".into()], &full_config)
+        .expect_err("extension of guarded message must fail codegen");
+    assert!(
+        err.to_string().contains("guarded"),
+        "expected guarded extension error, got: {err}"
+    );
+}

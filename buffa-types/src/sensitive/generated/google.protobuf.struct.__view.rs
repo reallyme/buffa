@@ -154,7 +154,9 @@ impl<'a> ::buffa::MessageView<'a> for StructView<'a> {
             .iter()
             .map(|(k, v)| {
                 let key: ::buffa::sensitive::Slot<crate::sensitive::SecretString> = ::buffa::sensitive::Slot::new(
-                    ::buffa::ProtoString::copy_from_str(k),
+                    ::buffa::ProtoString::from_wire(
+                        ::buffa::WirePayload::borrowed(k.as_bytes()),
+                    )?,
                     ::buffa::sensitive::Zeroize::zeroize,
                 );
                 let value = v.to_owned_from_source(__buffa_src)?;
@@ -521,7 +523,9 @@ impl<'a> ::buffa::MessageView<'a> for ValueView<'a> {
                             v,
                         ) => {
                             super::super::__buffa::oneof::value::Kind::StringValue(
-                                ::buffa::ProtoString::copy_from_str(v),
+                                ::buffa::ProtoString::from_wire(
+                                    ::buffa::WirePayload::borrowed((v).as_bytes()),
+                                )?,
                             )
                         }
                         super::super::__buffa::view::oneof::value::Kind::BoolValue(v) => {

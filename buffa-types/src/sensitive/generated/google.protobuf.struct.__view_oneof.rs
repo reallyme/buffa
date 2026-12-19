@@ -10,7 +10,7 @@ pub mod value {
             match self {
                 Self::NullValue(value) => ::buffa::sensitive::Zeroize::zeroize(value),
                 Self::NumberValue(value) => ::buffa::sensitive::Zeroize::zeroize(value),
-                Self::StringValue(_) => {}
+                Self::StringValue(value) => ::buffa::sensitive::reset_copy(value),
                 Self::BoolValue(value) => ::buffa::sensitive::Zeroize::zeroize(value),
                 Self::StructValue(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)

@@ -270,9 +270,6 @@ pub(crate) fn view_impl(
         let repeated = field.label.unwrap_or_default()
             == crate::generated::descriptor::field_descriptor_proto::Label::LABEL_REPEATED;
         let ty = crate::impl_message::effective_type(ctx, field, scope.features);
-        if !repeated && matches!(ty, Type::TYPE_STRING | Type::TYPE_BYTES) {
-            continue;
-        }
         let ident = ctx.field_ident(
             field
                 .name
@@ -280,6 +277,10 @@ pub(crate) fn view_impl(
                 .ok_or(CodeGenError::MissingField("field.name"))?,
             field.number.unwrap_or(0),
         );
+        if !repeated && matches!(ty, Type::TYPE_STRING | Type::TYPE_BYTES) {
+            clear_stmts.push(quote! { ::buffa::sensitive::reset_copy(&mut self.#ident); });
+            continue;
+        }
         if !repeated && crate::impl_message::is_explicit_presence_scalar(field, ty, scope.features)
         {
             clear_stmts.push(quote! { ::buffa::sensitive::zeroize_option(&mut self.#ident); });
@@ -342,7 +343,9 @@ pub(crate) fn view_oneof_impl(
         let name = field.name.as_deref().ok_or(CodeGenError::MissingField("field.name"))?;
         let variant = crate::oneof::oneof_variant_ident(name);
         Ok(match crate::impl_message::effective_type(scope.ctx, field, scope.features) {
-            Type::TYPE_STRING | Type::TYPE_BYTES => quote! { Self::#variant(_) => {}, },
+            Type::TYPE_STRING | Type::TYPE_BYTES => {
+                quote! { Self::#variant(value) => ::buffa::sensitive::reset_copy(value), }
+            }
             Type::TYPE_MESSAGE | Type::TYPE_GROUP => quote! {
                 Self::#variant(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             },

@@ -1386,10 +1386,17 @@ impl<'a> CodeGenContext<'a> {
         let mut parents: HashMap<String, Vec<String>> = HashMap::new();
         for (name, children) in edges {
             for child in children {
-                parents.entry(child).or_default().push(name.clone());
+                let child = if child.starts_with('.') {
+                    child
+                } else {
+                    format!(".{child}")
+                };
+                parents.entry(child.clone()).or_default().push(name.clone());
+                if selected(&child) && denied.insert(child.clone()) {
+                    pending.push(child);
+                }
             }
-            if selected(&name) {
-                denied.insert(name.clone());
+            if selected(&name) && denied.insert(name.clone()) {
                 pending.push(name);
             }
         }
