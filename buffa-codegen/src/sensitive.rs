@@ -35,7 +35,7 @@ pub(crate) fn message_impl(
     if ctx.preserve_unknown_fields(proto_fqn) {
         return Err(invalid(proto_fqn, Reason::UnknownFieldStorage));
     }
-    let mut fields = Vec::new();
+    let mut clear_stmts = Vec::new();
     let mut guards = Vec::new();
     for field in &msg.field {
         let field_name = field
@@ -45,10 +45,9 @@ pub(crate) fn message_impl(
         let ty = crate::impl_message::effective_type(ctx, field, features);
         let string_repr = crate::impl_message::field_string_repr(ctx, proto_fqn, field_name);
         let bytes_repr = crate::impl_message::field_bytes_repr(ctx, proto_fqn, field_name);
-        if field.label.unwrap_or_default()
-            == crate::generated::descriptor::field_descriptor_proto::Label::LABEL_REPEATED
-            && !wipe_owning_collection(ctx, msg, field, proto_fqn, field_name)
-        {
+        let is_repeated = field.label.unwrap_or_default()
+            == crate::generated::descriptor::field_descriptor_proto::Label::LABEL_REPEATED;
+        if is_repeated && !wipe_owning_collection(ctx, msg, field, proto_fqn, field_name) {
             return Err(invalid(proto_fqn, Reason::CollectionRepresentation));
         }
         let mut slot_types = vec![ty];
@@ -100,9 +99,7 @@ pub(crate) fn message_impl(
             )?;
             guards.push(quote! { __requires_wipe_owner::<#ty>(); });
         }
-        if field.label.unwrap_or_default()
-            == crate::generated::descriptor::field_descriptor_proto::Label::LABEL_REPEATED
-        {
+        if is_repeated {
             let info = crate::message::classify_field(scope, msg, field, resolver)?;
             // This assertion is outside the message impl, where `Self` is
             // unavailable for recursive repeated fields.
@@ -110,7 +107,14 @@ pub(crate) fn message_impl(
             guards.push(quote! { __requires_wipe_owner::<#ty>(); });
         }
         if !crate::impl_message::is_real_oneof_member(field) {
-            fields.push(ctx.field_ident(field_name, field.number.unwrap_or(0)));
+            let ident = ctx.field_ident(field_name, field.number.unwrap_or(0));
+            if !is_repeated && crate::impl_message::is_explicit_presence_scalar(field, ty, features)
+            {
+                clear_stmts.push(quote! { ::buffa::sensitive::zeroize_option(&mut self.#ident); });
+            } else {
+                clear_stmts
+                    .push(quote! { ::buffa::sensitive::Zeroize::zeroize(&mut self.#ident); });
+            }
         }
     }
     for (index, oneof) in msg.oneof_decl.iter().enumerate() {
@@ -118,14 +122,13 @@ pub(crate) fn message_impl(
             crate::impl_message::is_real_oneof_member(field)
                 && field.oneof_index.and_then(|i| usize::try_from(i).ok()) == Some(index)
         }) {
-            fields.push(
-                ctx.oneof_ident(
-                    oneof
-                        .name
-                        .as_deref()
-                        .ok_or(CodeGenError::MissingField("oneof.name"))?,
-                ),
+            let ident = ctx.oneof_ident(
+                oneof
+                    .name
+                    .as_deref()
+                    .ok_or(CodeGenError::MissingField("oneof.name"))?,
             );
+            clear_stmts.push(quote! { ::buffa::sensitive::zeroize_option(&mut self.#ident); });
         }
     }
     let guard_check = if guards.is_empty() {
@@ -144,7 +147,7 @@ pub(crate) fn message_impl(
         #guard_check
         #allow
         impl ::buffa::sensitive::Zeroize for #name {
-            fn zeroize(&mut self) { #(::buffa::sensitive::Zeroize::zeroize(&mut self.#fields);)* }
+            fn zeroize(&mut self) { #(#clear_stmts)* }
         }
         impl ::buffa::sensitive::ZeroizeOnDrop for #name {}
         impl ::core::ops::Drop for #name {
@@ -186,7 +189,7 @@ pub(crate) fn view_impl(
     if !ctx.zeroizes_message(scope.proto_fqn) {
         return Ok(quote! {});
     }
-    let mut fields = Vec::new();
+    let mut clear_stmts = Vec::new();
     let mut child_checks = Vec::new();
     for field in &msg.field {
         let entry = crate::message::find_map_entry(msg, field);
@@ -214,37 +217,36 @@ pub(crate) fn view_impl(
         }
         let repeated = field.label.unwrap_or_default()
             == crate::generated::descriptor::field_descriptor_proto::Label::LABEL_REPEATED;
-        if !repeated
-            && matches!(
-                crate::impl_message::effective_type(ctx, field, scope.features),
-                Type::TYPE_STRING | Type::TYPE_BYTES
-            )
-        {
+        let ty = crate::impl_message::effective_type(ctx, field, scope.features);
+        if !repeated && matches!(ty, Type::TYPE_STRING | Type::TYPE_BYTES) {
             continue;
         }
-        fields.push(
-            ctx.field_ident(
-                field
-                    .name
-                    .as_deref()
-                    .ok_or(CodeGenError::MissingField("field.name"))?,
-                field.number.unwrap_or(0),
-            ),
+        let ident = ctx.field_ident(
+            field
+                .name
+                .as_deref()
+                .ok_or(CodeGenError::MissingField("field.name"))?,
+            field.number.unwrap_or(0),
         );
+        if !repeated && crate::impl_message::is_explicit_presence_scalar(field, ty, scope.features)
+        {
+            clear_stmts.push(quote! { ::buffa::sensitive::zeroize_option(&mut self.#ident); });
+        } else {
+            clear_stmts.push(quote! { ::buffa::sensitive::Zeroize::zeroize(&mut self.#ident); });
+        }
     }
     for (index, oneof) in msg.oneof_decl.iter().enumerate() {
         if msg.field.iter().any(|field| {
             crate::impl_message::is_real_oneof_member(field)
                 && field.oneof_index.and_then(|i| usize::try_from(i).ok()) == Some(index)
         }) {
-            fields.push(
-                ctx.oneof_ident(
-                    oneof
-                        .name
-                        .as_deref()
-                        .ok_or(CodeGenError::MissingField("oneof.name"))?,
-                ),
+            let ident = ctx.oneof_ident(
+                oneof
+                    .name
+                    .as_deref()
+                    .ok_or(CodeGenError::MissingField("oneof.name"))?,
             );
+            clear_stmts.push(quote! { ::buffa::sensitive::zeroize_option(&mut self.#ident); });
         }
     }
     let checks = if child_checks.is_empty() {
@@ -259,7 +261,7 @@ pub(crate) fn view_impl(
     Ok(quote! {
         #allow
         impl<'a> ::buffa::sensitive::Zeroize for #name<'a> {
-            fn zeroize(&mut self) { #checks #(::buffa::sensitive::Zeroize::zeroize(&mut self.#fields);)* }
+            fn zeroize(&mut self) { #checks #(#clear_stmts)* }
         }
         impl<'a> ::buffa::sensitive::ZeroizeOnDrop for #name<'a> {}
         impl<'a> ::core::ops::Drop for #name<'a> {

@@ -273,3 +273,18 @@ fn list_value_try_reserve_forwards_to_guarded_list() {
     assert!(list.try_reserve_exact(usize::MAX).is_err());
     assert_eq!(list.values.len(), 2);
 }
+
+#[test]
+fn value_zeroize_clears_kind_discriminant_to_none() {
+    use buffa::sensitive::Zeroize;
+    let mut text = Value::from("secret");
+    assert!(text.kind.is_some());
+    text.zeroize();
+    assert!(text.kind.is_none());
+
+    let mut nested = Struct::default();
+    nested.insert("k", "v");
+    let mut boxed = Value::from(nested);
+    boxed.zeroize();
+    assert!(boxed.kind.is_none());
+}

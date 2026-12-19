@@ -62,6 +62,31 @@ pub fn zeroize_vec<T: Zeroize>(values: &mut alloc::vec::Vec<T>) {
     values.spare_capacity_mut().zeroize();
 }
 
+/// Wipe an optional value in place, drop it, and clear the slot to `None`.
+///
+/// Unlike `zeroize`'s blanket `Option<T>` implementation (which leaves
+/// `Some(zeroed)` and retains any boxed payload allocation), this transitions
+/// the slot to `None` and volatile-wipes the vacated `Option<T>` storage
+/// (including the `Some` discriminant, inactive enum/oneof payload bytes, and
+/// padding) before restoring `None`.
+#[doc(hidden)]
+pub fn zeroize_option<T: Zeroize>(slot: &mut Option<T>) {
+    if let Some(value) = slot.as_mut() {
+        value.zeroize();
+    }
+    // Drop the inner value while `slot` is still a valid `Option<T>`.
+    *slot = None;
+    let pointer = slot as *mut Option<T>;
+    // SAFETY: `slot` holds `None`, which has no live `T` or drop glue to leak.
+    // `MaybeUninit<Option<T>>` permits all-zero bytes even when `Option<T>` has
+    // a niche, and `None` is written back immediately via volatile store.
+    unsafe {
+        (&mut *pointer.cast::<core::mem::MaybeUninit<Option<T>>>()).zeroize();
+        core::ptr::write_volatile(pointer, None);
+    }
+    core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+}
+
 /// Overwrite a copyable value with its valid default using volatile stores.
 /// Used by generated enums, whose valid default is not necessarily zero.
 #[doc(hidden)]
@@ -164,5 +189,57 @@ mod tests {
             assert!(result.is_err());
             assert_eq!(value.0.get(), 37);
         }
+    }
+
+    #[test]
+    fn zeroize_option_clears_presence_drops_payload_and_wipes_vacated_storage() {
+        use super::{zeroize_option, Zeroize};
+        use alloc::boxed::Box;
+        use core::sync::atomic::{AtomicUsize, Ordering};
+
+        static DROPS: AtomicUsize = AtomicUsize::new(0);
+        #[derive(Debug, PartialEq)]
+        struct BoxedSecret(Box<[u8; 16]>);
+        impl Zeroize for BoxedSecret {
+            fn zeroize(&mut self) {
+                self.0.zeroize();
+            }
+        }
+        impl Drop for BoxedSecret {
+            fn drop(&mut self) {
+                assert_eq!(*self.0, [0; 16]);
+                DROPS.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+
+        let mut opt = Some(BoxedSecret(Box::new([0xA5; 16])));
+        zeroize_option(&mut opt);
+        assert_eq!(opt, None);
+        assert_eq!(DROPS.load(Ordering::SeqCst), 1);
+
+        // Idempotent on None and valid for niche-optimized Option<NonZeroU32>-like types.
+        zeroize_option(&mut opt);
+        assert_eq!(opt, None);
+        assert_eq!(DROPS.load(Ordering::SeqCst), 1);
+
+        #[derive(Debug, PartialEq)]
+        enum Oneof {
+            Num(u64),
+            Tag(core::num::NonZeroU32),
+        }
+        impl Zeroize for Oneof {
+            fn zeroize(&mut self) {
+                match self {
+                    Self::Num(v) => v.zeroize(),
+                    Self::Tag(v) => *v = core::num::NonZeroU32::MIN,
+                }
+            }
+        }
+        let mut oneof = Some(Oneof::Num(0xDEAD_BEEF));
+        zeroize_option(&mut oneof);
+        assert_eq!(oneof, None);
+        let mut niche = Some(Oneof::Tag(core::num::NonZeroU32::new(99).unwrap()));
+        zeroize_option(&mut niche);
+        assert_eq!(niche, None);
     }
 }

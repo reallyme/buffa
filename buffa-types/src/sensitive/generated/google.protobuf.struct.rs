@@ -473,7 +473,7 @@ const _: fn() = || {
 };
 impl ::buffa::sensitive::Zeroize for Value {
     fn zeroize(&mut self) {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        ::buffa::sensitive::zeroize_option(&mut self.kind);
     }
 }
 impl ::buffa::sensitive::ZeroizeOnDrop for Value {}

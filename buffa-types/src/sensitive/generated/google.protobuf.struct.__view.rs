@@ -338,7 +338,7 @@ impl<'a> ::buffa::sensitive::Zeroize for ValueView<'a> {
         >() {}
         __requires_view_wipe_owner::<super::super::__buffa::view::StructView<'a>>();
         __requires_view_wipe_owner::<super::super::__buffa::view::ListValueView<'a>>();
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        ::buffa::sensitive::zeroize_option(&mut self.kind);
     }
 }
 impl<'a> ::buffa::sensitive::ZeroizeOnDrop for ValueView<'a> {}

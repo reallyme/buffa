@@ -320,4 +320,8 @@ fn composite_callers_clear_nested_contents_and_remain_reusable() {
     list.values.push(Value::default());
     list.zeroize();
     assert!(list.values.is_empty());
+
+    let mut val = value(Kind::StringValue("secret".into()));
+    val.zeroize();
+    assert!(val.kind.is_none());
 }

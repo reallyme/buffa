@@ -31,7 +31,7 @@ impl Zeroize for Kind {
 }
 impl Zeroize for Value {
     fn zeroize(&mut self) {
-        self.kind.zeroize();
+        buffa::sensitive::zeroize_option(&mut self.kind);
         self.__buffa_unknown_fields.zeroize();
     }
 }
