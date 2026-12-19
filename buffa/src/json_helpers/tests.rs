@@ -2771,23 +2771,38 @@ fn map_helpers_redact_non_string_keys() {
     use serde::de::value::{Error, MapDeserializer};
     use std::collections::HashMap;
 
-    let de = MapDeserializer::<_, Error>::new([(987654321_i64, 1_i32)].into_iter());
+    // Out-of-range integer keys and float keys are rejected without echoing.
+    let de = MapDeserializer::<_, Error>::new([(9_876_543_210_i64, 1_i32)].into_iter());
     let err = proto_map::deserialize::<HashMap<i32, i32>, _>(de)
         .unwrap_err()
         .to_string();
-    assert!(!err.contains("987654321"), "{err}");
+    assert!(!err.contains("9876543210"), "{err}");
 
-    let de = MapDeserializer::<_, Error>::new([(987654321_i64, 1_i32)].into_iter());
+    let de = MapDeserializer::<_, Error>::new([(9_876_543_210_i64, 1_i32)].into_iter());
     let err = string_key_map::deserialize::<HashMap<i32, i32>, _>(de)
         .unwrap_err()
         .to_string();
-    assert!(!err.contains("987654321"), "{err}");
+    assert!(!err.contains("9876543210"), "{err}");
 
     let de = MapDeserializer::<_, Error>::new([(987654321_i64, 1_i32)].into_iter());
     let err = proto_str_key_map::deserialize::<HashMap<String, i32>, _>(de)
         .unwrap_err()
         .to_string();
     assert!(!err.contains("987654321"), "{err}");
+
+    let de = MapDeserializer::<_, Error>::new([(987654321_i64, 1_i32)].into_iter());
+    let err = proto_map::deserialize::<HashMap<bool, i32>, _>(de)
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("987654321"), "{err}");
+
+    // Valid unquoted integer and boolean keys (e.g. from YAML) parse cleanly.
+    let de = MapDeserializer::<_, Error>::new([(42_i64, 7_i32)].into_iter());
+    let parsed = string_key_map::deserialize::<HashMap<i32, i32>, _>(de).unwrap();
+    assert_eq!(parsed.get(&42), Some(&7));
+    let de = MapDeserializer::<_, Error>::new([(true, 9_i32)].into_iter());
+    let parsed = string_key_map::deserialize::<HashMap<bool, i32>, _>(de).unwrap();
+    assert_eq!(parsed.get(&true), Some(&9));
 }
 
 #[test]

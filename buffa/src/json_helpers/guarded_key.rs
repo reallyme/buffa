@@ -10,16 +10,64 @@ enum ErrorReason {
     Invalid,
 }
 
+/// Tiny fixed stack buffer for formatting scalar YAML map keys (integers up to
+/// `i128::MIN`, 40 bytes) without heap allocation, wiped on drop under `zeroize`.
+struct StackBuf {
+    bytes: [u8; 48],
+    len: usize,
+}
+
+impl StackBuf {
+    const fn new() -> Self {
+        Self {
+            bytes: [0u8; 48],
+            len: 0,
+        }
+    }
+
+    fn as_str(&self) -> &str {
+        // SAFETY: only `fmt::Write::write_str` writes UTF-8 into `bytes[..len]`.
+        unsafe { core::str::from_utf8_unchecked(&self.bytes[..self.len]) }
+    }
+}
+
+impl fmt::Write for StackBuf {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        let end = self.len.checked_add(s.len()).ok_or(fmt::Error)?;
+        if end > self.bytes.len() {
+            return Err(fmt::Error);
+        }
+        self.bytes[self.len..end].copy_from_slice(s.as_bytes());
+        self.len = end;
+        Ok(())
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl Drop for StackBuf {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.bytes[..self.len]);
+    }
+}
+
 pub(super) struct KeySeed<K>(pub(super) PhantomData<fn() -> K>);
 
 impl<'de, K: FromStr> DeserializeSeed<'de> for KeySeed<K> {
     type Value = K;
     fn deserialize<D: Deserializer<'de>>(self, input: D) -> Result<K, D::Error> {
         struct Key<K>(PhantomData<fn() -> K>);
+        impl<K: FromStr> Key<K> {
+            fn parse_display<T: fmt::Display, E: serde::de::Error>(value: T) -> Result<K, E> {
+                use fmt::Write as _;
+                let mut buf = StackBuf::new();
+                write!(buf, "{value}").map_err(|_| E::custom(ErrorReason::Invalid))?;
+                K::from_str(buf.as_str()).map_err(|_| E::custom(ErrorReason::Invalid))
+            }
+        }
         impl<'de, K: FromStr> serde::de::Visitor<'de> for Key<K> {
             type Value = K;
             fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str("a protobuf map key string")
+                f.write_str("a protobuf map key")
             }
             fn visit_str<E: serde::de::Error>(self, text: &str) -> Result<K, E> {
                 // Match the ordinary map helpers' FromStr grammar, including
@@ -36,15 +84,32 @@ impl<'de, K: FromStr> DeserializeSeed<'de> for KeySeed<K> {
                 let text = zeroize::Zeroizing::new(text);
                 self.visit_str(&text)
             }
+            // Unquoted YAML scalar keys (`1: a`, `-2: b`, `true: c`) arrive as
+            // native scalar visitor calls under `deserialize_any`; format on
+            // the stack and parse via `K::from_str` with redacted errors.
+            fn visit_bool<E: serde::de::Error>(self, value: bool) -> Result<K, E> {
+                K::from_str(if value { "true" } else { "false" })
+                    .map_err(|_| E::custom(ErrorReason::Invalid))
+            }
+            fn visit_i64<E: serde::de::Error>(self, value: i64) -> Result<K, E> {
+                Self::parse_display(value)
+            }
+            fn visit_u64<E: serde::de::Error>(self, value: u64) -> Result<K, E> {
+                Self::parse_display(value)
+            }
+            fn visit_i128<E: serde::de::Error>(self, value: i128) -> Result<K, E> {
+                Self::parse_display(value)
+            }
+            fn visit_u128<E: serde::de::Error>(self, value: u128) -> Result<K, E> {
+                Self::parse_display(value)
+            }
             fn visit_enum<A: serde::de::EnumAccess<'de>>(
                 self,
                 tagged: A,
             ) -> Result<Self::Value, A::Error> {
                 super::deserialize_tagged(self, tagged)
             }
-            crate::reject_other_json_kinds!(
-                bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
-            );
+            crate::reject_other_json_kinds!(f64, bytes, byte_buf, unit, seq, map);
         }
         if input.is_human_readable() {
             input.deserialize_any(Key::<K>(PhantomData))
@@ -60,7 +125,7 @@ impl<'de, K: FromStr> DeserializeSeed<'de> for KeySeed<K> {
 mod tests {
     use super::*;
     use alloc::string::{String, ToString};
-    use serde::de::value::{Error, StringDeserializer};
+    use serde::de::value::{BoolDeserializer, Error, F64Deserializer, I64Deserializer, StringDeserializer};
 
     #[test]
     fn borrowed_and_owned_tokens_use_the_same_key_grammar() {
@@ -82,10 +147,43 @@ mod tests {
             .unwrap_err();
         assert_eq!(error.to_string(), "invalid protobuf map key");
 
-        let error = KeySeed::<i32>(PhantomData)
-            .deserialize(serde::de::value::I64Deserializer::<Error>::new(987654321))
+        // Unquoted integer and boolean scalar keys (as emitted by YAML) are
+        // accepted when they parse into `K`.
+        assert_eq!(
+            KeySeed::<i32>(PhantomData)
+                .deserialize(I64Deserializer::<Error>::new(-42))
+                .unwrap(),
+            -42
+        );
+        assert!(KeySeed::<bool>(PhantomData)
+            .deserialize(BoolDeserializer::<Error>::new(true))
+            .unwrap());
+
+        // Out-of-range integers, wrong scalar kinds, and floats are rejected
+        // without echoing the input value.
+        let overflow_err = KeySeed::<i32>(PhantomData)
+            .deserialize(I64Deserializer::<Error>::new(9_876_543_210))
             .unwrap_err()
             .to_string();
-        assert!(!error.contains("987654321"), "{error}");
+        assert_eq!(overflow_err, "invalid protobuf map key");
+        assert!(!overflow_err.contains("9876543210"), "{overflow_err}");
+
+        let bool_in_int_err = KeySeed::<i32>(PhantomData)
+            .deserialize(BoolDeserializer::<Error>::new(true))
+            .unwrap_err()
+            .to_string();
+        assert_eq!(bool_in_int_err, "invalid protobuf map key");
+
+        let int_in_bool_err = KeySeed::<bool>(PhantomData)
+            .deserialize(I64Deserializer::<Error>::new(987654321))
+            .unwrap_err()
+            .to_string();
+        assert!(!int_in_bool_err.contains("987654321"), "{int_in_bool_err}");
+
+        let float_err = KeySeed::<i32>(PhantomData)
+            .deserialize(F64Deserializer::<Error>::new(12345.5))
+            .unwrap_err()
+            .to_string();
+        assert!(!float_err.contains("12345"), "{float_err}");
     }
 }

@@ -1572,10 +1572,7 @@ impl<'de> Visitor<'de> for MapFieldVisitor<'_> {
         // Collect into a Vec then sort+dedup once at the end, rather than
         // sorted-insert per entry (which is `O(n)` per insert into a `Vec`).
         let mut out: Vec<(MapKey, Value)> = Vec::new();
-        while let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
-            #[cfg(feature = "zeroize")]
-            let key = buffa::sensitive::Zeroizing::new(key);
-            let k = parse_map_key(self.key, &key).map_err(de::Error::custom)?;
+        while let Some(k) = map.next_key_seed(ReflectMapKeySeed(self.key))? {
             let v = map.next_value_seed(SingularSeed {
                 pool: self.pool,
                 kind: self.value,
@@ -1593,6 +1590,91 @@ impl<'de> Visitor<'de> for MapFieldVisitor<'_> {
             out.push((k, v));
         }
         Ok(Some(Value::Map(MapValue::from_entries(out))))
+    }
+}
+
+/// `DeserializeSeed` for reflective map keys: accepts JSON string keys for all
+/// key types and unquoted YAML integer/boolean keys for integer/boolean maps,
+/// while redacting invalid keys and wiping owned buffers under `zeroize`.
+struct ReflectMapKeySeed(ScalarType);
+
+impl<'de> DeserializeSeed<'de> for ReflectMapKeySeed {
+    type Value = MapKey;
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<MapKey, D::Error> {
+        struct Vis(ScalarType);
+        impl<'de> Visitor<'de> for Vis {
+            type Value = MapKey;
+            fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                f.write_str("a protobuf map key")
+            }
+            fn visit_str<E: de::Error>(self, s: &str) -> Result<MapKey, E> {
+                parse_map_key(self.0, s).map_err(E::custom)
+            }
+            fn visit_string<E: de::Error>(self, s: String) -> Result<MapKey, E> {
+                if self.0 == ScalarType::String {
+                    return Ok(MapKey::String(s));
+                }
+                #[cfg(feature = "zeroize")]
+                let s = buffa::sensitive::Zeroizing::new(s);
+                parse_map_key(self.0, &s).map_err(E::custom)
+            }
+            fn visit_bool<E: de::Error>(self, b: bool) -> Result<MapKey, E> {
+                match self.0 {
+                    ScalarType::Bool => Ok(MapKey::Bool(b)),
+                    _ => Err(E::custom(JsonValueError::MapKey)),
+                }
+            }
+            fn visit_i64<E: de::Error>(self, v: i64) -> Result<MapKey, E> {
+                match self.0 {
+                    ScalarType::Int32 | ScalarType::Sint32 | ScalarType::Sfixed32 => {
+                        i32::try_from(v)
+                            .map(MapKey::I32)
+                            .map_err(|_| E::custom(JsonValueError::MapKey))
+                    }
+                    ScalarType::Int64 | ScalarType::Sint64 | ScalarType::Sfixed64 => {
+                        Ok(MapKey::I64(v))
+                    }
+                    ScalarType::Uint32 | ScalarType::Fixed32 => u32::try_from(v)
+                        .map(MapKey::U32)
+                        .map_err(|_| E::custom(JsonValueError::MapKey)),
+                    ScalarType::Uint64 | ScalarType::Fixed64 => u64::try_from(v)
+                        .map(MapKey::U64)
+                        .map_err(|_| E::custom(JsonValueError::MapKey)),
+                    _ => Err(E::custom(JsonValueError::MapKey)),
+                }
+            }
+            fn visit_u64<E: de::Error>(self, v: u64) -> Result<MapKey, E> {
+                match self.0 {
+                    ScalarType::Int32 | ScalarType::Sint32 | ScalarType::Sfixed32 => {
+                        i32::try_from(v)
+                            .map(MapKey::I32)
+                            .map_err(|_| E::custom(JsonValueError::MapKey))
+                    }
+                    ScalarType::Int64 | ScalarType::Sint64 | ScalarType::Sfixed64 => {
+                        i64::try_from(v)
+                            .map(MapKey::I64)
+                            .map_err(|_| E::custom(JsonValueError::MapKey))
+                    }
+                    ScalarType::Uint32 | ScalarType::Fixed32 => u32::try_from(v)
+                        .map(MapKey::U32)
+                        .map_err(|_| E::custom(JsonValueError::MapKey)),
+                    ScalarType::Uint64 | ScalarType::Fixed64 => Ok(MapKey::U64(v)),
+                    _ => Err(E::custom(JsonValueError::MapKey)),
+                }
+            }
+            fn visit_enum<A: de::EnumAccess<'de>>(self, tagged: A) -> Result<MapKey, A::Error> {
+                buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            buffa::json_helpers::reject_other_json_kinds!(
+                i128, u128, f64, bytes, byte_buf, unit, seq, map
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(Vis(self.0))
+        } else {
+            d.deserialize_str(Vis(self.0))
+                .map_err(|_| de::Error::custom(JsonValueError::MapKey))
+        }
     }
 }
 

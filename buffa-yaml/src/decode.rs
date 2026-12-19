@@ -13,8 +13,9 @@ use std::io;
 /// # Errors
 ///
 /// Returns an [`Error`] if the YAML is malformed or a field value cannot be
-/// converted to its target type. Use [`Error::location`] to retrieve the line
-/// and column of the failure.
+/// converted to its target type. Parse and deserialization errors are
+/// unconditionally redacted (see the [crate-level security docs](crate#unconditional-decode-error-redaction));
+/// use [`Error::location`] to retrieve the line and column of the failure.
 pub fn from_str<M>(s: &str) -> Result<M, Error>
 where
     M: Message + serde::de::DeserializeOwned,

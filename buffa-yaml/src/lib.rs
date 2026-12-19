@@ -55,10 +55,34 @@
 //!
 //! # Security
 //!
+//! ## Anchor / alias expansion
+//!
 //! The YAML carrier expands anchors and aliases during parsing, so a small,
 //! deeply-aliased document can consume disproportionate memory and CPU
 //! ("billion laughs"). Bound the size of untrusted input before passing it to
 //! [`from_str`], [`from_slice`], or [`from_reader`].
+//!
+//! ## Unconditional decode error redaction
+//!
+//! All YAML parse and deserialization errors (every error where
+//! [`Error::io_error_kind`] is `None`, plus any reader error to which the YAML
+//! parser attached a document location) are **unconditionally redacted** across
+//! [`Display`](std::fmt::Display), [`Debug`](std::fmt::Debug), and
+//! [`Error::source`](std::error::Error::source), and the underlying
+//! `serde_norway::Error` is dropped eagerly at construction time.
+//!
+//! **Rationale:** `serde_norway` prepends untrusted map keys (`Path::Map`) to
+//! nested field errors and echoes scalar values on built-in YAML tags
+//! (`!!int`, `!!bool`, etc.) before reaching a message's own serde impl.
+//! Unconditional redaction ensures secrets or PII in YAML keys and values can
+//! never leak into logs, error telemetry, or heap-retained error chains.
+//!
+//! **Diagnostic trade-off:** Non-sensitive YAML syntax details (such as the
+//! offending token or expected field type) are intentionally omitted from the
+//! formatted error string. Callers can still pinpoint the failure in the input
+//! via [`Error::location`] (1-based line and column). Pure reader/writer I/O
+//! failures without a YAML location retain their [`std::io::ErrorKind`] via
+//! [`Error::io_error_kind`] and their underlying I/O message/source.
 
 mod decode;
 mod encode;
@@ -401,6 +425,48 @@ mod tests {
         let view_yaml = to_string_view(&view).expect("to_string_view");
         let decoded_from_view: WithMaps = from_str(&view_yaml).expect("from_str view");
         assert_eq!(decoded_from_view, msg);
+
+        // Unquoted YAML integer and boolean map keys must be accepted (0.1.3 parity).
+        let unquoted_yaml = "\
+byId:
+  1: one
+  -42: neg
+byI64:
+  -9223372036854775808: min
+byU64:
+  0: zero
+  18446744073709551615: max
+byBool:
+  true: yes_val
+  false: no_val
+";
+        let decoded_unquoted: WithMaps =
+            from_str(unquoted_yaml).expect("unquoted YAML int/bool map keys must decode");
+        assert_eq!(decoded_unquoted.by_id.get(&1).map(String::as_str), Some("one"));
+        assert_eq!(decoded_unquoted.by_id.get(&-42).map(String::as_str), Some("neg"));
+        assert_eq!(
+            decoded_unquoted.by_i64.get(&i64::MIN).map(String::as_str),
+            Some("min")
+        );
+        assert_eq!(
+            decoded_unquoted.by_u64.get(&u64::MAX).map(String::as_str),
+            Some("max")
+        );
+        assert_eq!(
+            decoded_unquoted.by_bool.get(&true).map(String::as_str),
+            Some("yes_val")
+        );
+        assert_eq!(
+            decoded_unquoted.by_bool.get(&false).map(String::as_str),
+            Some("no_val")
+        );
+
+        // Invalid unquoted keys (overflow, wrong scalar kind) fail with redacted errors.
+        let bad_yaml = "byId:\n  9876543210000: secret_val\n";
+        let err = from_str::<WithMaps>(bad_yaml).expect_err("overflow int32 key must fail");
+        assert!(!err.to_string().contains("9876543210000"), "{err}");
+        assert!(!format!("{err:?}").contains("9876543210000"), "{err:?}");
+        assert!(std::error::Error::source(&err).is_none());
     }
 
     // ── from_slice / to_writer ────────────────────────────────────────────────
@@ -716,6 +782,49 @@ mod tests {
             "Debug leaked map key: {map_err:?}"
         );
         assert!(map_err.location().is_some());
+        assert!(std::error::Error::source(&map_err).is_none());
+
+        // A reader that delivers a map key then fails with an I/O error must
+        // preserve `io_error_kind` without leaking the prior YAML key in
+        // Display, Debug, or Error::source().
+        struct PartialThenIoErr {
+            chunk: &'static [u8],
+            sent: bool,
+        }
+        impl std::io::Read for PartialThenIoErr {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                if !self.sent {
+                    self.sent = true;
+                    let n = self.chunk.len().min(buf.len());
+                    buf[..n].copy_from_slice(&self.chunk[..n]);
+                    return Ok(n);
+                }
+                Err(std::io::Error::new(
+                    std::io::ErrorKind::BrokenPipe,
+                    "transport dropped",
+                ))
+            }
+        }
+        let io_err = from_reader::<_, WithMap>(PartialThenIoErr {
+            chunk: b"counts:\n  secret_mid_stream_key: ",
+            sent: false,
+        })
+        .expect_err("mid-stream I/O error must fail");
+        assert_eq!(io_err.io_error_kind(), Some(std::io::ErrorKind::BrokenPipe));
+        assert!(
+            !io_err.to_string().contains("secret_mid_stream_key"),
+            "Display leaked mid-stream key: {io_err}"
+        );
+        assert!(
+            !format!("{io_err:?}").contains("secret_mid_stream_key"),
+            "Debug leaked mid-stream key: {io_err:?}"
+        );
+        if let Some(src) = std::error::Error::source(&io_err) {
+            assert!(
+                !src.to_string().contains("secret_mid_stream_key"),
+                "source leaked mid-stream key: {src}"
+            );
+        }
     }
 }
 

@@ -121,12 +121,15 @@ impl Error {
         io_error_kind: Option<std::io::ErrorKind>,
     ) -> Self {
         // Drop the raw `serde_norway::Error` eagerly on non-I/O decode failures
-        // so untrusted map keys or scalar values are not retained on the heap.
-        let carrier = if io_error_kind.is_none() {
-            let location = inner.location().map(|loc| Location {
-                line: loc.line(),
-                column: loc.column(),
-            });
+        // — and whenever `serde_norway` attached a YAML source location (which
+        // can accompany map-key path prefixes even if a reader returned a
+        // transient I/O error earlier) — so untrusted map keys or scalar values
+        // are never leaked or retained on the heap.
+        let location = inner.location().map(|loc| Location {
+            line: loc.line(),
+            column: loc.column(),
+        });
+        let carrier = if io_error_kind.is_none() || location.is_some() {
             drop(inner);
             Carrier::Redacted(location)
         } else {
