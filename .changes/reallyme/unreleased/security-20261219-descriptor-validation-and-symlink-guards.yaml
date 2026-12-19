@@ -1,0 +1,3 @@
+kind: Security
+body: "Validate `FileDescriptorProto.name` and `FileDescriptorProto.package` in `buffa-codegen` and `protoc-gen-buffa-packaging` against path traversal, backslash separators, ASCII control characters (including newline comment breakout in `// source:` headers), and invalid package identifier segments that could inject Rust code into generated module trees; enforce relative traversal-free output paths and refuse symlink ancestors or overwriting existing symlinks in `buffa-build`; and reject literal `true`/`false` values on `deny_unknown_json_fields_in` in `protoc-gen-buffa`."
+time: 2026-12-19T11:10:01.000000+00:00
