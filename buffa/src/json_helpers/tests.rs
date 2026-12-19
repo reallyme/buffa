@@ -2614,6 +2614,31 @@ fn container_errors_omit_wrong_kind_input() {
     // Elements and values reach the scalar helpers.
     assert_wrong_kinds_redacted!(proto_seq::deserialize::<bool, Vec<bool>, _>; r#"["marker-secret"]"#, "[123456789]");
     assert_wrong_kinds_redacted!(proto_map::deserialize::<HashMap<String, String>, _>; r#"{"k":true}"#, r#"{"k":-1.5e300}"#);
+    assert_wrong_kinds_redacted!(
+        bytes_key_bytes_val_map::deserialize::<HashMap<Vec<u8>, Vec<u8>>, _>;
+        r#"{"AA==":123456789}"#,
+        r#"{"AA==":true}"#,
+        r#"{"AA==":-1.5e300}"#,
+        r#"{"AA==":[]}"#,
+        r#"{"AA==":{}}"#
+    );
+    assert!(bytes_key_bytes_val_map::deserialize::<HashMap<Vec<u8>, Vec<u8>>, _>(
+        &mut serde_json::Deserializer::from_str(r#"{"AA==":null}"#)
+    )
+    .is_err());
+
+    // Non-string map keys (e.g. from YAML/CBOR or MapDeserializer) must not echo values.
+    let map_de = serde::de::value::MapDeserializer::<_, serde::de::value::Error>::new(
+        [(123456789_i64, "AA==")].into_iter(),
+    );
+    let err = bytes_key_map::deserialize::<HashMap<Vec<u8>, String>, _>(map_de).unwrap_err();
+    assert!(!err.to_string().contains("123456789"), "{err}");
+    let map_de = serde::de::value::MapDeserializer::<_, serde::de::value::Error>::new(
+        [(123456789_i64, "AA==")].into_iter(),
+    );
+    let err =
+        bytes_key_bytes_val_map::deserialize::<HashMap<Vec<u8>, Vec<u8>>, _>(map_de).unwrap_err();
+    assert!(!err.to_string().contains("123456789"), "{err}");
 }
 
 #[test]

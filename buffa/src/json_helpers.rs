@@ -2188,6 +2188,47 @@ where
     }
 }
 
+/// Seed that decodes a base64 map key directly from a borrowed string,
+/// redacting non-string keys and wiping owned tokens under `zeroize`.
+struct Base64KeySeed;
+
+impl<'de> serde::de::DeserializeSeed<'de> for Base64KeySeed {
+    type Value = alloc::vec::Vec<u8>;
+
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        struct Vis;
+        impl<'de> serde::de::Visitor<'de> for Vis {
+            type Value = alloc::vec::Vec<u8>;
+
+            fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                f.write_str("a base64 map key string")
+            }
+
+            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
+                decode_base64(v).map_err(E::custom)
+            }
+
+            #[cfg(feature = "zeroize")]
+            fn visit_string<E: serde::de::Error>(
+                self,
+                v: alloc::string::String,
+            ) -> Result<Self::Value, E> {
+                let v = zeroize::Zeroizing::new(v);
+                self.visit_str(&v)
+            }
+
+            crate::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(Vis)
+        } else {
+            d.deserialize_str(Vis)
+        }
+    }
+}
+
 /// Serde with-module for `map<string, ...>` fields where the key's
 /// `utf8_validation = NONE` produced `Vec<u8>` keys under strict mapping.
 ///
@@ -2197,7 +2238,7 @@ where
 ///
 /// Use with `#[serde(with = "::buffa::json_helpers::bytes_key_map")]`.
 pub mod bytes_key_map {
-    use super::{ProtoElemJson, ProtoElemSeed, ProtoJson};
+    use super::{Base64KeySeed, ProtoElemJson, ProtoElemSeed, ProtoJson};
     use crate::map_codec::MapStorage;
     use serde::{Deserializer, Serializer};
 
@@ -2242,10 +2283,7 @@ pub mod bytes_key_map {
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
                 let mut out = C::default();
-                while let Some(key_str) = map.next_key::<alloc::string::String>()? {
-                    #[cfg(feature = "zeroize")]
-                    let key_str = zeroize::Zeroizing::new(key_str);
-                    let k = super::decode_base64(&key_str).map_err(serde::de::Error::custom)?;
+                while let Some(k) = map.next_key_seed(Base64KeySeed)? {
                     let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
                     let v =
                         map.next_value_seed(ProtoElemSeed::<C::Value>(core::marker::PhantomData))?;
@@ -2265,6 +2303,7 @@ pub mod bytes_key_map {
 ///
 /// Use with `#[serde(with = "::buffa::json_helpers::bytes_key_bytes_val_map")]`.
 pub mod bytes_key_bytes_val_map {
+    use super::{Base64KeySeed, ProtoElemSeed};
     use crate::map_codec::MapStorage;
     use serde::{Deserializer, Serializer};
 
@@ -2306,15 +2345,11 @@ pub mod bytes_key_bytes_val_map {
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
                 let mut out = C::default();
-                while let Some(ks) = map.next_key::<alloc::string::String>()? {
-                    #[cfg(feature = "zeroize")]
-                    let ks = zeroize::Zeroizing::new(ks);
-                    let k = super::decode_base64(&ks).map_err(serde::de::Error::custom)?;
+                while let Some(k) = map.next_key_seed(Base64KeySeed)? {
                     let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
-                    let vs = map.next_value::<alloc::string::String>()?;
-                    #[cfg(feature = "zeroize")]
-                    let vs = zeroize::Zeroizing::new(vs);
-                    let v = super::decode_base64(&vs).map_err(serde::de::Error::custom)?;
+                    let v = map.next_value_seed(ProtoElemSeed::<alloc::vec::Vec<u8>>(
+                        core::marker::PhantomData,
+                    ))?;
                     out.storage_insert(k.into_inner(), v);
                 }
                 Ok(out)
@@ -2426,11 +2461,31 @@ fn lenient_engine(v: &str) -> &'static GeneralPurpose {
 
 /// Decode a base64 string, accepting standard and URL-safe alphabets with
 /// lenient trailing-bit and padding handling.
+///
+/// With the `zeroize` feature enabled, a partially decoded output buffer is
+/// wiped before being dropped on invalid base64 input.
 pub(crate) fn decode_base64(v: &str) -> Result<alloc::vec::Vec<u8>, JsonValueError> {
     use base64::Engine as _;
-    lenient_engine(v)
-        .decode(v)
-        .map_err(|_| JsonValueError::Base64)
+    #[cfg(feature = "zeroize")]
+    {
+        let mut out = alloc::vec![0u8; bytes::max_decoded_len(v)];
+        match lenient_engine(v).decode_slice(v, &mut out) {
+            Ok(len) => {
+                out.truncate(len);
+                Ok(out)
+            }
+            Err(_) => {
+                zeroize::Zeroize::zeroize(&mut out);
+                Err(JsonValueError::Base64)
+            }
+        }
+    }
+    #[cfg(not(feature = "zeroize"))]
+    {
+        lenient_engine(v)
+            .decode(v)
+            .map_err(|_| JsonValueError::Base64)
+    }
 }
 
 // ── Option<T> wrappers for proto2 optional scalar fields ─────────────────────
