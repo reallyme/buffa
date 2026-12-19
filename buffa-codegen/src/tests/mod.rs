@@ -117,7 +117,12 @@ fn invalid_descriptor_identifiers_return_error_instead_of_panicking() {
     let mut bad_field = proto3_file("bad_field.proto");
     bad_field.message_type.push(DescriptorProto {
         name: Some("Good".to_string()),
-        field: vec![make_field("a-b", 1, Label::LABEL_OPTIONAL, Type::TYPE_INT32)],
+        field: vec![make_field(
+            "a-b",
+            1,
+            Label::LABEL_OPTIONAL,
+            Type::TYPE_INT32,
+        )],
         ..Default::default()
     });
     assert!(generate(&[bad_field], &["bad_field.proto".to_string()], &config).is_err());

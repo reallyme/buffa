@@ -183,7 +183,9 @@ pub fn enter_any_expansion() -> Option<AnyExpansionGuard> {
 #[doc(hidden)]
 #[must_use]
 pub fn enter_expansion(cost: u32) -> Option<AnyExpansionGuard> {
-    any_depth::enter(cost, MAX_ANY_EXPANSION_DEPTH).then_some(AnyExpansionGuard(cost))
+    // Use `then` (lazy), NOT `then_some`: constructing `AnyExpansionGuard` on
+    // `false` would immediately drop it and decrement active depth!
+    any_depth::enter(cost, MAX_ANY_EXPANSION_DEPTH).then(|| AnyExpansionGuard(cost))
 }
 
 /// Remaining nesting depth available under [`MAX_ANY_EXPANSION_DEPTH`].

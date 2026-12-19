@@ -2672,15 +2672,15 @@ fn repeated_singular_submessage_with_map_is_not_quadratic() {
             FieldDescriptorProto {
                 name: Some("key".into()),
                 number: Some(1),
-                label: Some(Label::LABEL_OPTIONAL.into()),
-                r#type: Some(Type::TYPE_INT32.into()),
+                label: Some(Label::LABEL_OPTIONAL),
+                r#type: Some(Type::TYPE_INT32),
                 ..Default::default()
             },
             FieldDescriptorProto {
                 name: Some("value".into()),
                 number: Some(2),
-                label: Some(Label::LABEL_OPTIONAL.into()),
-                r#type: Some(Type::TYPE_INT32.into()),
+                label: Some(Label::LABEL_OPTIONAL),
+                r#type: Some(Type::TYPE_INT32),
                 ..Default::default()
             },
         ],
@@ -2695,8 +2695,8 @@ fn repeated_singular_submessage_with_map_is_not_quadratic() {
         field: vec![FieldDescriptorProto {
             name: Some("tags".into()),
             number: Some(1),
-            label: Some(Label::LABEL_REPEATED.into()),
-            r#type: Some(Type::TYPE_MESSAGE.into()),
+            label: Some(Label::LABEL_REPEATED),
+            r#type: Some(Type::TYPE_MESSAGE),
             type_name: Some(".quad.Inner.TagsEntry".into()),
             ..Default::default()
         }],
@@ -2708,8 +2708,8 @@ fn repeated_singular_submessage_with_map_is_not_quadratic() {
         field: vec![FieldDescriptorProto {
             name: Some("inner".into()),
             number: Some(1),
-            label: Some(Label::LABEL_OPTIONAL.into()),
-            r#type: Some(Type::TYPE_MESSAGE.into()),
+            label: Some(Label::LABEL_OPTIONAL),
+            r#type: Some(Type::TYPE_MESSAGE),
             type_name: Some(".quad.Inner".into()),
             ..Default::default()
         }],
@@ -2757,7 +2757,10 @@ fn repeated_singular_submessage_with_map_is_not_quadratic() {
         panic!("expected tags map");
     };
     assert_eq!(tags.len(), N as usize);
-    assert_eq!(tags.get(&buffa_descriptor::reflect::MapKey::I32(0)), Some(&Value::I32(0)));
+    assert_eq!(
+        tags.get(&buffa_descriptor::reflect::MapKey::I32(0)),
+        Some(&Value::I32(0))
+    );
     assert_eq!(
         tags.get(&buffa_descriptor::reflect::MapKey::I32(N - 1)),
         Some(&Value::I32((N - 1) * 2))
@@ -2780,16 +2783,16 @@ fn singular_submessage_tree_is_bounded_by_element_memory_limit() {
             FieldDescriptorProto {
                 name: Some("left".into()),
                 number: Some(1),
-                label: Some(Label::LABEL_OPTIONAL.into()),
-                r#type: Some(Type::TYPE_MESSAGE.into()),
+                label: Some(Label::LABEL_OPTIONAL),
+                r#type: Some(Type::TYPE_MESSAGE),
                 type_name: Some(".tree.Tree".into()),
                 ..Default::default()
             },
             FieldDescriptorProto {
                 name: Some("right".into()),
                 number: Some(2),
-                label: Some(Label::LABEL_OPTIONAL.into()),
-                r#type: Some(Type::TYPE_MESSAGE.into()),
+                label: Some(Label::LABEL_OPTIONAL),
+                r#type: Some(Type::TYPE_MESSAGE),
                 type_name: Some(".tree.Tree".into()),
                 ..Default::default()
             },
@@ -2820,7 +2823,11 @@ fn singular_submessage_tree_is_bounded_by_element_memory_limit() {
         }
         subtree = next;
     }
-    assert!(subtree.len() < 1024 * 1024, "wire was {} bytes", subtree.len());
+    assert!(
+        subtree.len() < 1024 * 1024,
+        "wire was {} bytes",
+        subtree.len()
+    );
 
     let err = DynamicMessage::decode(Arc::clone(&pool), tree_idx, &subtree)
         .expect_err("sub-1MB binary tree of singular sub-messages must hit default 32 MiB budget");

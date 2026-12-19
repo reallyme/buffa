@@ -2096,6 +2096,7 @@ pub(crate) fn oneof_decode_arms(
                                     __sub_ctx,
                                 )?;
                             } else {
+                                ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
                                 view.#field_ident = #some(#view_enum::#variant(
                                     ::buffa::alloc::boxed::Box::new(
                                         <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
@@ -2119,6 +2120,7 @@ pub(crate) fn oneof_decode_arms(
                                     __sub_ctx,
                                 )?;
                             } else {
+                                ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
                                 view.#field_ident = #some(#view_enum::#variant(
                                     ::buffa::alloc::boxed::Box::new(
                                         <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?

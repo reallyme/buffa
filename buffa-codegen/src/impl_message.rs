@@ -2890,7 +2890,15 @@ fn oneof_merge_arm(
             }
         }
         Type::TYPE_MESSAGE => {
-            let charge_box = if custom_box.is_some() || boxed {
+            let charge_box = if let Some((msg_ty, ptr_ty)) = custom_box {
+                quote! {
+                    if <#ptr_ty as ::buffa::ProtoBox<#msg_ty>>::HEAP_FOOTPRINT > 0 {
+                        ctx.register_element_memory(
+                            <#ptr_ty as ::buffa::ProtoBox<#msg_ty>>::HEAP_FOOTPRINT
+                        )?;
+                    }
+                }
+            } else if boxed {
                 quote! { ctx.register_element_memory(::core::mem::size_of_val(&val))?; }
             } else {
                 quote! {}
@@ -2916,7 +2924,15 @@ fn oneof_merge_arm(
             }
         }
         Type::TYPE_GROUP => {
-            let charge_box = if custom_box.is_some() || boxed {
+            let charge_box = if let Some((msg_ty, ptr_ty)) = custom_box {
+                quote! {
+                    if <#ptr_ty as ::buffa::ProtoBox<#msg_ty>>::HEAP_FOOTPRINT > 0 {
+                        ctx.register_element_memory(
+                            <#ptr_ty as ::buffa::ProtoBox<#msg_ty>>::HEAP_FOOTPRINT
+                        )?;
+                    }
+                }
+            } else if boxed {
                 quote! { ctx.register_element_memory(::core::mem::size_of_val(&val))?; }
             } else {
                 quote! {}

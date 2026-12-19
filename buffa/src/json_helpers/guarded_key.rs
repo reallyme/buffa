@@ -125,7 +125,9 @@ impl<'de, K: FromStr> DeserializeSeed<'de> for KeySeed<K> {
 mod tests {
     use super::*;
     use alloc::string::{String, ToString};
-    use serde::de::value::{BoolDeserializer, Error, F64Deserializer, I64Deserializer, StringDeserializer};
+    use serde::de::value::{
+        BoolDeserializer, Error, F64Deserializer, I64Deserializer, StringDeserializer,
+    };
 
     #[test]
     fn borrowed_and_owned_tokens_use_the_same_key_grammar() {

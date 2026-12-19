@@ -244,8 +244,13 @@ fn value_typed_fields_are_charged_on_the_parse_budget() {
 
     // Singular `Value` holding an object: singular sub-message slot + 2 `Struct` members.
     let singular = r#"{"value":{"a":1,"b":2}}"#;
-    parse_with_limit(&p, "reflect.json.Payload", singular, ELEMENT + 2 * MAP_ENTRY)
-        .expect("2 members fit");
+    parse_with_limit(
+        &p,
+        "reflect.json.Payload",
+        singular,
+        ELEMENT + 2 * MAP_ENTRY,
+    )
+    .expect("2 members fit");
     let err = parse_with_limit(
         &p,
         "reflect.json.Payload",

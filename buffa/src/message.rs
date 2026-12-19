@@ -60,7 +60,10 @@ pub const DEFAULT_UNKNOWN_FIELD_LIMIT: usize = 1_000_000;
 ///
 /// Bounds the memory a single decode may materialize in the elements of
 /// length-delimited containers — repeated message, string and bytes fields, and
-/// map entries — independent of the input size. These amplify the same way unknown fields do, and further: an
+/// map entries — as well as heap-backed singular/oneof sub-messages
+/// ([`ProtoBox::HEAP_FOOTPRINT`](crate::ProtoBox::HEAP_FOOTPRINT),
+/// [`MessageFieldView`](crate::MessageFieldView)) and nested `DynamicMessage`
+/// field maps, independent of the input size. These amplify the same way unknown fields do, and further: an
 /// empty repeated message element is 2 wire bytes and materializes
 /// `size_of::<T>()` in the `Vec` it lands in, measured at 256 bytes for a
 /// message of a few `Vec`/`String` fields — a 128x ratio, so 4 MiB of such
@@ -83,7 +86,7 @@ pub const DEFAULT_UNKNOWN_FIELD_LIMIT: usize = 1_000_000;
 /// decoded reflectively may therefore need this limit raised.
 ///
 /// The textproto parser defaults to this same constant, raised through
-/// [`TextDecoder::with_element_memory_limit`](crate::text::TextDecoder::with_element_memory_limit).
+/// `buffa::text::TextDecoder::with_element_memory_limit`.
 /// `buffa_descriptor`'s reflective JSON parser defaults to it too, raised
 /// through `buffa_descriptor::DynamicMessageSeed::with_element_memory_limit`.
 ///
@@ -1500,8 +1503,11 @@ impl DecodeOptions {
 
     /// Set the memory this decode may materialize in the elements of
     /// length-delimited containers — repeated message, string and bytes fields,
-    /// and map entries — shared across the whole decode tree rather than per
-    /// field or per message.
+    /// and map entries — as well as heap-backed singular/oneof sub-messages
+    /// ([`ProtoBox::HEAP_FOOTPRINT`](crate::ProtoBox::HEAP_FOOTPRINT),
+    /// [`MessageFieldView`](crate::MessageFieldView)) and nested
+    /// `DynamicMessage` field maps, shared across the whole decode tree rather
+    /// than per field or per message.
     ///
     /// The lazy view family is the exception: there the budget is replayed
     /// per deferred subtree rather than shared, so a full traversal can
@@ -1526,7 +1532,7 @@ impl DecodeOptions {
     /// Like every option on [`DecodeOptions`], this bounds the binary decoders
     /// only. The textproto parser applies the same default through its own
     /// knob,
-    /// [`TextDecoder::with_element_memory_limit`](crate::text::TextDecoder::with_element_memory_limit).
+    /// `buffa::text::TextDecoder::with_element_memory_limit`.
     /// The same message decoded from JSON into a generated type is not
     /// charged against this budget, and the amplification it guards against
     /// is very nearly as large there — `{}` is three JSON bytes for the same
@@ -1901,11 +1907,13 @@ fn read_to_end_guarded(
     {
         struct GuardedChunk<const N: usize> {
             buf: [u8; N],
-            touched: usize,
+            used: bool,
         }
         impl<const N: usize> Drop for GuardedChunk<N> {
             fn drop(&mut self) {
-                zeroize::Zeroize::zeroize(&mut self.buf[..self.touched]);
+                if self.used {
+                    zeroize::Zeroize::zeroize(&mut self.buf);
+                }
             }
         }
 
@@ -1916,20 +1924,23 @@ fn read_to_end_guarded(
         }
 
         // Fast path for small messages: avoid zero-initializing and wiping an
-        // 8 KiB stack buffer on every short decode. Step up to 8 KiB only if
-        // the stream fills the 256-byte chunk.
+        // 8 KiB stack buffer on every short decode. Mark `used = true` before
+        // each `read` call so any bytes a reader writes before returning `Err`
+        // (or beyond `Ok(n)`) are wiped on drop. Step up to 8 KiB once the
+        // stream fills the 256-byte chunk or accumulates >= 256 bytes across
+        // short reads.
         let mut small = GuardedChunk {
             buf: [0u8; 256],
-            touched: 0,
+            used: false,
         };
         loop {
+            small.used = true;
             match reader.read(&mut small.buf) {
                 Ok(0) => return Ok(buf),
                 Ok(n) => {
-                    small.touched = small.touched.max(n);
                     crate::sensitive::view_storage::try_reserve(&mut buf, n).map_err(oom)?;
                     buf.extend_from_slice(&small.buf[..n]);
-                    if n == small.buf.len() {
+                    if n == small.buf.len() || buf.len() >= small.buf.len() {
                         break;
                     }
                 }
@@ -1941,13 +1952,13 @@ fn read_to_end_guarded(
 
         let mut large = GuardedChunk {
             buf: [0u8; 8192],
-            touched: 0,
+            used: false,
         };
         loop {
+            large.used = true;
             match reader.read(&mut large.buf) {
                 Ok(0) => return Ok(buf),
                 Ok(n) => {
-                    large.touched = large.touched.max(n);
                     crate::sensitive::view_storage::try_reserve(&mut buf, n).map_err(oom)?;
                     buf.extend_from_slice(&large.buf[..n]);
                 }

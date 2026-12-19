@@ -1705,9 +1705,7 @@ mod tests {
                     let slot = cache.reserve();
                     let inner = c.compute_size(cache);
                     cache.set(slot, inner);
-                    size += 1u64
-                        + crate::encoding::varint_len(inner as u64) as u64
-                        + inner as u64;
+                    size += 1u64 + crate::encoding::varint_len(inner as u64) as u64 + inner as u64;
                 }
                 size += self.unknown.encoded_len() as u64;
                 crate::message::saturate_size(size)

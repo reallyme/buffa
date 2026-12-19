@@ -442,8 +442,14 @@ byBool:
 ";
         let decoded_unquoted: WithMaps =
             from_str(unquoted_yaml).expect("unquoted YAML int/bool map keys must decode");
-        assert_eq!(decoded_unquoted.by_id.get(&1).map(String::as_str), Some("one"));
-        assert_eq!(decoded_unquoted.by_id.get(&-42).map(String::as_str), Some("neg"));
+        assert_eq!(
+            decoded_unquoted.by_id.get(&1).map(String::as_str),
+            Some("one")
+        );
+        assert_eq!(
+            decoded_unquoted.by_id.get(&-42).map(String::as_str),
+            Some("neg")
+        );
         assert_eq!(
             decoded_unquoted.by_i64.get(&i64::MIN).map(String::as_str),
             Some("min")

@@ -514,20 +514,20 @@ pub(crate) fn reflect_view_impls(
                 //
                 // Scaled, not lifted: `usize::MAX` would leave the whole
                 // decode_view -> to_dynamic chain with no ceiling anywhere.
-                // 128 bytes of element memory per encoded byte cannot reject
+                // 512 bytes of element memory per encoded byte cannot reject
                 // these bytes — the widest ratio the reflective decoder can
-                // reach is a packed scalar, one wire byte becoming one
-                // `size_of::<Value>()` slot, and `Value` is 64 bytes — while
-                // still bounding the conversion at a constant factor of what
-                // the caller already holds. Floored at the default so a small
-                // message is never held to a *tighter* bound than a plain
-                // decode would apply.
+                // reach is a nested sub-message plus its first field-map leaf
+                // (`size_of::<Value>() + DYNAMIC_BTREE_LEAF_BYTES`, ~812 bytes
+                // per 2-byte sub-message frame) — while still bounding the
+                // conversion at a constant factor of what the caller already
+                // holds. Floored at the default so a small message is never
+                // held to a *tighter* bound than a plain decode would apply.
                 let bytes = ::buffa::ViewEncode::encode_to_vec(self);
                 let options = ::buffa::DecodeOptions::new()
                     .with_element_memory_limit(
                         bytes
                             .len()
-                            .saturating_mul(128)
+                            .saturating_mul(512)
                             .max(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT),
                     )
                     // One unknown field costs at least two wire bytes, so the

@@ -3047,10 +3047,12 @@ where
     /// # Errors
     ///
     /// Returns [`DecodeError::MessageTooLarge`] if the message's encoded
-    /// size exceeds the 2 GiB protobuf limit
+    /// size exceeds the default [`DecodeOptions::max_message_size`](crate::DecodeOptions::max_message_size)
+    /// (64 MiB) or the 2 GiB protobuf limit
     /// ([`MAX_MESSAGE_BYTES`](crate::MAX_MESSAGE_BYTES)), or another
-    /// [`DecodeError`] if the re-encoded bytes are somehow invalid (should
-    /// not happen for well-formed messages).
+    /// [`DecodeError`] if decoding under default options fails. Use
+    /// [`try_from_owned`](Self::try_from_owned) to supply custom
+    /// [`DecodeOptions`](crate::DecodeOptions).
     pub fn from_owned(msg: &V::Owned) -> Result<Self, DecodeError>
     where
         V: ViewLifetimeParametric,
@@ -3074,10 +3076,7 @@ where
     /// ([`MAX_MESSAGE_BYTES`](crate::MAX_MESSAGE_BYTES)), or another
     /// [`DecodeError`] if decoding under `opts` fails (for example, recursion
     /// depth, unknown-field allowance, or element-memory limit).
-    pub fn try_from_owned(
-        msg: &V::Owned,
-        opts: &crate::DecodeOptions,
-    ) -> Result<Self, DecodeError>
+    pub fn try_from_owned(msg: &V::Owned, opts: &crate::DecodeOptions) -> Result<Self, DecodeError>
     where
         V: ViewLifetimeParametric,
     {
@@ -3087,8 +3086,7 @@ where
         if size > opts.max_message_size() {
             return Err(DecodeError::MessageTooLarge);
         }
-        let buf =
-            crate::encode_sink::write_to_new_vec(size, |sink| msg.write_to(&mut cache, sink));
+        let buf = crate::encode_sink::write_to_new_vec(size, |sink| msg.write_to(&mut cache, sink));
         crate::message::debug_assert_two_pass(buf.len(), size);
         Self::decode_with_options(Bytes::from(buf), opts)
     }

@@ -4,15 +4,20 @@
 /// [`Location`] (line and column) of the failure in the YAML input, so callers
 /// can render diagnostics without depending on `serde_norway` directly.
 ///
-/// For reader/writer I/O failures and serialization errors, the message is the
-/// carrier's message, and [`source`](std::error::Error::source) is the
-/// carrier's source (the carrier itself is never a link in the chain).
+/// For writer/serialization errors — and reader I/O errors that carry no YAML
+/// source location — the message is the carrier's message, and
+/// [`source`](std::error::Error::source) is the carrier's source (the carrier
+/// itself is never a link in the chain).
 ///
-/// For YAML parse and deserialization failures (where `io_error_kind` is
-/// `None`), both [`Display`](std::fmt::Display) and [`Debug`](std::fmt::Debug)
-/// emit a fixed diagnostic with the [`Location`] (when available) instead of
-/// forwarding the carrier's raw message, because `serde_norway` prepends
-/// untrusted map keys and echoes scalar values on built-in YAML tags.
+/// For YAML parse and deserialization failures — whenever `io_error_kind` is
+/// `None` **or** `location` is `Some` (including mid-stream reader I/O errors
+/// where the parser attached a YAML location/key path) — the raw carrier error
+/// is dropped eagerly and both [`Display`](std::fmt::Display) and
+/// [`Debug`](std::fmt::Debug) emit a fixed diagnostic with the [`Location`]
+/// (when available), with [`source`](std::error::Error::source) returning
+/// `None`. This prevents `serde_norway` from leaking untrusted map keys or
+/// built-in YAML tag scalar values while still exposing [`io_error_kind`](Self::io_error_kind)
+/// when a reader failed.
 ///
 /// `source` is `None` for malformed YAML, for a value that does not fit its
 /// field, and for an I/O error from the operating system. The carrier reports

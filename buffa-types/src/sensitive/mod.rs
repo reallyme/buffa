@@ -8,7 +8,7 @@
 //!
 //! # Timing and equality
 //!
-//! [`SecretString`] implements `PartialEq` using `subtle::ConstantTimeEq`
+//! [`SecretString`](crate::sensitive::SecretString) implements `PartialEq` using `subtle::ConstantTimeEq`
 //! (though `Ord` and `Hash` are not constant-time). Generated guarded
 //! well-known-type messages and collections (`Timestamp`, `Duration`, `Value`,
 //! `Struct`, `ListValue`) use short-circuiting field-by-field `PartialEq` and

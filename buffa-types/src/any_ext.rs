@@ -579,35 +579,41 @@ impl<'de> serde::Deserialize<'de> for Any {
                 if !obj.is_empty() {
                     return Err(D::Error::custom(JsonValueError::AnyUnexpectedField));
                 }
-                let depth_msg = alloc::format!(
-                    "Any expansion nested deeper than {} levels",
-                    buffa::type_registry::MAX_ANY_EXPANSION_DEPTH
-                );
+                let depth_msg = || {
+                    alloc::format!(
+                        "Any expansion nested deeper than {} levels",
+                        buffa::type_registry::MAX_ANY_EXPANSION_DEPTH
+                    )
+                };
                 let Some(_depth_guard) = buffa::type_registry::enter_any_expansion() else {
-                    return Err(D::Error::custom(depth_msg));
+                    return Err(D::Error::custom(depth_msg()));
                 };
                 // Registry callbacks can include payload values in their
                 // errors. Preserve only the fixed expansion-depth message;
                 // report all other failures by payload kind only.
                 from_json(json_val).map_err(|err| {
-                    if err.contains(&depth_msg) {
-                        D::Error::custom(depth_msg)
+                    let msg = depth_msg();
+                    if err.contains(&msg) {
+                        D::Error::custom(msg)
                     } else {
                         D::Error::custom(JsonValueError::AnyWellKnownType)
                     }
                 })?
             }
             Some((from_json, false)) => {
-                let depth_msg = alloc::format!(
-                    "Any expansion nested deeper than {} levels",
-                    buffa::type_registry::MAX_ANY_EXPANSION_DEPTH
-                );
+                let depth_msg = || {
+                    alloc::format!(
+                        "Any expansion nested deeper than {} levels",
+                        buffa::type_registry::MAX_ANY_EXPANSION_DEPTH
+                    )
+                };
                 let Some(_depth_guard) = buffa::type_registry::enter_any_expansion() else {
-                    return Err(D::Error::custom(depth_msg));
+                    return Err(D::Error::custom(depth_msg()));
                 };
                 from_json(serde_json::Value::Object(obj)).map_err(|err| {
-                    if err.contains(&depth_msg) {
-                        D::Error::custom(depth_msg)
+                    let msg = depth_msg();
+                    if err.contains(&msg) {
+                        D::Error::custom(msg)
                     } else {
                         D::Error::custom(JsonValueError::AnyMessage)
                     }
@@ -2213,17 +2219,15 @@ mod tests {
                         let slot = cache.reserve();
                         let inner = c.compute_size(cache);
                         cache.set(slot, inner);
-                        size += 1u64
-                            + buffa::encoding::varint_len(inner as u64) as u64
-                            + inner as u64;
+                        size +=
+                            1u64 + buffa::encoding::varint_len(inner as u64) as u64 + inner as u64;
                     }
                     if let Some(a) = self.any.as_option() {
                         let slot = cache.reserve();
                         let inner = a.compute_size(cache);
                         cache.set(slot, inner);
-                        size += 1u64
-                            + buffa::encoding::varint_len(inner as u64) as u64
-                            + inner as u64;
+                        size +=
+                            1u64 + buffa::encoding::varint_len(inner as u64) as u64 + inner as u64;
                     }
                     buffa::message::saturate_size(size)
                 }

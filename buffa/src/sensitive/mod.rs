@@ -7,8 +7,9 @@
 //!
 //! # Timing and equality
 //!
-//! `PartialEq` implementations on [`List`], [`Map`], [`RepeatedView`],
-//! [`MapView`], and generated guarded messages compare fields and elements
+//! `PartialEq` implementations on [`List`](crate::sensitive::List),
+//! [`Map`](crate::sensitive::Map), [`RepeatedView`](crate::sensitive::RepeatedView),
+//! [`MapView`](crate::sensitive::MapView), and generated guarded messages compare fields and elements
 //! sequentially with short-circuiting and are **not** constant-time. For
 //! security-sensitive equality checks (MACs, tokens, secrets), compare the
 //! underlying byte slices directly using a constant-time primitive such as

@@ -293,7 +293,9 @@ pub trait ExtensionCodec {
     /// exceeds [`RECURSION_LIMIT`](crate::RECURSION_LIMIT).
     #[track_caller]
     fn encode(number: u32, value: Self::Value, fields: &mut UnknownFields) {
-        Self::try_encode(number, value, fields).unwrap_or_else(|err| panic_on_encode_error(err))
+        if let Err(err) = Self::try_encode(number, value, fields) {
+            panic_on_encode_error(err);
+        }
     }
 }
 
@@ -398,8 +400,9 @@ pub trait ExtensionSet {
     /// variant.
     #[track_caller]
     fn set_extension<C: ExtensionCodec>(&mut self, ext: &Extension<C>, value: C::Value) {
-        self.try_set_extension(ext, value)
-            .unwrap_or_else(|err| panic_on_encode_error(err))
+        if let Err(err) = self.try_set_extension(ext, value) {
+            panic_on_encode_error(err);
+        }
     }
 
     /// Write an extension value, replacing any prior occurrences —

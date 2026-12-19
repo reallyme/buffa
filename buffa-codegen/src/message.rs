@@ -3427,7 +3427,7 @@ fn map_serde_module(info: &FieldInfo) -> Option<&'static str> {
     }
 
     if info.map_value_is_wkt_wrapper {
-        return Some(if info.map_key_custom_string {
+        return Some(if matches!(info.map_key_type, Some(Type::TYPE_STRING)) {
             "::buffa::json_helpers::proto_str_key_map"
         } else {
             "::buffa::json_helpers::proto_map"

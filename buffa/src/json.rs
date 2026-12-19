@@ -89,9 +89,9 @@
 //! an integer outside the `i32` range. A `null` element of a repeated enum
 //! field is a parse error in both modes for both open and closed enums (except
 //! `google.protobuf.NullValue`, whose JSON representation is `null`). A `null`
-//! value in a closed enum map (or in a guarded open enum map, except
-//! `google.protobuf.NullValue`) is also a parse error in both modes; in an
-//! unguarded open enum map it is read as the enum's default value.
+//! value in a closed enum map or a guarded open enum map is also a parse error
+//! in both modes (except `google.protobuf.NullValue`); in an unguarded open
+//! enum map it is read as the enum's default value.
 //!
 //! The option applies to generated message types. JSON parsing of a
 //! `DynamicMessage` in `buffa-descriptor` does not read the option, and an

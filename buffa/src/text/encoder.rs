@@ -284,6 +284,16 @@ impl<'a> TextEncoder<'a> {
         self.w.write_char('}')
     }
 
+    /// Remaining nesting depth budget available when decoding an embedded
+    /// `Any` or extension payload whose body will be written inside a new
+    /// `{ ... }` block (`self.depth + 1`).
+    #[inline]
+    pub(crate) fn remaining_decode_depth(&self) -> u32 {
+        MAX_ANY_EXPANSION_DEPTH
+            .saturating_sub(self.depth)
+            .saturating_sub(1)
+    }
+
     /// Write `[type_url] { fields }` when the registry has an entry for
     /// `type_url` or for its message full name; otherwise write nothing and
     /// return `false`.
@@ -303,16 +313,6 @@ impl<'a> TextEncoder<'a> {
     /// # Errors
     ///
     /// Propagates [`core::fmt::Error`] from the underlying writer.
-    /// Remaining nesting depth budget available when decoding an embedded
-    /// `Any` or extension payload whose body will be written inside a new
-    /// `{ ... }` block (`self.depth + 1`).
-    #[inline]
-    pub(crate) fn remaining_decode_depth(&self) -> u32 {
-        MAX_ANY_EXPANSION_DEPTH
-            .saturating_sub(self.depth)
-            .saturating_sub(1)
-    }
-
     pub fn try_write_any_expanded(
         &mut self,
         type_url: &str,
@@ -1128,6 +1128,9 @@ mod tests {
             enc.write_extension_fields("test.Extendee", &fields)
                 .expect("total depth cap must stop expanding cleanly");
         }
-        assert!(s.is_empty(), "expected no output past total depth cap, got: {s}");
+        assert!(
+            s.is_empty(),
+            "expected no output past total depth cap, got: {s}"
+        );
     }
 }

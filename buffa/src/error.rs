@@ -152,5 +152,5 @@ pub enum EncodeError {
     /// into wire-level unknown fields (for example, the group exceeds
     /// [`RECURSION_LIMIT`](crate::RECURSION_LIMIT)).
     #[error("invalid group extension payload: {0}")]
-    InvalidGroup(#[from] crate::DecodeError),
+    InvalidGroup(#[source] crate::DecodeError),
 }

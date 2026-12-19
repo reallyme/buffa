@@ -25,7 +25,10 @@ fn record(payload: &mut FieldPayload<impl Buf>) -> Vec<u8> {
     while payload.has_remaining() {
         let chunk = payload.chunk();
         let read = chunk.len();
-        assert!(read > 0, "Buf::chunk returned empty slice while remaining > 0");
+        assert!(
+            read > 0,
+            "Buf::chunk returned empty slice while remaining > 0"
+        );
         out.extend_from_slice(chunk);
         payload.advance(read);
     }

@@ -650,18 +650,59 @@ fn observed_guarded_allocations_are_wiped_and_canary_free_at_release() {
     }
 
     // Lenient guarded messages must wipe owned unknown-field values delivered
-    // by a serde backend (via `IgnoredValue`) before releasing them.
+    // by a forwarding serde backend (via `IgnoredValue::visit_string`) before
+    // releasing them. (Note: `serde_json::Value` drops ignored values inside
+    // its own unguarded DOM without calling the visitor; streaming `from_str`
+    // skips them in place without allocating.)
     {
+        use serde::de::{
+            value::{Error as DeError, StringDeserializer},
+            Deserialize as _, DeserializeSeed, Deserializer, MapAccess, Visitor,
+        };
+
+        struct SingleEntryMap(Option<(&'static str, String)>);
+        impl<'de> MapAccess<'de> for SingleEntryMap {
+            type Error = DeError;
+            fn next_key_seed<K: DeserializeSeed<'de>>(
+                &mut self,
+                seed: K,
+            ) -> Result<Option<K::Value>, Self::Error> {
+                match &self.0 {
+                    Some((k, _)) => seed
+                        .deserialize(serde::de::value::StrDeserializer::<DeError>::new(k))
+                        .map(Some),
+                    None => Ok(None),
+                }
+            }
+            fn next_value_seed<V: DeserializeSeed<'de>>(
+                &mut self,
+                seed: V,
+            ) -> Result<V::Value, Self::Error> {
+                let (_, v) = self.0.take().unwrap();
+                seed.deserialize(StringDeserializer::<DeError>::new(v))
+            }
+        }
+        struct SingleEntryDe(Option<(&'static str, String)>);
+        impl<'de> Deserializer<'de> for SingleEntryDe {
+            type Error = DeError;
+            fn deserialize_any<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error> {
+                visitor.visit_map(SingleEntryMap(self.0))
+            }
+            serde::forward_to_deserialize_any! {
+                bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+                bytes byte_buf option unit unit_struct newtype_struct seq tuple tuple_struct
+                map struct enum identifier ignored_any
+            }
+        }
+
         let unknown_val = "U".repeat(SECRET_LENGTH);
         let pointer = unknown_val.as_ptr();
-        let mut object = serde_json::Map::new();
-        object.insert(
-            "unknownSecretField".to_string(),
-            serde_json::Value::String(unknown_val),
-        );
         watch(pointer, SECRET_LENGTH);
-        let record: buffa_test::cleanup_input::Guarded =
-            serde_json::from_value(serde_json::Value::Object(object)).unwrap();
+        let record = buffa_test::cleanup_input::Guarded::deserialize(SingleEntryDe(Some((
+            "unknownSecretField",
+            unknown_val,
+        ))))
+        .unwrap();
         drop(record);
         assert_wiped();
     }

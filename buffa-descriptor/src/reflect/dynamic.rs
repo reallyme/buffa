@@ -1298,14 +1298,16 @@ impl DynamicMessage {
 
     /// Element-memory budget per encoded byte for the bridge re-decode.
     ///
-    /// The dynamic decoder charges `size_of::<Value>()` per scalar and
-    /// `size_of::<MapKey>() + size_of::<Value>()` per map entry, and the
-    /// smallest wire encoding of either is one byte, so this factor bounds
-    /// the dynamic footprint of any message the process encoded itself. The
+    /// The dynamic decoder charges `size_of::<Value>()` per scalar,
+    /// `size_of::<MapKey>() + size_of::<Value>()` per map entry, and
+    /// `size_of::<Value>() + DYNAMIC_BTREE_LEAF_BYTES` when materializing a
+    /// nested sub-message and its first field (minimum 2 wire bytes for an
+    /// empty/single-field sub-message frame), so this factor bounds the
+    /// dynamic footprint of any message the process encoded itself. The
     /// generated view conversion (`buffa-codegen/src/reflect_view.rs`) uses
-    /// the same factor; the assertion below keeps both honest if `Value`
+    /// the same factor; the assertions below keep both honest if `Value`
     /// widens.
-    const BRIDGE_ELEMENT_BYTES_PER_ENCODED_BYTE: usize = 128;
+    const BRIDGE_ELEMENT_BYTES_PER_ENCODED_BYTE: usize = 512;
 
     fn bridge_memory_limits(encoded_len: usize) -> (usize, usize) {
         const _: () = {
@@ -1315,6 +1317,10 @@ impl DynamicMessage {
             );
             assert!(
                 core::mem::size_of::<MapKey>() + core::mem::size_of::<Value>()
+                    <= 2 * DynamicMessage::BRIDGE_ELEMENT_BYTES_PER_ENCODED_BYTE
+            );
+            assert!(
+                core::mem::size_of::<Value>() + DYNAMIC_BTREE_LEAF_BYTES
                     <= 2 * DynamicMessage::BRIDGE_ELEMENT_BYTES_PER_ENCODED_BYTE
             );
         };
@@ -3296,7 +3302,10 @@ mod tests {
             let encoded_len = buffa::DEFAULT_UNKNOWN_FIELD_LIMIT + 1;
             let (element_memory_limit, unknown_field_limit) =
                 DynamicMessage::bridge_memory_limits(encoded_len);
-            assert_eq!(element_memory_limit, encoded_len.saturating_mul(128));
+            assert_eq!(
+                element_memory_limit,
+                encoded_len.saturating_mul(DynamicMessage::BRIDGE_ELEMENT_BYTES_PER_ENCODED_BYTE)
+            );
             assert_eq!(unknown_field_limit, encoded_len);
             assert_ne!(element_memory_limit, usize::MAX);
             assert_ne!(unknown_field_limit, usize::MAX);

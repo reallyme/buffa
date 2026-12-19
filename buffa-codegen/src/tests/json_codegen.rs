@@ -390,13 +390,21 @@ fn test_messages_named_underscore_v_and_s_do_not_clash_with_serde_helpers() {
     s_msg.field.push(v_field);
     file.message_type.push(s_msg);
 
-    let mut config = CodeGenConfig::default();
-    config.generate_json = true;
+    let config = CodeGenConfig {
+        generate_json: true,
+        ..Default::default()
+    };
     let files = generate(&[file], &["helper_names.proto".to_string()], &config)
         .expect("messages named _V and _S must generate cleanly");
     let content = &files[0].content;
-    assert!(!content.contains("struct _V;"), "must not shadow message _V: {content}");
-    assert!(!content.contains("struct _S;"), "must not shadow message _S: {content}");
+    assert!(
+        !content.contains("struct _V;"),
+        "must not shadow message _V: {content}"
+    );
+    assert!(
+        !content.contains("struct _S;"),
+        "must not shadow message _S: {content}"
+    );
     assert!(content.contains("struct __BuffaVisitor;"), "{content}");
     assert!(content.contains("struct __BuffaSeed;"), "{content}");
 }

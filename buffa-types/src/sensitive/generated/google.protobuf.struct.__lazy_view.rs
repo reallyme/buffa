@@ -557,6 +557,11 @@ impl<'a> ValueLazyView<'a> {
                             __sub_ctx,
                         )?;
                     } else {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::StructView,
+                            >(),
+                        )?;
                         view.kind = ::core::option::Option::Some(
                             super::super::__buffa::view::oneof::value::Kind::StructValue(
                                 ::buffa::alloc::boxed::Box::new(
@@ -588,6 +593,11 @@ impl<'a> ValueLazyView<'a> {
                             __sub_ctx,
                         )?;
                     } else {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::ListValueView,
+                            >(),
+                        )?;
                         view.kind = ::core::option::Option::Some(
                             super::super::__buffa::view::oneof::value::Kind::ListValue(
                                 ::buffa::alloc::boxed::Box::new(
