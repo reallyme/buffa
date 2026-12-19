@@ -350,13 +350,55 @@ fn test_json_oneof_deserialize_null_and_duplicate_handling() {
 
     // The visitor sees every JSON kind and rejects the foreign ones itself.
     assert!(
-        content.contains("d.deserialize_any(_V)"),
-        "custom Deserialize must drive _V with deserialize_any: {content}"
+        content.contains("d.deserialize_any(__BuffaVisitor)"),
+        "custom Deserialize must drive __BuffaVisitor with deserialize_any: {content}"
     );
     assert!(
         content.contains("::buffa::json_helpers::reject_other_json_kinds!"),
-        "_V must reject other JSON kinds without echoing them: {content}"
+        "__BuffaVisitor must reject other JSON kinds without echoing them: {content}"
     );
+}
+
+#[test]
+fn test_messages_named_underscore_v_and_s_do_not_clash_with_serde_helpers() {
+    use crate::generated::descriptor::OneofDescriptorProto;
+    let mut file = proto3_file("helper_names.proto");
+    file.message_type.push(DescriptorProto {
+        name: Some("_V".to_string()),
+        field: vec![make_field("a", 1, Label::LABEL_OPTIONAL, Type::TYPE_INT32)],
+        oneof_decl: vec![OneofDescriptorProto {
+            name: Some("choice".to_string()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    let mut oneof_field = make_field("val", 2, Label::LABEL_OPTIONAL, Type::TYPE_STRING);
+    oneof_field.oneof_index = Some(0);
+    file.message_type[0].field.push(oneof_field);
+
+    let mut s_msg = DescriptorProto {
+        name: Some("_S".to_string()),
+        oneof_decl: vec![OneofDescriptorProto {
+            name: Some("choice".to_string()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let mut v_field = make_field("v", 1, Label::LABEL_OPTIONAL, Type::TYPE_MESSAGE);
+    v_field.type_name = Some("._V".to_string());
+    v_field.oneof_index = Some(0);
+    s_msg.field.push(v_field);
+    file.message_type.push(s_msg);
+
+    let mut config = CodeGenConfig::default();
+    config.generate_json = true;
+    let files = generate(&[file], &["helper_names.proto".to_string()], &config)
+        .expect("messages named _V and _S must generate cleanly");
+    let content = &files[0].content;
+    assert!(!content.contains("struct _V;"), "must not shadow message _V: {content}");
+    assert!(!content.contains("struct _S;"), "must not shadow message _S: {content}");
+    assert!(content.contains("struct __BuffaVisitor;"), "{content}");
+    assert!(content.contains("struct __BuffaSeed;"), "{content}");
 }
 
 #[test]

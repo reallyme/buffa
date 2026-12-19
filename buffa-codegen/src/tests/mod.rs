@@ -95,3 +95,87 @@ pub(super) fn open_enum_overrides(paths: &[&str]) -> Vec<(String, FeatureOverrid
         })
         .collect()
 }
+
+#[test]
+fn invalid_descriptor_identifiers_return_error_instead_of_panicking() {
+    use crate::generated::descriptor::{
+        EnumDescriptorProto, EnumValueDescriptorProto, MethodDescriptorProto, OneofDescriptorProto,
+        ServiceDescriptorProto,
+    };
+
+    let config = CodeGenConfig::default();
+
+    // Message name with hyphen (`a-b`) must return Err, not panic in syn::Ident::new.
+    let mut bad_msg = proto3_file("bad_msg.proto");
+    bad_msg.message_type.push(DescriptorProto {
+        name: Some("a-b".to_string()),
+        ..Default::default()
+    });
+    assert!(generate(&[bad_msg], &["bad_msg.proto".to_string()], &config).is_err());
+
+    // Invalid field name.
+    let mut bad_field = proto3_file("bad_field.proto");
+    bad_field.message_type.push(DescriptorProto {
+        name: Some("Good".to_string()),
+        field: vec![make_field("a-b", 1, Label::LABEL_OPTIONAL, Type::TYPE_INT32)],
+        ..Default::default()
+    });
+    assert!(generate(&[bad_field], &["bad_field.proto".to_string()], &config).is_err());
+
+    // Invalid enum name.
+    let mut bad_enum = proto3_file("bad_enum.proto");
+    bad_enum.enum_type.push(EnumDescriptorProto {
+        name: Some("123Bad".to_string()),
+        value: vec![EnumValueDescriptorProto {
+            name: Some("OK".to_string()),
+            number: Some(0),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    assert!(generate(&[bad_enum], &["bad_enum.proto".to_string()], &config).is_err());
+
+    // Invalid enum value name.
+    let mut bad_eval = proto3_file("bad_eval.proto");
+    bad_eval.enum_type.push(EnumDescriptorProto {
+        name: Some("GoodEnum".to_string()),
+        value: vec![EnumValueDescriptorProto {
+            name: Some("BAD-VAL".to_string()),
+            number: Some(0),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    assert!(generate(&[bad_eval], &["bad_eval.proto".to_string()], &config).is_err());
+
+    // Invalid oneof name.
+    let mut bad_oneof = proto3_file("bad_oneof.proto");
+    bad_oneof.message_type.push(DescriptorProto {
+        name: Some("Good".to_string()),
+        oneof_decl: vec![OneofDescriptorProto {
+            name: Some("bad-oneof".to_string()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    assert!(generate(&[bad_oneof], &["bad_oneof.proto".to_string()], &config).is_err());
+
+    // Invalid extension name.
+    let mut bad_ext = proto3_file("bad_ext.proto");
+    let mut ext = make_field("bad-ext", 100, Label::LABEL_OPTIONAL, Type::TYPE_INT32);
+    ext.extendee = Some(".test.Good".to_string());
+    bad_ext.extension.push(ext);
+    assert!(generate(&[bad_ext], &["bad_ext.proto".to_string()], &config).is_err());
+
+    // Invalid service / method name.
+    let mut bad_svc = proto3_file("bad_svc.proto");
+    bad_svc.service.push(ServiceDescriptorProto {
+        name: Some("GoodSvc".to_string()),
+        method: vec![MethodDescriptorProto {
+            name: Some("bad-method".to_string()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    assert!(generate(&[bad_svc], &["bad_svc.proto".to_string()], &config).is_err());
+}

@@ -1580,20 +1580,20 @@ fn generate_custom_deserialize(
         // format a rejected token before invoking our visitor, so never expose
         // its error from a cleanup-enabled message.
         quote! {
-            d.deserialize_map(_V).map_err(|_| {
+            d.deserialize_map(__BuffaVisitor).map_err(|_| {
                 <__D::Error as ::serde::de::Error>::custom(
                     ::buffa::sensitive::JsonErrorReason::InvalidMessage
                 )
             })
         }
     } else if has_number_key {
-        quote! { d.deserialize_map(_V) }
+        quote! { d.deserialize_map(__BuffaVisitor) }
     } else if guarded {
         quote! {
             if d.is_human_readable() {
-                d.deserialize_any(_V)
+                d.deserialize_any(__BuffaVisitor)
             } else {
-                d.deserialize_map(_V).map_err(|_| {
+                d.deserialize_map(__BuffaVisitor).map_err(|_| {
                     <__D::Error as ::serde::de::Error>::custom(
                         ::buffa::sensitive::JsonErrorReason::InvalidMessage
                     )
@@ -1602,8 +1602,8 @@ fn generate_custom_deserialize(
         }
     } else {
         quote! {
-            if d.is_human_readable() { d.deserialize_any(_V) }
-            else { d.deserialize_map(_V) }
+            if d.is_human_readable() { d.deserialize_any(__BuffaVisitor) }
+            else { d.deserialize_map(__BuffaVisitor) }
         }
     };
 
@@ -1612,8 +1612,8 @@ fn generate_custom_deserialize(
         #deprecated_field_allow
         impl<'de> ::serde::Deserialize<'de> for #name_ident {
             fn deserialize<__D: ::serde::Deserializer<'de>>(d: __D) -> ::core::result::Result<Self, __D::Error> {
-                struct _V;
-                impl<'de> ::serde::de::Visitor<'de> for _V {
+                struct __BuffaVisitor;
+                impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
                     type Value = #name_ident;
 
                     fn expecting(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1653,7 +1653,7 @@ fn generate_custom_deserialize(
 
                     #reject_other_kinds
                 }
-                // `deserialize_any` so a non-object reaches `_V`, whose
+                // `deserialize_any` so a non-object reaches `__BuffaVisitor`, whose
                 // rejections name the JSON kind but not the value.
                 #deserialize_body
             }
@@ -1665,14 +1665,14 @@ fn generate_custom_deserialize(
 ///
 /// Produces a block expression:
 /// ```ignore
-/// { struct _S; impl DeserializeSeed for _S { ... } map.next_value_seed(_S)? }
+/// { struct __BuffaSeed; impl DeserializeSeed for __BuffaSeed { ... } map.next_value_seed(__BuffaSeed)? }
 /// ```
 /// where the body of `deserialize` is `inner`, which should return
 /// `Result<rust_type, __D::Error>` using `d` as the deserializer binding.
 fn deser_seed_expr(rust_type: &TokenStream, inner: TokenStream) -> TokenStream {
     quote! {{
-        struct _S;
-        impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+        struct __BuffaSeed;
+        impl<'de> ::serde::de::DeserializeSeed<'de> for __BuffaSeed {
             type Value = #rust_type;
             fn deserialize<__D: ::serde::Deserializer<'de>>(self, d: __D)
                 -> ::core::result::Result<#rust_type, __D::Error>
@@ -1680,7 +1680,7 @@ fn deser_seed_expr(rust_type: &TokenStream, inner: TokenStream) -> TokenStream {
                 #inner
             }
         }
-        map.next_value_seed(_S)?
+        map.next_value_seed(__BuffaSeed)?
     }}
 }
 

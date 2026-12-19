@@ -4981,11 +4981,48 @@ fn validate_proto_file_name(name: &str) -> Result<(), CodeGenError> {
     Ok(())
 }
 
+/// Validate a single protobuf descriptor identifier (`[A-Za-z_][A-Za-z0-9_]*`).
+fn validate_proto_ident(
+    name: &str,
+    kind: &'static str,
+    location: &str,
+) -> Result<(), CodeGenError> {
+    if !is_valid_proto_ident(name) {
+        return Err(CodeGenError::Other(format!(
+            "invalid {kind} name {name:?} in {location}: must be an ASCII identifier ([A-Za-z_][A-Za-z0-9_]*)"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_enum<'a>(
+    enum_type: &'a crate::generated::descriptor::EnumDescriptorProto,
+    scope: &str,
+) -> Result<&'a str, CodeGenError> {
+    let name = required_type_name(enum_type.name.as_deref(), "enum.name")?;
+    let loc = if scope.is_empty() {
+        format!("enum '{name}'")
+    } else {
+        format!("enum '{scope}.{name}'")
+    };
+    validate_proto_ident(name, "enum", &loc)?;
+    for val in &enum_type.value {
+        if let Some(vname) = val.name.as_deref() {
+            if !vname.is_empty() {
+                validate_proto_ident(vname, "enum value", &loc)?;
+            }
+        }
+    }
+    Ok(name)
+}
+
 /// Validate one input descriptor before generating code for it.
 ///
 /// Checks, in one walk of the message tree:
 ///
-/// - **Required type names**: every message and enum has a non-empty name.
+/// - **Required type names**: every message and enum has a non-empty valid
+///   ASCII protobuf identifier, and every field, oneof, enum value, extension,
+///   service, and method name is a valid ASCII protobuf identifier.
 /// - **Reserved field names**: no field starts with `__buffa_` (would clash
 ///   with generated `__buffa_unknown_fields` / `__buffa_cached_size`).
 /// - **Module-name conflicts**: no two sibling messages snake_case to the
@@ -5020,12 +5057,33 @@ fn validate_file(file: &FileDescriptorProto, type_name_prefix: &str) -> Result<(
     // enums live inside their owner message's module and cannot collide
     // with the package-root sentinel, so only file-level is checked.
     for enum_type in &file.enum_type {
-        let name = required_type_name(enum_type.name.as_deref(), "enum.name")?;
+        let name = validate_enum(enum_type, package)?;
         if name == sentinel {
             return Err(CodeGenError::ReservedModuleName {
                 name: sentinel.to_string(),
                 location: format!("enum '{package}.{name}'"),
             });
+        }
+    }
+    for ext in &file.extension {
+        if let Some(ename) = ext.name.as_deref() {
+            if !ename.is_empty() {
+                validate_proto_ident(ename, "extension", file_name)?;
+            }
+        }
+    }
+    for svc in &file.service {
+        if let Some(sname) = svc.name.as_deref() {
+            if !sname.is_empty() {
+                validate_proto_ident(sname, "service", file_name)?;
+            }
+            for method in &svc.method {
+                if let Some(mname) = method.name.as_deref() {
+                    if !mname.is_empty() {
+                        validate_proto_ident(mname, "method", sname)?;
+                    }
+                }
+            }
         }
     }
 
@@ -5045,9 +5103,10 @@ fn validate_file(file: &FileDescriptorProto, type_name_prefix: &str) -> Result<(
             } else {
                 format!("{scope}.{name}")
             };
+            validate_proto_ident(name, "message", &fqn)?;
 
             for enum_type in &msg.enum_type {
-                required_type_name(enum_type.name.as_deref(), "enum.name")?;
+                validate_enum(enum_type, &fqn)?;
             }
             check_type_names(
                 &fqn,
@@ -5060,11 +5119,28 @@ fn validate_file(file: &FileDescriptorProto, type_name_prefix: &str) -> Result<(
 
             for field in &msg.field {
                 if let Some(fname) = &field.name {
+                    if !fname.is_empty() {
+                        validate_proto_ident(fname, "field", &fqn)?;
+                    }
                     if fname.starts_with("__buffa_") {
                         return Err(CodeGenError::ReservedFieldName {
                             message_name: fqn,
                             field_name: fname.clone(),
                         });
+                    }
+                }
+            }
+            for oneof in &msg.oneof_decl {
+                if let Some(oname) = oneof.name.as_deref() {
+                    if !oname.is_empty() {
+                        validate_proto_ident(oname, "oneof", &fqn)?;
+                    }
+                }
+            }
+            for ext in &msg.extension {
+                if let Some(ename) = ext.name.as_deref() {
+                    if !ename.is_empty() {
+                        validate_proto_ident(ename, "extension", &fqn)?;
                     }
                 }
             }
