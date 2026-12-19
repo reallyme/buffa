@@ -649,6 +649,23 @@ fn observed_guarded_allocations_are_wiped_and_canary_free_at_release() {
         assert_wiped();
     }
 
+    // Lenient guarded messages must wipe owned unknown-field values delivered
+    // by a serde backend (via `IgnoredValue`) before releasing them.
+    {
+        let unknown_val = "U".repeat(SECRET_LENGTH);
+        let pointer = unknown_val.as_ptr();
+        let mut object = serde_json::Map::new();
+        object.insert(
+            "unknownSecretField".to_string(),
+            serde_json::Value::String(unknown_val),
+        );
+        watch(pointer, SECRET_LENGTH);
+        let record: buffa_test::cleanup_input::Guarded =
+            serde_json::from_value(serde_json::Value::Object(object)).unwrap();
+        drop(record);
+        assert_wiped();
+    }
+
     // Invalid enum values must be rejected before Buffa materializes an owned
     // JSON string/tree. The input and parser buffering have separate owners.
     let private = "X".repeat(SECRET_LENGTH);

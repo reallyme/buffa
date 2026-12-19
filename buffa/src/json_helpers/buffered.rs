@@ -112,11 +112,12 @@ pub struct BufferedValue(pub Value);
 /// such as a payload whose fields are looked up by name. From `serde_json`,
 /// only a JSON object is accepted (so `null` is an error), with two deliberate
 /// differences from `serde_json::Map<String, Value>`: under
-/// `serde_json/arbitrary_precision`, top-level numbers are delivered via
-/// `deserialize_any` (matching `BufferedValue`), and human-readable formats
-/// require string object keys (rejecting non-string YAML keys without echoing
-/// their values) while accepting an empty YAML document (`visit_none`) as an
-/// empty object.
+/// `serde_json/arbitrary_precision`, top-level JSON numbers are accepted as
+/// `serde_json`'s synthetic `{"$serde_json::private::Number": "..."}` object
+/// (matching [`BufferedValue`]) rather than rejected, and human-readable
+/// formats require string object keys (rejecting non-string YAML keys without
+/// echoing their values) while accepting an empty YAML document (`visit_none`)
+/// as an empty object.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BufferedObject(pub Map<String, Value>);
 

@@ -1397,6 +1397,10 @@ fn generate_custom_deserialize(
         }
     };
 
+    debug_assert!(
+        !guarded || ext_arm.is_empty(),
+        "guarded messages forbid unknown-field storage"
+    );
     let read_fields = if guarded && ext_arm.is_empty() {
         // Guarded messages classify field names directly from borrowed `&str`
         // via `FieldKeySeed`, avoiding per-key `String` heap allocations while
@@ -1421,7 +1425,7 @@ fn generate_custom_deserialize(
                         if __is_num {
                             return #number_err;
                         }
-                        map.next_value::<::serde::de::IgnoredAny>()?;
+                        map.next_value::<::buffa::json_helpers::IgnoredValue>()?;
                     }
                 }
             }
@@ -1457,10 +1461,10 @@ fn generate_custom_deserialize(
             let guarded_terminal = if scope.deny_unknown_json_fields() {
                 quote! { _ => return ::core::result::Result::Err(#unknown_error), }
             } else {
-                quote! { _ => { map.next_value::<::serde::de::IgnoredAny>()?; } }
+                quote! { _ => { map.next_value::<::buffa::json_helpers::IgnoredValue>()?; } }
             };
             quote! {
-                #[allow(clippy::never_loop)]
+                #[allow(clippy::never_loop, clippy::single_match_else)]
                 while let ::core::option::Option::Some(__key) = map.next_key_seed(
                     ::buffa::json_helpers::FieldKeySeed(|__k: &str| match __k {
                         #(#key_arms)*

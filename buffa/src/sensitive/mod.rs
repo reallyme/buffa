@@ -309,39 +309,55 @@ mod tests {
         let mut boxed: MessageField<Secret> = MessageField::some(Secret(0xDEAD_BEEF));
         boxed.zeroize();
         assert!(boxed.is_unset());
+        // Niche-optimized `Option<Box<Secret>>` is all-zero (`0usize`) when
+        // `None`, with no uninitialized padding bytes.
+        let boxed_bytes = unsafe {
+            core::slice::from_raw_parts(
+                (&raw const boxed).cast::<u8>(),
+                core::mem::size_of_val(&boxed),
+            )
+        };
+        assert!(
+            boxed_bytes.iter().all(|&b| b == 0),
+            "MessageField<Box<Secret>> should be all-zero after zeroize"
+        );
 
         let mut inline: MessageField<Secret, Inline<Secret>> =
             MessageField::some(Secret(0xCAFE_BABE));
         inline.zeroize();
         assert!(inline.is_unset());
 
-        // Inspect raw bytes via MaybeUninit<u8> to verify inactive payload bytes
-        // are zeroed and not overwritten with uninitialized stack contents.
-        let bytes = unsafe {
-            core::slice::from_raw_parts(
-                (&raw const inline).cast::<core::mem::MaybeUninit<u8>>(),
-                core::mem::size_of_val(&inline),
-            )
-        };
-        let mut saw_dead = false;
-        for window in bytes.windows(8) {
-            // SAFETY: `wipe_none_option_slot` initialized every byte to 0 before
-            // writing the `None` discriminant.
-            let raw = [
-                unsafe { window[0].assume_init_read() },
-                unsafe { window[1].assume_init_read() },
-                unsafe { window[2].assume_init_read() },
-                unsafe { window[3].assume_init_read() },
-                unsafe { window[4].assume_init_read() },
-                unsafe { window[5].assume_init_read() },
-                unsafe { window[6].assume_init_read() },
-                unsafe { window[7].assume_init_read() },
-            ];
-            if u64::from_ne_bytes(raw) == 0xCAFE_BABE {
-                saw_dead = true;
+        // Empirical machine-memory probe (skipped under Miri because writing
+        // `Option::<Inline<Secret>>::None` leaves inactive payload bytes
+        // uninitialized in the Rust Abstract Machine). `black_box` prevents
+        // LLVM from folding the read against `None`'s undef payload lanes.
+        #[cfg(not(miri))]
+        {
+            let ptr = core::hint::black_box(&raw const inline);
+            let bytes = unsafe {
+                core::slice::from_raw_parts(
+                    ptr.cast::<core::mem::MaybeUninit<u8>>(),
+                    core::mem::size_of_val(&inline),
+                )
+            };
+            let mut saw_dead = false;
+            for window in bytes.windows(8) {
+                let raw = [
+                    unsafe { window[0].assume_init_read() },
+                    unsafe { window[1].assume_init_read() },
+                    unsafe { window[2].assume_init_read() },
+                    unsafe { window[3].assume_init_read() },
+                    unsafe { window[4].assume_init_read() },
+                    unsafe { window[5].assume_init_read() },
+                    unsafe { window[6].assume_init_read() },
+                    unsafe { window[7].assume_init_read() },
+                ];
+                if u64::from_ne_bytes(raw) == 0xCAFE_BABE {
+                    saw_dead = true;
+                }
             }
+            assert!(!saw_dead, "secret payload remained in MessageField<Inline>");
         }
-        assert!(!saw_dead, "secret payload remained in MessageField<Inline>");
 
         let mut view: crate::MessageFieldView<Secret> =
             crate::MessageFieldView::set(Secret(0x1122_3344_5566_7788));

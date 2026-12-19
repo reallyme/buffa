@@ -1324,6 +1324,16 @@ impl<'a> CodeGenContext<'a> {
     /// Downstream generators (such as `connectrpc-codegen`) can call this on a
     /// [`CodeGenContext::for_generate`] context to match buffa's exact cleanup
     /// selection.
+    ///
+    /// This reflects *this* [`CodeGenConfig`]'s local selection rules and does
+    /// not inspect `extern_path` mappings: if a message is resolved from an
+    /// external crate (check `extern_path` / `rust_type_relative_split`), its
+    /// actual `Zeroize` / `HasMessageView` impls are governed by that external
+    /// crate's configuration rather than this run's rules. Unlike
+    /// [`borrowed_views_only`](Self::borrowed_views_only) and
+    /// [`denies_view_json`](Self::denies_view_json), this evaluates prefix
+    /// rules directly by FQN without requiring `msg_fqn` to be present in
+    /// `files`.
     pub fn zeroizes_message(&self, msg_fqn: &str) -> bool {
         let dotted = if msg_fqn.starts_with('.') {
             Cow::Borrowed(msg_fqn)
@@ -1410,6 +1420,13 @@ impl<'a> CodeGenContext<'a> {
     /// this to select a guarded view path (`GuardedOwnedView`) or emit an
     /// incompatibility error instead of referencing a missing `HasMessageView`
     /// impl.
+    ///
+    /// This reflects transitive containment computed over the `files` passed
+    /// to [`CodeGenContext::for_generate`] under *this* [`CodeGenConfig`]'s
+    /// local rules; it returns `false` for FQNs absent from `files` and does
+    /// not inspect `extern_path` mappings. Callers inspecting imported RPC
+    /// request/response types should check whether the type is mapped via
+    /// `extern_path` before treating it as locally borrowed-only.
     pub fn borrowed_views_only(&self, msg_fqn: &str) -> bool {
         if self.config.borrowed_views_only_in.is_empty()
             && !self.config.generate_zeroize
@@ -1438,6 +1455,10 @@ impl<'a> CodeGenContext<'a> {
     /// denied (`deny_view_json`, including transitive parents).
     ///
     /// Accepts either leading-dot (`".pkg.Msg"`) or bare (`"pkg.Msg"`) form.
+    /// Like [`borrowed_views_only`](Self::borrowed_views_only), this is
+    /// computed over the `files` passed to [`CodeGenContext::for_generate`]
+    /// under local rules (returning `false` for FQNs absent from `files`) and
+    /// does not inspect `extern_path` mappings.
     pub fn denies_view_json(&self, msg_fqn: &str) -> bool {
         if self.config.deny_view_json.is_empty() {
             return false;

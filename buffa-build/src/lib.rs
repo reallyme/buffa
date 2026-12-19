@@ -2851,7 +2851,10 @@ impl Config {
                 // outer item would be illegal.
                 let mut split_at = 0;
                 for line in tree.split_inclusive('\n') {
-                    if line.starts_with("//") {
+                    if line.starts_with("//")
+                        && !line.starts_with("///")
+                        && !line.starts_with("//!")
+                    {
                         split_at += line.len();
                     } else {
                         break;
