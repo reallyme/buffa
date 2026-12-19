@@ -520,3 +520,44 @@ fn singular_policy_helpers_avoid_deserialize_option_echo() {
     assert!(!err.contains("987654321"), "{err}");
     assert!(!err.contains("expected option"), "{err}");
 }
+
+#[test]
+fn policy_map_keys_redact_non_string_and_custom_serde_key_errors() {
+    use serde::de::value::{Error, MapDeserializer};
+
+    // Non-string keys (YAML/CBOR/MapDeserializer) must not echo values across
+    // DisplayKeys, SerdeKeys, and Base64Keys.
+    let de = MapDeserializer::<_, Error>::new([(987654321_i64, "00")].into_iter());
+    let err = map_bytes_policy::deserialize::<BTreeMap<i64, Hex>, _>(de)
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("987654321"), "{err}");
+
+    let de = MapDeserializer::<_, Error>::new([(987654321_i64, "00")].into_iter());
+    let err = map_bytes_policy_serde_key::deserialize::<BTreeMap<Name, Hex>, _>(de)
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("987654321"), "{err}");
+
+    let de = MapDeserializer::<_, Error>::new([(987654321_i64, "00")].into_iter());
+    let err = map_bytes_policy_bytes_key::deserialize::<BTreeMap<Vec<u8>, Hex>, _>(de)
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("987654321"), "{err}");
+
+    // Custom serde key errors on SerdeKeys must also be redacted.
+    #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+    struct FailingSerdeKey;
+    impl<'de> serde::Deserialize<'de> for FailingSerdeKey {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            let s = String::deserialize(d)?;
+            Err(serde::de::Error::custom(alloc::format!("secret key {s}")))
+        }
+    }
+    let mut de = serde_json::Deserializer::from_str(r#"{"SECRET_KEY":"00"}"#);
+    let err = map_bytes_policy_serde_key::deserialize::<BTreeMap<FailingSerdeKey, Hex>, _>(&mut de)
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("SECRET_KEY"), "{err}");
+    assert!(err.starts_with("invalid protobuf map key"), "{err}");
+}

@@ -215,45 +215,9 @@ impl<'de> Deserialize<'de> for BufferedObject {
     }
 }
 
-/// Reads an object key as a string without echoing rejected non-string keys
-/// from human-readable deserializers such as YAML.
-struct BufferedKeySeed;
-
-impl<'de> DeserializeSeed<'de> for BufferedKeySeed {
-    type Value = String;
-
-    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<String, D::Error> {
-        struct KeyVisitor;
-        impl<'de> Visitor<'de> for KeyVisitor {
-            type Value = String;
-
-            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str("a string")
-            }
-
-            fn visit_str<E>(self, v: &str) -> Result<String, E> {
-                Ok(String::from(v))
-            }
-
-            fn visit_string<E>(self, v: String) -> Result<String, E> {
-                Ok(v)
-            }
-
-            crate::reject_other_json_kinds!(
-                bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
-            );
-        }
-        if d.is_human_readable() {
-            d.deserialize_any(KeyVisitor)
-        } else {
-            d.deserialize_string(KeyVisitor)
-        }
-    }
-}
-
 fn read_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, Value>, A::Error> {
     let mut out = Map::new();
-    while let Some(key) = map.next_key_seed(BufferedKeySeed)? {
+    while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
         let BufferedValue(value) = map.next_value()?;
         out.insert(key, value);
     }
@@ -452,7 +416,7 @@ fn read_charging_object<'de, A: MapAccess<'de>>(
     budget: Budget<'_>,
 ) -> Result<Map<String, Value>, A::Error> {
     let mut out = Map::new();
-    while let Some(key) = map.next_key_seed(BufferedKeySeed)? {
+    while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
         let value = map.next_value_seed(ChargingValue(budget))?;
         budget.charge(budget.per_member)?;
         out.insert(key, value);

@@ -152,3 +152,20 @@ fn value_accepts_in_range_128_bit_integers() {
     let value = <wkt::Value as serde::Deserialize>::deserialize(U128Deserializer::<Error>::new(7));
     assert_eq!(value.unwrap(), wkt::Value::from(7.0));
 }
+
+#[test]
+fn struct_and_value_omit_non_string_map_keys() {
+    use serde::de::value::{Error, MapDeserializer};
+
+    let de = MapDeserializer::<_, Error>::new([(123456789_i64, 1_i32)].into_iter());
+    let err = <wkt::Struct as serde::Deserialize>::deserialize(de)
+        .unwrap_err()
+        .to_string();
+    assert_redacted("Struct non-string key", &err);
+
+    let de = MapDeserializer::<_, Error>::new([(123456789_i64, 1_i32)].into_iter());
+    let err = <wkt::Value as serde::Deserialize>::deserialize(de)
+        .unwrap_err()
+        .to_string();
+    assert_redacted("Value non-string key", &err);
+}

@@ -2765,3 +2765,27 @@ fn nullable_helpers_avoid_deserialize_option_echo() {
     assert!(!err.contains("987654321"), "{err}");
     assert!(!err.contains("expected option"), "{err}");
 }
+
+#[test]
+fn map_helpers_redact_non_string_keys() {
+    use serde::de::value::{Error, MapDeserializer};
+    use std::collections::HashMap;
+
+    let de = MapDeserializer::<_, Error>::new([(987654321_i64, 1_i32)].into_iter());
+    let err = proto_map::deserialize::<HashMap<i32, i32>, _>(de)
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("987654321"), "{err}");
+
+    let de = MapDeserializer::<_, Error>::new([(987654321_i64, 1_i32)].into_iter());
+    let err = string_key_map::deserialize::<HashMap<i32, i32>, _>(de)
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("987654321"), "{err}");
+
+    let de = MapDeserializer::<_, Error>::new([(987654321_i64, 1_i32)].into_iter());
+    let err = proto_str_key_map::deserialize::<HashMap<String, i32>, _>(de)
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("987654321"), "{err}");
+}

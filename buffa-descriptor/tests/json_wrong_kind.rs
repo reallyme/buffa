@@ -221,3 +221,23 @@ fn any_errors_omit_wrong_kind_and_unregistered_type_url() {
         "Any serialize error echoed type_url: {err}"
     );
 }
+
+#[test]
+fn reflective_objects_and_maps_omit_non_string_keys() {
+    use serde::de::value::{Error, MapDeserializer};
+
+    let pool = pool();
+    for name in [
+        "reflect.wrongkind.Fields",
+        "google.protobuf.Empty",
+        "google.protobuf.Struct",
+    ] {
+        let idx = pool.message_index(name).unwrap();
+        let de = MapDeserializer::<_, Error>::new([(123456789_i64, 1_i32)].into_iter());
+        let err = DynamicMessageSeed::new(Arc::clone(&pool), idx)
+            .deserialize(de)
+            .unwrap_err()
+            .to_string();
+        assert_redacted(name, &err);
+    }
+}

@@ -16,7 +16,7 @@ impl<'de, K: FromStr> DeserializeSeed<'de> for KeySeed<K> {
     type Value = K;
     fn deserialize<D: Deserializer<'de>>(self, input: D) -> Result<K, D::Error> {
         struct Key<K>(PhantomData<fn() -> K>);
-        impl<K: FromStr> serde::de::Visitor<'_> for Key<K> {
+        impl<'de, K: FromStr> serde::de::Visitor<'de> for Key<K> {
             type Value = K;
             fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                 f.write_str("a protobuf map key string")
@@ -36,8 +36,21 @@ impl<'de, K: FromStr> DeserializeSeed<'de> for KeySeed<K> {
                 let text = zeroize::Zeroizing::new(text);
                 self.visit_str(&text)
             }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                super::deserialize_tagged(self, tagged)
+            }
+            crate::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
+            );
         }
-        input.deserialize_str(Key::<K>(PhantomData))
+        if input.is_human_readable() {
+            input.deserialize_any(Key::<K>(PhantomData))
+        } else {
+            input.deserialize_str(Key::<K>(PhantomData))
+        }
     }
 }
 
@@ -66,5 +79,11 @@ mod tests {
             )))
             .unwrap_err();
         assert_eq!(error.to_string(), "invalid protobuf map key");
+
+        let error = KeySeed::<i32>(PhantomData)
+            .deserialize(serde::de::value::I64Deserializer::<Error>::new(987654321))
+            .unwrap_err()
+            .to_string();
+        assert!(!error.contains("987654321"), "{error}");
     }
 }

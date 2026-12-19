@@ -219,7 +219,7 @@ impl WktKind {
                             }
                             return Ok(());
                         }
-                        while let Some(key) = map.next_key::<String>()? {
+                        while let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
                             if key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                                 return Err(de::Error::invalid_type(
                                     de::Unexpected::Other("number"),
@@ -464,7 +464,7 @@ impl<'de> Visitor<'de> for StructVisitor<'_> {
             .message_index("google.protobuf.Value")
             .ok_or_else(|| de::Error::custom("Value not in pool"))?;
         let mut fields: Vec<(MapKey, Value)> = Vec::new();
-        while let Some(key) = map.next_key::<String>()? {
+        while let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
             // The Value seed deliberately doesn't carry the parse flags:
             // `google.protobuf.Value` is a closed schema (null/bool/number/
             // string/Struct/ListValue) that cannot recurse into a

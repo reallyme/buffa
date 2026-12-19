@@ -350,6 +350,53 @@ pub fn discard_rejected_bytes(bytes: alloc::vec::Vec<u8>) {
     drop(bytes);
 }
 
+/// `DeserializeSeed` for a JSON object key string whose wrong-kind errors
+/// name the kind without quoting the rejected key value.
+#[doc(hidden)]
+pub struct StringKeySeed;
+
+impl<'de> serde::de::DeserializeSeed<'de> for StringKeySeed {
+    type Value = alloc::string::String;
+
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        struct Vis;
+        impl<'de> serde::de::Visitor<'de> for Vis {
+            type Value = alloc::string::String;
+
+            fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                f.write_str("a string key")
+            }
+
+            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
+                Ok(alloc::string::String::from(v))
+            }
+
+            fn visit_string<E: serde::de::Error>(
+                self,
+                v: alloc::string::String,
+            ) -> Result<Self::Value, E> {
+                Ok(v)
+            }
+
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                deserialize_tagged(self, tagged)
+            }
+
+            crate::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(Vis)
+        } else {
+            d.deserialize_string(Vis)
+        }
+    }
+}
+
 /// The object key under which `serde_json`'s `arbitrary_precision` feature
 /// hands a number to `visit_map`.
 ///
@@ -772,7 +819,6 @@ pub mod native_str_key_map {
 pub mod proto_map {
     use super::{ProtoElemJson, ProtoElemSeed, ProtoJson};
     use crate::map_codec::MapStorage;
-    use alloc::string::String;
     use core::fmt::Display;
     use core::str::FromStr;
     use serde::{Deserializer, Serializer};
@@ -821,9 +867,9 @@ pub mod proto_map {
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
                 let mut out = C::default();
-                while let Some(key) = map.next_key::<String>()? {
-                    let k = <C::Key as FromStr>::from_str(&key)
-                        .map_err(|_| serde::de::Error::custom(super::JsonValueError::MapKey))?;
+                while let Some(k) = map.next_key_seed(super::guarded_key::KeySeed::<C::Key>(
+                    core::marker::PhantomData,
+                ))? {
                     let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
                     let v =
                         map.next_value_seed(ProtoElemSeed::<C::Value>(core::marker::PhantomData))?;
@@ -904,7 +950,7 @@ pub mod proto_str_key_map {
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
                 let mut out = C::default();
-                while let Some(k) = map.next_key::<C::Key>()? {
+                while let Some(k) = map.next_key_seed(super::map_key::KeySeed::<C::Key>::new())? {
                     let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
                     let v =
                         map.next_value_seed(ProtoElemSeed::<C::Value>(core::marker::PhantomData))?;
@@ -2432,10 +2478,9 @@ pub mod string_key_map {
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
                 let mut out = C::default();
-                while let Some(key_str) = map.next_key::<alloc::string::String>()? {
-                    let key = key_str
-                        .parse::<C::Key>()
-                        .map_err(|_| serde::de::Error::custom(super::JsonValueError::MapKey))?;
+                while let Some(key) = map.next_key_seed(super::guarded_key::KeySeed::<C::Key>(
+                    core::marker::PhantomData,
+                ))? {
                     let key = crate::erasing::Erasing::new(key, C::storage_erase_key);
                     let value = map.next_value()?;
                     out.storage_insert(key.into_inner(), value);
