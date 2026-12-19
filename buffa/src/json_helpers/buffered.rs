@@ -409,7 +409,7 @@ fn read_unique_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, 
                 let mut key = key;
                 zeroize::Zeroize::zeroize(&mut key);
             }
-            return Err(Error::custom("duplicate key in JSON object"));
+            return Err(Error::custom("duplicate key in object"));
         }
         #[cfg(feature = "zeroize")]
         let mut key = zeroize::Zeroizing::new(key);
@@ -485,7 +485,7 @@ fn read_charging_unique_object<'de, A: MapAccess<'de>>(
                 let mut key = key;
                 zeroize::Zeroize::zeroize(&mut key);
             }
-            return Err(Error::custom("duplicate key in JSON object"));
+            return Err(Error::custom("duplicate key in object"));
         }
         #[cfg(feature = "zeroize")]
         let mut key = zeroize::Zeroizing::new(key);

@@ -3055,11 +3055,42 @@ where
     where
         V: ViewLifetimeParametric,
     {
-        let bytes = Bytes::from(
-            msg.try_encode_to_vec()
-                .map_err(|_| DecodeError::MessageTooLarge)?,
-        );
-        Self::decode(bytes)
+        Self::try_from_owned(msg, &crate::DecodeOptions::new())
+    }
+
+    /// Create an `OwnedView` from an owned message under explicit
+    /// [`DecodeOptions`](crate::DecodeOptions), checking the configured size
+    /// limit before allocating the backing buffer.
+    ///
+    /// Mirrors `buffa::sensitive::GuardedOwnedView::from_owned` (under the
+    /// `zeroize` feature) for ordinary (non-wiping) [`Bytes`]-backed views, performing a full
+    /// encode → decode round-trip under `opts`. [`from_owned`](Self::from_owned)
+    /// delegates here with [`DecodeOptions::new()`](crate::DecodeOptions::new).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DecodeError::MessageTooLarge`] if the message's encoded size
+    /// exceeds `opts.max_message_size()` or the 2 GiB protobuf limit
+    /// ([`MAX_MESSAGE_BYTES`](crate::MAX_MESSAGE_BYTES)), or another
+    /// [`DecodeError`] if decoding under `opts` fails (for example, recursion
+    /// depth, unknown-field allowance, or element-memory limit).
+    pub fn try_from_owned(
+        msg: &V::Owned,
+        opts: &crate::DecodeOptions,
+    ) -> Result<Self, DecodeError>
+    where
+        V: ViewLifetimeParametric,
+    {
+        let mut cache = crate::SizeCache::new();
+        let size = crate::message::checked_encode_size(msg.compute_size(&mut cache))
+            .map_err(|_| DecodeError::MessageTooLarge)? as usize;
+        if size > opts.max_message_size() {
+            return Err(DecodeError::MessageTooLarge);
+        }
+        let buf =
+            crate::encode_sink::write_to_new_vec(size, |sink| msg.write_to(&mut cache, sink));
+        crate::message::debug_assert_two_pass(buf.len(), size);
+        Self::decode_with_options(Bytes::from(buf), opts)
     }
 
     /// Create an `OwnedView` from a buffer and a pre-decoded view.
@@ -3133,7 +3164,7 @@ where
     ///
     /// Infallible: every `OwnedView` constructor wire-decodes its view
     /// ([`decode`](Self::decode), [`decode_with_options`](Self::decode_with_options),
-    /// [`from_owned`](Self::from_owned)) or requires wire-decode provenance
+    /// [`from_owned`](Self::from_owned), [`try_from_owned`](Self::try_from_owned)) or requires wire-decode provenance
     /// as part of its safety contract ([`from_parts`](Self::from_parts)),
     /// and a view produced by wire decoding always converts (see
     /// [`MessageView::to_owned_message`]).
@@ -4559,6 +4590,26 @@ mod tests {
 
         let back = view.to_owned_message();
         assert_eq!(back, msg);
+    }
+
+    #[test]
+    fn owned_view_try_from_owned_honors_options() {
+        let msg = SimpleMessage {
+            id: 77,
+            name: "bounded-roundtrip".into(),
+        };
+        let encoded_len = msg.encoded_len() as usize;
+        let exact_opts = crate::DecodeOptions::new().with_max_message_size(encoded_len);
+        let view = OwnedView::<SimpleMessageView<'static>>::try_from_owned(&msg, &exact_opts)
+            .expect("try_from_owned at exact size limit");
+        assert_eq!(view.reborrow().id, 77);
+        assert_eq!(view.reborrow().name, "bounded-roundtrip");
+        assert_eq!(view.to_owned_message(), msg);
+
+        let tight_opts = crate::DecodeOptions::new().with_max_message_size(encoded_len - 1);
+        let err = OwnedView::<SimpleMessageView<'static>>::try_from_owned(&msg, &tight_opts)
+            .expect_err("try_from_owned must reject messages exceeding max_message_size");
+        assert_eq!(err, DecodeError::MessageTooLarge);
     }
 
     #[test]

@@ -471,8 +471,8 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = FileDescriptorSet;
             fn expecting(
                 &self,
@@ -516,8 +516,9 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
                     match key.as_str() {
                         "file" => {
                             __f_file = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<FileDescriptorProto>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -529,7 +530,7 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -575,7 +576,11 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -1195,7 +1200,7 @@ impl ::buffa::Message for FileDescriptorProto {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.options.get_or_insert_default(),
+                    self.options.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -1206,7 +1211,7 @@ impl ::buffa::Message for FileDescriptorProto {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.source_code_info.get_or_insert_default(),
+                    self.source_code_info.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -1229,7 +1234,7 @@ impl ::buffa::Message for FileDescriptorProto {
                         )?;
                         buf.advance(len);
                     } else {
-                        self.public_dependency.reserve(len);
+                        self.public_dependency.reserve(len.min(256));
                         let mut limited = buf.take(len);
                         while limited.has_remaining() {
                             self.public_dependency
@@ -1269,7 +1274,7 @@ impl ::buffa::Message for FileDescriptorProto {
                         )?;
                         buf.advance(len);
                     } else {
-                        self.weak_dependency.reserve(len);
+                        self.weak_dependency.reserve(len.min(256));
                         let mut limited = buf.take(len);
                         while limited.has_remaining() {
                             self.weak_dependency
@@ -2014,7 +2019,7 @@ impl ::buffa::Message for DescriptorProto {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.options.get_or_insert_default(),
+                    self.options.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -2466,7 +2471,7 @@ pub mod descriptor_proto {
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
                     ::buffa::Message::merge_length_delimited(
-                        self.options.get_or_insert_default(),
+                        self.options.get_or_insert_default_charged(ctx)?,
                         buf,
                         ctx,
                     )?;
@@ -3026,7 +3031,7 @@ impl ::buffa::Message for ExtensionRangeOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.features.get_or_insert_default(),
+                    self.features.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -3153,8 +3158,8 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = ExtensionRangeOptions;
             fn expecting(
                 &self,
@@ -3207,8 +3212,9 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                     match key.as_str() {
                         "uninterpretedOption" | "uninterpreted_option" => {
                             __f_uninterpreted_option = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -3220,13 +3226,14 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "declaration" => {
                             __f_declaration = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<
                                         extension_range_options::Declaration,
                                     >;
@@ -3242,7 +3249,7 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "features" => {
@@ -3258,8 +3265,9 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                         }
                         "verification" => {
                             __f_verification = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         extension_range_options::VerificationState,
                                     >;
@@ -3275,7 +3283,7 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -3330,7 +3338,11 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -4399,7 +4411,7 @@ impl ::buffa::Message for FieldDescriptorProto {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.options.get_or_insert_default(),
+                    self.options.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -5065,7 +5077,7 @@ impl ::buffa::Message for OneofDescriptorProto {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.options.get_or_insert_default(),
+                    self.options.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -5425,7 +5437,7 @@ impl ::buffa::Message for EnumDescriptorProto {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.options.get_or_insert_default(),
+                    self.options.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -6028,7 +6040,7 @@ impl ::buffa::Message for EnumValueDescriptorProto {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.options.get_or_insert_default(),
+                    self.options.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -6307,7 +6319,7 @@ impl ::buffa::Message for ServiceDescriptorProto {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.options.get_or_insert_default(),
+                    self.options.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -6697,7 +6709,7 @@ impl ::buffa::Message for MethodDescriptorProto {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.options.get_or_insert_default(),
+                    self.options.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -7820,7 +7832,7 @@ impl ::buffa::Message for FileOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.features.get_or_insert_default(),
+                    self.features.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -8110,8 +8122,8 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = FileOptions;
             fn expecting(
                 &self,
@@ -8215,8 +8227,9 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                     match key.as_str() {
                         "javaPackage" | "java_package" => {
                             __f_java_package = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8230,13 +8243,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "javaOuterClassname" | "java_outer_classname" => {
                             __f_java_outer_classname = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8250,13 +8264,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "javaMultipleFiles" | "java_multiple_files" => {
                             __f_java_multiple_files = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -8268,14 +8283,15 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "javaGenerateEqualsAndHash"
                         | "java_generate_equals_and_hash" => {
                             __f_java_generate_equals_and_hash = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -8287,13 +8303,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "javaStringCheckUtf8" | "java_string_check_utf8" => {
                             __f_java_string_check_utf8 = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -8305,13 +8322,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "optimizeFor" | "optimize_for" => {
                             __f_optimize_for = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         file_options::OptimizeMode,
                                     >;
@@ -8325,13 +8343,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "goPackage" | "go_package" => {
                             __f_go_package = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8345,13 +8364,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "ccGenericServices" | "cc_generic_services" => {
                             __f_cc_generic_services = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -8363,13 +8383,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "javaGenericServices" | "java_generic_services" => {
                             __f_java_generic_services = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -8381,13 +8402,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "pyGenericServices" | "py_generic_services" => {
                             __f_py_generic_services = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -8399,13 +8421,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "deprecated" => {
                             __f_deprecated = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -8417,13 +8440,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "ccEnableArenas" | "cc_enable_arenas" => {
                             __f_cc_enable_arenas = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -8435,13 +8459,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "objcClassPrefix" | "objc_class_prefix" => {
                             __f_objc_class_prefix = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8455,13 +8480,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "csharpNamespace" | "csharp_namespace" => {
                             __f_csharp_namespace = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8475,13 +8501,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "swiftPrefix" | "swift_prefix" => {
                             __f_swift_prefix = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8495,13 +8522,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "phpClassPrefix" | "php_class_prefix" => {
                             __f_php_class_prefix = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8515,13 +8543,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "phpNamespace" | "php_namespace" => {
                             __f_php_namespace = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8535,13 +8564,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "phpMetadataNamespace" | "php_metadata_namespace" => {
                             __f_php_metadata_namespace = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8555,13 +8585,14 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "rubyPackage" | "ruby_package" => {
                             __f_ruby_package = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         ::buffa::alloc::string::String,
                                     >;
@@ -8575,7 +8606,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::opt_string::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "features" => {
@@ -8591,8 +8622,9 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
                             __f_uninterpreted_option = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -8604,7 +8636,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -8710,7 +8742,11 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -9270,7 +9306,7 @@ impl ::buffa::Message for MessageOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.features.get_or_insert_default(),
+                    self.features.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -9421,8 +9457,8 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = MessageOptions;
             fn expecting(
                 &self,
@@ -9484,8 +9520,9 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                     match key.as_str() {
                         "messageSetWireFormat" | "message_set_wire_format" => {
                             __f_message_set_wire_format = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -9497,14 +9534,15 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "noStandardDescriptorAccessor"
                         | "no_standard_descriptor_accessor" => {
                             __f_no_standard_descriptor_accessor = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -9516,13 +9554,14 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "deprecated" => {
                             __f_deprecated = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -9534,13 +9573,14 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "mapEntry" | "map_entry" => {
                             __f_map_entry = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -9552,14 +9592,15 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "deprecatedLegacyJsonFieldConflicts"
                         | "deprecated_legacy_json_field_conflicts" => {
                             __f_deprecated_legacy_json_field_conflicts = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -9571,7 +9612,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "features" => {
@@ -9587,8 +9628,9 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
                             __f_uninterpreted_option = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -9600,7 +9642,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -9664,7 +9706,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -10364,7 +10410,14 @@ impl ::buffa::Message for FieldOptions {
                             ::buffa::DecodeError::UnexpectedEof,
                         );
                     }
-                    self.targets.reserve(len);
+                    self.targets
+                        .reserve(
+                            if buf.chunk().len() >= len {
+                                ::buffa::encoding::count_varints(&buf.chunk()[..len])
+                            } else {
+                                len.min(256)
+                            },
+                        );
                     let mut limited = buf.take(len);
                     while limited.has_remaining() {
                         let __raw = ::buffa::types::decode_int32(&mut limited)?;
@@ -10426,7 +10479,7 @@ impl ::buffa::Message for FieldOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.features.get_or_insert_default(),
+                    self.features.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -10437,7 +10490,7 @@ impl ::buffa::Message for FieldOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.feature_support.get_or_insert_default(),
+                    self.feature_support.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -10649,8 +10702,8 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = FieldOptions;
             fn expecting(
                 &self,
@@ -10732,8 +10785,9 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                     match key.as_str() {
                         "ctype" => {
                             __f_ctype = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<field_options::CType>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -10745,13 +10799,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "packed" => {
                             __f_packed = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -10763,13 +10818,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "jstype" => {
                             __f_jstype = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<field_options::JSType>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -10781,13 +10837,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "lazy" => {
                             __f_lazy = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -10799,13 +10856,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "unverifiedLazy" | "unverified_lazy" => {
                             __f_unverified_lazy = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -10817,13 +10875,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "deprecated" => {
                             __f_deprecated = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -10835,13 +10894,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "weak" => {
                             __f_weak = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -10853,13 +10913,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "debugRedact" | "debug_redact" => {
                             __f_debug_redact = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -10871,13 +10932,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "retention" => {
                             __f_retention = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         field_options::OptionRetention,
                                     >;
@@ -10891,13 +10953,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "targets" => {
                             __f_targets = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<
                                         field_options::OptionTargetType,
                                     >;
@@ -10911,13 +10974,14 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::repeated_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "editionDefaults" | "edition_defaults" => {
                             __f_edition_defaults = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<
                                         field_options::EditionDefault,
                                     >;
@@ -10931,7 +10995,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "features" => {
@@ -10958,8 +11022,9 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
                             __f_uninterpreted_option = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -10971,7 +11036,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -11056,7 +11121,11 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -12358,7 +12427,7 @@ impl ::buffa::Message for OneofOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.features.get_or_insert_default(),
+                    self.features.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -12457,8 +12526,8 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = OneofOptions;
             fn expecting(
                 &self,
@@ -12516,8 +12585,9 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
                             __f_uninterpreted_option = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -12529,7 +12599,7 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -12578,7 +12648,11 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -12918,7 +12992,7 @@ impl ::buffa::Message for EnumOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.features.get_or_insert_default(),
+                    self.features.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -13046,8 +13120,8 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = EnumOptions;
             fn expecting(
                 &self,
@@ -13103,8 +13177,9 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                     match key.as_str() {
                         "allowAlias" | "allow_alias" => {
                             __f_allow_alias = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -13116,13 +13191,14 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "deprecated" => {
                             __f_deprecated = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -13134,14 +13210,15 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "deprecatedLegacyJsonFieldConflicts"
                         | "deprecated_legacy_json_field_conflicts" => {
                             __f_deprecated_legacy_json_field_conflicts = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -13153,7 +13230,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "features" => {
@@ -13169,8 +13246,9 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
                             __f_uninterpreted_option = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -13182,7 +13260,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -13240,7 +13318,11 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -13550,7 +13632,7 @@ impl ::buffa::Message for EnumValueOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.features.get_or_insert_default(),
+                    self.features.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -13570,7 +13652,7 @@ impl ::buffa::Message for EnumValueOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.feature_support.get_or_insert_default(),
+                    self.feature_support.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -13693,8 +13775,8 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = EnumValueOptions;
             fn expecting(
                 &self,
@@ -13753,8 +13835,9 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                     match key.as_str() {
                         "deprecated" => {
                             __f_deprecated = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -13766,7 +13849,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "features" => {
@@ -13782,8 +13865,9 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                         }
                         "debugRedact" | "debug_redact" => {
                             __f_debug_redact = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -13795,7 +13879,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "featureSupport" | "feature_support" => {
@@ -13811,8 +13895,9 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
                             __f_uninterpreted_option = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -13824,7 +13909,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -13882,7 +13967,11 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -14136,7 +14225,7 @@ impl ::buffa::Message for ServiceOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.features.get_or_insert_default(),
+                    self.features.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -14243,8 +14332,8 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = ServiceOptions;
             fn expecting(
                 &self,
@@ -14305,8 +14394,9 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                         }
                         "deprecated" => {
                             __f_deprecated = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -14318,13 +14408,14 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
                             __f_uninterpreted_option = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -14336,7 +14427,7 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -14388,7 +14479,11 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -14689,7 +14784,7 @@ impl ::buffa::Message for MethodOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.features.get_or_insert_default(),
+                    self.features.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -14809,8 +14904,8 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = MethodOptions;
             fn expecting(
                 &self,
@@ -14863,8 +14958,9 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                     match key.as_str() {
                         "deprecated" => {
                             __f_deprecated = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<bool>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -14876,13 +14972,14 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                                         ::buffa::json_helpers::opt_bool::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "idempotencyLevel" | "idempotency_level" => {
                             __f_idempotency_level = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         method_options::IdempotencyLevel,
                                     >;
@@ -14896,7 +14993,7 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "features" => {
@@ -14912,8 +15009,9 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
                             __f_uninterpreted_option = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -14925,7 +15023,7 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -14980,7 +15078,11 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -16451,8 +16553,8 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = FeatureSet;
             fn expecting(
                 &self,
@@ -16519,8 +16621,9 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                     match key.as_str() {
                         "fieldPresence" | "field_presence" => {
                             __f_field_presence = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         feature_set::FieldPresence,
                                     >;
@@ -16534,13 +16637,14 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "enumType" | "enum_type" => {
                             __f_enum_type = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<feature_set::EnumType>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
@@ -16552,13 +16656,14 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "repeatedFieldEncoding" | "repeated_field_encoding" => {
                             __f_repeated_field_encoding = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         feature_set::RepeatedFieldEncoding,
                                     >;
@@ -16572,13 +16677,14 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "utf8Validation" | "utf8_validation" => {
                             __f_utf8_validation = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         feature_set::Utf8Validation,
                                     >;
@@ -16592,13 +16698,14 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "messageEncoding" | "message_encoding" => {
                             __f_message_encoding = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         feature_set::MessageEncoding,
                                     >;
@@ -16612,13 +16719,14 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "jsonFormat" | "json_format" => {
                             __f_json_format = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         feature_set::JsonFormat,
                                     >;
@@ -16632,13 +16740,14 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "enforceNamingStyle" | "enforce_naming_style" => {
                             __f_enforce_naming_style = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         feature_set::EnforceNamingStyle,
                                     >;
@@ -16652,13 +16761,14 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         "defaultSymbolVisibility" | "default_symbol_visibility" => {
                             __f_default_symbol_visibility = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::core::option::Option<
                                         feature_set::visibility_feature::DefaultSymbolVisibility,
                                     >;
@@ -16674,7 +16784,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                                         ::buffa::json_helpers::opt_closed_enum::deserialize(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -16741,7 +16851,11 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -18255,7 +18369,7 @@ pub mod feature_set_defaults {
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
                     ::buffa::Message::merge_length_delimited(
-                        self.overridable_features.get_or_insert_default(),
+                        self.overridable_features.get_or_insert_default_charged(ctx)?,
                         buf,
                         ctx,
                     )?;
@@ -18266,7 +18380,7 @@ pub mod feature_set_defaults {
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
                     ::buffa::Message::merge_length_delimited(
-                        self.fixed_features.get_or_insert_default(),
+                        self.fixed_features.get_or_insert_default_charged(ctx)?,
                         buf,
                         ctx,
                     )?;
@@ -18612,8 +18726,8 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
+        struct __BuffaVisitor;
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor {
             type Value = SourceCodeInfo;
             fn expecting(
                 &self,
@@ -18657,8 +18771,9 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
                     match key.as_str() {
                         "location" => {
                             __f_location = ::core::option::Option::Some({
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                struct __BuffaSeed;
+                                impl<'de> ::serde::de::DeserializeSeed<'de>
+                                for __BuffaSeed {
                                     type Value = ::buffa::alloc::vec::Vec<
                                         source_code_info::Location,
                                     >;
@@ -18672,7 +18787,7 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
-                                map.next_value_seed(_S)?
+                                map.next_value_seed(__BuffaSeed)?
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
@@ -18718,7 +18833,11 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
                 bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
             );
         }
-        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+        if d.is_human_readable() {
+            d.deserialize_any(__BuffaVisitor)
+        } else {
+            d.deserialize_map(__BuffaVisitor)
+        }
     }
 }
 #[cfg(feature = "json")]
@@ -19108,7 +19227,7 @@ pub mod source_code_info {
                             )?;
                             buf.advance(len);
                         } else {
-                            self.path.reserve(len);
+                            self.path.reserve(len.min(256));
                             let mut limited = buf.take(len);
                             while limited.has_remaining() {
                                 self.path
@@ -19148,7 +19267,7 @@ pub mod source_code_info {
                             )?;
                             buf.advance(len);
                         } else {
-                            self.span.reserve(len);
+                            self.span.reserve(len.min(256));
                             let mut limited = buf.take(len);
                             while limited.has_remaining() {
                                 self.span
@@ -19781,7 +19900,7 @@ pub mod generated_code_info {
                             )?;
                             buf.advance(len);
                         } else {
-                            self.path.reserve(len);
+                            self.path.reserve(len.min(256));
                             let mut limited = buf.take(len);
                             while limited.has_remaining() {
                                 self.path

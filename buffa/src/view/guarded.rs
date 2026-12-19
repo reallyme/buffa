@@ -10,6 +10,7 @@ use core::ops::Deref;
 pub struct RepeatedView<'a, T>(super::RepeatedView<'a, T>);
 impl<'a, T> RepeatedView<'a, T> {
     /// Adopt an existing allocation without shrinking it.
+    #[must_use]
     pub fn new(values: Vec<T>) -> Self {
         Self(super::RepeatedView::new(values))
     }
@@ -99,6 +100,7 @@ impl<'b, T> IntoIterator for &'b RepeatedView<'_, T> {
 pub struct MapView<'a, K, V>(super::MapView<'a, K, V>);
 impl<'a, K, V> MapView<'a, K, V> {
     /// Adopt an existing allocation without shrinking it.
+    #[must_use]
     pub fn new(entries: Vec<(K, V)>) -> Self {
         Self(super::MapView::new(entries))
     }
@@ -130,6 +132,7 @@ impl<'a, K, V> MapView<'a, K, V> {
         self.0.values()
     }
     /// Look up a value by key, returning the last occurrence (last-write-wins).
+    #[must_use]
     pub fn get<Q>(&self, key: &Q) -> Option<&V>
     where
         K: core::borrow::Borrow<Q>,
@@ -138,6 +141,7 @@ impl<'a, K, V> MapView<'a, K, V> {
         self.0.get(key)
     }
     /// Returns `true` if an entry with the given key exists.
+    #[must_use]
     pub fn contains_key<Q>(&self, key: &Q) -> bool
     where
         K: core::borrow::Borrow<Q>,
@@ -147,6 +151,11 @@ impl<'a, K, V> MapView<'a, K, V> {
     }
     /// Iterate over key-value pairs with duplicate keys removed (last-write-wins),
     /// wiping the temporary deduplication index buffer as it is consumed and dropped.
+    ///
+    /// # Panics
+    ///
+    /// Only if `K`'s [`Ord`] is not a total order, in which case the
+    /// underlying `sort_unstable_by` may panic.
     #[must_use = "the deduplication runs when this is called; dropping the iterator wastes it"]
     pub fn iter_unique(&self) -> impl ExactSizeIterator<Item = &(K, V)>
     where
@@ -158,6 +167,10 @@ impl<'a, K, V> MapView<'a, K, V> {
     }
     /// Count of distinct keys (`iter_unique().len()`), wiping the temporary
     /// deduplication index buffer before releasing it.
+    ///
+    /// # Panics
+    ///
+    /// As [`iter_unique`](Self::iter_unique).
     #[must_use]
     pub fn len_unique(&self) -> usize
     where

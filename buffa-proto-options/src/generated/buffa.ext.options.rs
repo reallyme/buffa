@@ -546,7 +546,7 @@ impl ::buffa::Message for FileOptions {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.adapters.get_or_insert_default(),
+                    self.adapters.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -3734,7 +3734,7 @@ impl ::buffa::Message for NativeLegacySelector {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.wire.get_or_insert_default(),
+                    self.wire.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -4312,7 +4312,7 @@ impl ::buffa::Message for NativeClosedSelector {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.wire.get_or_insert_default(),
+                    self.wire.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -4323,7 +4323,7 @@ impl ::buffa::Message for NativeClosedSelector {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.error.get_or_insert_default(),
+                    self.error.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -4390,7 +4390,7 @@ impl ::buffa::Message for NativeClosedSelector {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.identifier_error.get_or_insert_default(),
+                    self.identifier_error.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -5497,7 +5497,7 @@ impl ::buffa::Message for NativePayloadField {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.source.get_or_insert_default(),
+                    self.source.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -5508,7 +5508,7 @@ impl ::buffa::Message for NativePayloadField {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.representation.get_or_insert_default(),
+                    self.representation.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -6238,7 +6238,7 @@ impl ::buffa::Message for NativePayloadVariant {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.payload.get_or_insert_default(),
+                    self.payload.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;
@@ -7403,7 +7403,7 @@ impl ::buffa::Message for NativeBorrowedAdapter {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.source.get_or_insert_default(),
+                    self.source.get_or_insert_default_charged(ctx)?,
                     buf,
                     ctx,
                 )?;

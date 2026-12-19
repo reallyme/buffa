@@ -210,7 +210,7 @@ pub mod map_closed {
     pub fn deserialize<'de, C, D>(input: D) -> Result<C, D::Error>
     where
         C: MapStorage + Default,
-        C::Value: Enumeration + Default,
+        C::Value: Enumeration,
         C::Key: FromStr,
         D: Deserializer<'de>,
     {

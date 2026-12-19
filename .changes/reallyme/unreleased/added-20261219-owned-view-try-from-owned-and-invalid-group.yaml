@@ -1,0 +1,3 @@
+kind: Added
+body: "Add `OwnedView::try_from_owned(msg, opts)` to construct an `OwnedView` under explicit `DecodeOptions` (enforcing `max_message_size` before allocating and sharing its implementation with `OwnedView::from_owned`), and add `EncodeError::InvalidGroup(DecodeError)` so `GroupCodec::try_encode` and `try_encode_one` enforce `RECURSION_LIMIT` and report group re-decode failures accurately instead of misreporting them as `MessageTooLarge`."
+time: 2026-12-19T12:18:00.000000+00:00

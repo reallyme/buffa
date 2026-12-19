@@ -277,7 +277,13 @@ impl<'de, 'a, A: EnumAccess<'de>> EnumAccess<'de> for KeyEnumAccess<'a, A> {
                     },
                 )
             })
-            .map_err(KeyErrorReason::Source)
+            .map_err(|error| {
+                if self.expected_error.get() {
+                    KeyErrorReason::Invalid(super::JsonValueError::MapKey)
+                } else {
+                    KeyErrorReason::Source(error)
+                }
+            })
     }
 }
 impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for KeyVariantAccess<'_, A> {
@@ -294,12 +300,15 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for KeyVariantAccess<'_, A> 
         self,
         seed: S,
     ) -> Result<S::Value, Self::Error> {
+        // Redact carrier-level shape errors consistently with `unit_variant`:
+        // a carrier can reject an unexpected tagged variant payload directly
+        // without consulting `KeyVisitor::expecting`.
         self.inner
             .newtype_variant_seed(KeySeedBridge {
                 inner: seed,
                 expected_error: self.expected_error,
             })
-            .map_err(KeyErrorReason::Source)
+            .map_err(|_| KeyErrorReason::Invalid(super::JsonValueError::MapKey))
     }
     fn tuple_variant<V: Visitor<'de>>(
         self,
@@ -314,7 +323,7 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for KeyVariantAccess<'_, A> 
                     expected_error: self.expected_error,
                 },
             )
-            .map_err(KeyErrorReason::Source)
+            .map_err(|_| KeyErrorReason::Invalid(super::JsonValueError::MapKey))
     }
     fn struct_variant<V: Visitor<'de>>(
         self,
@@ -329,7 +338,7 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for KeyVariantAccess<'_, A> 
                     expected_error: self.expected_error,
                 },
             )
-            .map_err(KeyErrorReason::Source)
+            .map_err(|_| KeyErrorReason::Invalid(super::JsonValueError::MapKey))
     }
 }
 
@@ -361,5 +370,135 @@ mod tests {
             .deserialize(SourceFailureAfterValue)
             .unwrap_err();
         assert!(error.is_io());
+    }
+
+    #[test]
+    fn key_variant_access_redacts_carrier_errors_across_all_variant_shapes() {
+        use serde::de::value::Error as ValueError;
+
+        const SECRET: &str = "TOP_SECRET_KEY_PAYLOAD_991";
+
+        #[derive(Debug, PartialEq)]
+        enum AllShapesKey {
+            Unit,
+            Newtype(i32),
+            Tuple(i32, i32),
+            Struct { a: i32 },
+        }
+
+        impl<'de> Deserialize<'de> for AllShapesKey {
+            fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                struct EnumVis;
+                impl<'de> Visitor<'de> for EnumVis {
+                    type Value = AllShapesKey;
+                    fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                        f.write_str("an enum key")
+                    }
+                    fn visit_enum<A: EnumAccess<'de>>(self, data: A) -> Result<Self::Value, A::Error> {
+                        let (tag, variant): (alloc::string::String, _) = data.variant()?;
+                        match tag.as_str() {
+                            "Unit" => variant.unit_variant().map(|()| AllShapesKey::Unit),
+                            "Newtype" => variant.newtype_variant().map(AllShapesKey::Newtype),
+                            "Tuple" => {
+                                struct Tv;
+                                impl<'de> Visitor<'de> for Tv {
+                                    type Value = (i32, i32);
+                                    fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                                        f.write_str("a 2-tuple")
+                                    }
+                                    fn visit_seq<S: SeqAccess<'de>>(self, mut seq: S) -> Result<(i32, i32), S::Error> {
+                                        let a = seq.next_element()?.unwrap_or_default();
+                                        let b = seq.next_element()?.unwrap_or_default();
+                                        Ok((a, b))
+                                    }
+                                }
+                                variant.tuple_variant(2, Tv).map(|(a, b)| AllShapesKey::Tuple(a, b))
+                            }
+                            "Struct" => {
+                                struct Sv;
+                                impl<'de> Visitor<'de> for Sv {
+                                    type Value = i32;
+                                    fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                                        f.write_str("a struct")
+                                    }
+                                    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<i32, M::Error> {
+                                        let mut out = 0;
+                                        while let Some((_k, v)) = map.next_entry::<alloc::string::String, i32>()? {
+                                            out = v;
+                                        }
+                                        Ok(out)
+                                    }
+                                }
+                                variant.struct_variant(&["a"], Sv).map(|a| AllShapesKey::Struct { a })
+                            }
+                            _ => Err(serde::de::Error::custom("unknown tag")),
+                        }
+                    }
+                }
+                deserializer.deserialize_enum("AllShapesKey", &["Unit", "Newtype", "Tuple", "Struct"], EnumVis)
+            }
+        }
+
+        struct LeakingVariant;
+        impl<'de> VariantAccess<'de> for LeakingVariant {
+            type Error = ValueError;
+            fn unit_variant(self) -> Result<(), Self::Error> {
+                Err(serde::de::Error::custom(format!("leaked unit: {SECRET}")))
+            }
+            fn newtype_variant_seed<T: DeserializeSeed<'de>>(self, _seed: T) -> Result<T::Value, Self::Error> {
+                Err(serde::de::Error::custom(format!("leaked newtype: {SECRET}")))
+            }
+            fn tuple_variant<V: Visitor<'de>>(self, _len: usize, _visitor: V) -> Result<V::Value, Self::Error> {
+                Err(serde::de::Error::custom(format!("leaked tuple: {SECRET}")))
+            }
+            fn struct_variant<V: Visitor<'de>>(
+                self,
+                _fields: &'static [&'static str],
+                _visitor: V,
+            ) -> Result<V::Value, Self::Error> {
+                Err(serde::de::Error::custom(format!("leaked struct: {SECRET}")))
+            }
+        }
+
+        struct LeakingEnumAccess(&'static str);
+        impl<'de> EnumAccess<'de> for LeakingEnumAccess {
+            type Error = ValueError;
+            type Variant = LeakingVariant;
+            fn variant_seed<V: DeserializeSeed<'de>>(
+                self,
+                seed: V,
+            ) -> Result<(V::Value, Self::Variant), Self::Error> {
+                let v = seed.deserialize(serde::de::IntoDeserializer::<ValueError>::into_deserializer(self.0))?;
+                Ok((v, LeakingVariant))
+            }
+        }
+
+        struct LeakingEnumDeserializer(&'static str);
+        impl<'de> Deserializer<'de> for LeakingEnumDeserializer {
+            type Error = ValueError;
+            fn deserialize_any<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error> {
+                visitor.visit_enum(LeakingEnumAccess(self.0))
+            }
+            serde::forward_to_deserialize_any! {
+                bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+                bytes byte_buf option unit unit_struct newtype_struct seq tuple tuple_struct
+                map struct enum identifier ignored_any
+            }
+        }
+
+        for tag in ["Unit", "Newtype", "Tuple", "Struct"] {
+            let err = KeySeed::<AllShapesKey>::new()
+                .deserialize(LeakingEnumDeserializer(tag))
+                .expect_err("leaking variant must fail");
+            let disp = err.to_string();
+            let dbg = format!("{err:?}");
+            assert_eq!(disp, super::super::JsonValueError::MapKey.to_string(), "tag={tag}");
+            assert!(!disp.contains(SECRET), "Display leaked secret for {tag}: {disp}");
+            assert!(!dbg.contains(SECRET), "Debug leaked secret for {tag}: {dbg}");
+            assert!(
+                std::error::Error::source(&err).is_none(),
+                "source() must be None for redacted variant error ({tag})"
+            );
+        }
     }
 }

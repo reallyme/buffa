@@ -28,17 +28,17 @@ pub use map::{Map, MapKey};
 pub use owned_view::{GuardedOwnedView, GuardedViewError};
 pub use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Fixed diagnostics used by generated guarded JSON visitors.
+/// Fixed diagnostics used by generated guarded serde visitors.
 #[cfg(feature = "json")]
 #[doc(hidden)]
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum JsonErrorReason {
     /// A typed parser may reject a value before the redacting visitor runs.
-    #[error("invalid JSON for guarded message")]
+    #[error("invalid value for guarded message")]
     InvalidMessage,
     /// Unknown field names can contain caller-provided private data.
-    #[error("unknown JSON field in guarded message")]
+    #[error("unknown field in guarded message")]
     UnknownField,
 }
 

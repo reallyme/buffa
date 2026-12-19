@@ -91,6 +91,11 @@ impl<'a> ::buffa::MessageView<'a> for TypeView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::SourceContextView,
+                            >(),
+                        )?;
                         view.source_context = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::SourceContextView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -1307,6 +1312,11 @@ impl<'a> ::buffa::MessageView<'a> for EnumView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::SourceContextView,
+                            >(),
+                        )?;
                         view.source_context = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::SourceContextView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -2270,6 +2280,11 @@ impl<'a> ::buffa::MessageView<'a> for OptionView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::AnyView,
+                            >(),
+                        )?;
                         view.value = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::AnyView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,

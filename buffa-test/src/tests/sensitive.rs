@@ -421,7 +421,7 @@ fn guarded_unknown_json_diagnostics_do_not_echo_private_field_names() {
         serde_json::from_str::<crate::sensitive_test::DeclaredDefaults>(source).unwrap_err(),
     ] {
         let diagnostic = error.to_string();
-        assert!(diagnostic.contains("unknown JSON field in guarded message"));
+        assert!(diagnostic.contains("unknown field in guarded message"));
         assert!(!diagnostic.contains("private-identifying"));
         assert!(!diagnostic.contains("private-value"));
     }

@@ -2173,12 +2173,7 @@ fn build_to_owned_fields(
     owned_oneof_prefix: &TokenStream,
     oneof_idents: &std::collections::HashMap<usize, proc_macro2::Ident>,
 ) -> Result<Vec<(proc_macro2::Ident, TokenStream)>, CodeGenError> {
-    let MessageScope {
-        ctx,
-        features,
-        proto_fqn,
-        ..
-    } = scope;
+    let MessageScope { ctx, features, .. } = scope;
     let preserve_unknown_fields = scope.preserve_unknown_fields();
     let mut out = Vec::new();
 
@@ -2250,30 +2245,7 @@ fn build_to_owned_fields(
         // which a closure-based `Option::map` cannot propagate — use a `match`
         // for those groups. Scalar-only groups keep `map` (clippy::manual_map
         // fires on the match form when no `?` is present).
-        let guarded = ctx.zeroizes_message(proto_fqn);
-        let has_fallible_variant = group.iter().any(|f| {
-            let t = effective_type(ctx, f, features);
-            if t == Type::TYPE_MESSAGE || t == Type::TYPE_GROUP {
-                return true;
-            }
-            if !guarded {
-                return false;
-            }
-            let Some(fname) = f.name.as_deref() else {
-                return false;
-            };
-            match t {
-                Type::TYPE_BYTES => {
-                    matches!(
-                        crate::impl_message::field_bytes_repr(ctx, proto_fqn, fname),
-                        crate::BytesRepr::Custom(_)
-                    )
-                }
-                Type::TYPE_STRING => !field_string_repr(ctx, proto_fqn, fname).is_default(),
-                _ => false,
-            }
-        });
-        if has_fallible_variant {
+        if has_fallible_oneof_variant_to_owned(scope, &group) {
             out.push((
                 field_ident.clone(),
                 quote! {

@@ -56,6 +56,11 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::NativeAdaptersView,
+                            >(),
+                        )?;
                         view.adapters = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeAdaptersView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -4402,6 +4407,11 @@ impl<'a> ::buffa::MessageView<'a> for NativeLegacySelectorView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::NativeWireEnumView,
+                            >(),
+                        )?;
                         view.wire = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeWireEnumView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -4979,6 +4989,11 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::NativeWireEnumView,
+                            >(),
+                        )?;
                         view.wire = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeWireEnumView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -5000,6 +5015,11 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::NativeErrorMappingView,
+                            >(),
+                        )?;
                         view.error = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeErrorMappingView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -5030,6 +5050,11 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::NativeErrorMappingView,
+                            >(),
+                        )?;
                         view.identifier_error = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeErrorMappingView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -6665,6 +6690,11 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadFieldView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::NativeFieldSourceView,
+                            >(),
+                        )?;
                         view.source = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeFieldSourceView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -6686,6 +6716,11 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadFieldView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::NativePayloadTypeView,
+                            >(),
+                        )?;
                         view.representation = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativePayloadTypeView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -7655,6 +7690,11 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadVariantView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::NativePayloadView,
+                            >(),
+                        )?;
                         view.payload = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativePayloadView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -9144,6 +9184,11 @@ impl<'a> ::buffa::MessageView<'a> for NativeBorrowedAdapterView<'a> {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::NativeBorrowedSourceView,
+                            >(),
+                        )?;
                         view.source = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeBorrowedSourceView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
