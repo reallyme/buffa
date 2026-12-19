@@ -6,6 +6,7 @@ use crate::{DecodeError, ProtoBytes, ProtoString, WirePayload};
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
+use serde::Deserialize;
 
 /// Bytes whose policy hex-encodes, distinguishable from buffa's base64.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -471,4 +472,51 @@ fn container_map_keys_do_not_forward_custom_parser_errors() {
         .to_string();
     assert!(error.starts_with("invalid protobuf map key"), "{error}");
     assert!(!error.contains("private-map-key"), "{error}");
+}
+
+#[test]
+fn singular_policy_helpers_avoid_deserialize_option_echo() {
+    use serde::de::value::{Error, I64Deserializer, StringDeserializer};
+
+    // Deserializers that do not support `deserialize_option` previously fell
+    // through `Option::deserialize` to `invalid type: string "...", expected
+    // option`, echoing the token. `NullableDeserializeSeed` rejects them
+    // without quoting the input.
+    let err = bytes_policy::deserialize::<Hex, _>(StringDeserializer::<Error>::new(
+        "SECRET_INVALID_HEX".into(),
+    ))
+    .unwrap_err()
+    .to_string();
+    assert!(!err.contains("SECRET_INVALID_HEX"), "{err}");
+    assert!(!err.contains("expected option"), "{err}");
+
+    let err = opt_bytes_policy::deserialize::<Hex, _>(StringDeserializer::<Error>::new(
+        "SECRET_OPT_BYTES".into(),
+    ))
+    .unwrap_err()
+    .to_string();
+    assert!(!err.contains("SECRET_OPT_BYTES"), "{err}");
+    assert!(!err.contains("expected option"), "{err}");
+
+    let err = string_policy::deserialize::<Tilde, _>(StringDeserializer::<Error>::new(
+        "SECRET_STRING_POLICY".into(),
+    ))
+    .unwrap_err()
+    .to_string();
+    assert!(!err.contains("SECRET_STRING_POLICY"), "{err}");
+    assert!(!err.contains("expected option"), "{err}");
+
+    let err = opt_string_policy::deserialize::<Tilde, _>(StringDeserializer::<Error>::new(
+        "SECRET_NO_TILDE".into(),
+    ))
+    .unwrap_err()
+    .to_string();
+    assert!(!err.contains("SECRET_NO_TILDE"), "{err}");
+    assert!(!err.contains("expected option"), "{err}");
+
+    let err = opt_bytes_policy::deserialize::<Hex, _>(I64Deserializer::<Error>::new(987654321))
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("987654321"), "{err}");
+    assert!(!err.contains("expected option"), "{err}");
 }

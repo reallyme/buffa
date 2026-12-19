@@ -2726,3 +2726,42 @@ fn handwritten_enum_without_null_metadata_rejects_sequence_nulls() {
         );
     }
 }
+
+#[test]
+fn nullable_helpers_avoid_deserialize_option_echo() {
+    use serde::de::value::{Error, I64Deserializer, StringDeserializer};
+
+    // `null_as_default`, `opt_enum`, and `opt_closed_enum` route through
+    // `NullableDeserializeSeed` instead of `Option::deserialize`, so
+    // deserializers without `deserialize_option` never echo tokens in
+    // `invalid type: ..., expected option`.
+    let err = null_as_default::<_, String>(StringDeserializer::<Error>::new(
+        "SECRET_NULL_AS_DEFAULT".into(),
+    ))
+    .unwrap_err()
+    .to_string();
+    assert!(!err.contains("SECRET_NULL_AS_DEFAULT"), "{err}");
+    assert!(!err.contains("expected option"), "{err}");
+
+    let err = opt_enum::deserialize::<Color, _>(StringDeserializer::<Error>::new(
+        "SECRET_ENUM_TOKEN".into(),
+    ))
+    .unwrap_err()
+    .to_string();
+    assert!(!err.contains("SECRET_ENUM_TOKEN"), "{err}");
+    assert!(!err.contains("expected option"), "{err}");
+
+    let err = opt_closed_enum::deserialize::<Color, _>(StringDeserializer::<Error>::new(
+        "SECRET_CLOSED_ENUM".into(),
+    ))
+    .unwrap_err()
+    .to_string();
+    assert!(!err.contains("SECRET_CLOSED_ENUM"), "{err}");
+    assert!(!err.contains("expected option"), "{err}");
+
+    let err = opt_closed_enum::deserialize::<Color, _>(I64Deserializer::<Error>::new(987654321))
+        .unwrap_err()
+        .to_string();
+    assert!(!err.contains("987654321"), "{err}");
+    assert!(!err.contains("expected option"), "{err}");
+}

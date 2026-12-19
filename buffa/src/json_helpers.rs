@@ -1468,7 +1468,11 @@ where
     D: serde::Deserializer<'de>,
     T: Default + serde::Deserialize<'de>,
 {
-    <Option<T> as serde::Deserialize>::deserialize(d).map(|opt| opt.unwrap_or_default())
+    serde::de::DeserializeSeed::deserialize(
+        NullableDeserializeSeed(DefaultDeserializeSeed::<T>::new()),
+        d,
+    )
+    .map(Option::unwrap_or_default)
 }
 
 // ── shared helper: parse string as integer, accepting floats/exponentials ────
@@ -2700,7 +2704,12 @@ pub mod opt_enum {
         d: D,
     ) -> Result<Option<crate::EnumValue<E>>, D::Error> {
         // First, deserialize the raw value. null → None immediately.
-        let raw: Option<super::BufferedValue> = serde::Deserialize::deserialize(d)?;
+        let raw = serde::de::DeserializeSeed::deserialize(
+            super::NullableDeserializeSeed(
+                super::DefaultDeserializeSeed::<super::BufferedValue>::new(),
+            ),
+            d,
+        )?;
         let raw = match raw {
             Some(super::BufferedValue(v)) => v,
             None => return Ok(None),
@@ -3027,7 +3036,12 @@ pub mod opt_closed_enum {
     pub fn deserialize<'de, E: crate::Enumeration + Default, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Option<E>, D::Error> {
-        let raw: Option<super::BufferedValue> = serde::Deserialize::deserialize(d)?;
+        let raw = serde::de::DeserializeSeed::deserialize(
+            super::NullableDeserializeSeed(
+                super::DefaultDeserializeSeed::<super::BufferedValue>::new(),
+            ),
+            d,
+        )?;
         let raw = match raw {
             Some(super::BufferedValue(v)) => v,
             None => return Ok(None),

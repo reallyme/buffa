@@ -46,7 +46,7 @@ use core::fmt::Display;
 use core::marker::PhantomData;
 use core::str::FromStr;
 use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer};
-use serde::{Deserialize, Serialize, Serializer};
+use serde::{Serialize, Serializer};
 
 /// Fixed rejection reason for views whose message export policy forbids JSON.
 #[doc(hidden)]
@@ -210,7 +210,6 @@ macro_rules! policy_plumbing {
     (
         trait: $trait:ident,
         borrowed: $borrowed:ty,
-        owned: $owned:ident,
         singular: $singular:ident,
         optional: $optional:ident,
         adapter: $adapter:ident,
@@ -218,16 +217,6 @@ macro_rules! policy_plumbing {
         seed: $seed:ident,
         $(,)?
     ) => {
-        /// Owned value deserialized through its policy, so that
-        /// `Option<_>` handles JSON `null` before the policy runs.
-        struct $owned<T>(T);
-
-        impl<'de, T: $trait> Deserialize<'de> for $owned<T> {
-            fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                T::deserialize_json(d).map($owned)
-            }
-        }
-
         /// Serde with-module for an implicit-presence field whose type implements
         /// this policy trait. JSON `null` deserializes to the default value.
         #[doc(hidden)]
@@ -243,8 +232,11 @@ macro_rules! policy_plumbing {
             /// Deserialize through the type's policy, mapping `null` to the
             /// default value.
             pub fn deserialize<'de, T: $trait, D: Deserializer<'de>>(d: D) -> Result<T, D::Error> {
-                <Option<super::$owned<T>> as serde::Deserialize>::deserialize(d)
-                    .map(|value| value.map(|owned| owned.0).unwrap_or_default())
+                serde::de::DeserializeSeed::deserialize(
+                    crate::json_helpers::NullableDeserializeSeed(super::$seed::<T>::new()),
+                    d,
+                )
+                .map(Option::unwrap_or_default)
             }
         }
 
@@ -270,8 +262,10 @@ macro_rules! policy_plumbing {
             pub fn deserialize<'de, T: $trait, D: Deserializer<'de>>(
                 d: D,
             ) -> Result<Option<T>, D::Error> {
-                <Option<super::$owned<T>> as serde::Deserialize>::deserialize(d)
-                    .map(|value| value.map(|owned| owned.0))
+                serde::de::DeserializeSeed::deserialize(
+                    crate::json_helpers::NullableDeserializeSeed(super::$seed::<T>::new()),
+                    d,
+                )
             }
         }
 
@@ -346,7 +340,6 @@ macro_rules! policy_plumbing {
 policy_plumbing! {
     trait: ProtoBytesJson,
     borrowed: [u8],
-    owned: OwnedBytes,
     singular: bytes_policy,
     optional: opt_bytes_policy,
     adapter: BytesPolicyJson,
@@ -357,7 +350,6 @@ policy_plumbing! {
 policy_plumbing! {
     trait: ProtoStringJson,
     borrowed: str,
-    owned: OwnedString,
     singular: string_policy,
     optional: opt_string_policy,
     adapter: StringPolicyJson,
