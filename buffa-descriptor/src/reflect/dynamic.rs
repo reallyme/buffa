@@ -124,6 +124,12 @@ impl PartialEq for DynamicMessage {
     }
 }
 
+/// Estimated heap allocation for the first leaf node of a nested
+/// `DynamicMessage`'s `fields: BTreeMap<u32, Value>` (`B = 6` -> 11 key/value
+/// slots in Rust's `alloc::collections::BTreeMap`).
+pub(super) const DYNAMIC_BTREE_LEAF_BYTES: usize =
+    11 * (core::mem::size_of::<u32>() + core::mem::size_of::<Value>());
+
 impl DynamicMessage {
     /// Create an empty dynamic message for the given message type.
     #[must_use]
@@ -368,33 +374,77 @@ impl DynamicMessage {
     }
 
     fn merge_buf(&mut self, buf: &mut impl Buf, ctx: DecodeContext<'_>) -> Result<(), DecodeError> {
-        self.normalizing(|s| s.merge_buf_fields(buf, ctx))
+        self.normalizing(|s| s.merge_buf_fields(buf, ctx, false))
     }
 
-    /// Run a field loop, then restore the sorted invariant on every map field.
+    /// Run a top-level field loop, then restore the sorted invariant on every
+    /// map field throughout the decoded message tree in one post-order pass.
     ///
-    /// Map entries are appended unsorted during a loop and sorted once at the
-    /// end, so every loop over `merge_one_field` must go through here — on the
-    /// error path too, or a partially-decoded message escapes with maps whose
-    /// binary-search lookups silently miss.
+    /// Map entries are appended unsorted during decode and sorted once at the
+    /// end of the top-level decode — NOT after every repeated occurrence of a
+    /// singular sub-message — avoiding `O(n^2)` re-normalization when a
+    /// singular message field containing a map is merged repeatedly. Runs on
+    /// the error path too so a partially-decoded message never escapes with
+    /// unsorted maps.
     fn normalizing<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
         let result = f(self);
+        self.normalize_maps_recursive();
+        result
+    }
+
+    fn normalize_maps_recursive(&mut self) {
         for value in self.fields.values_mut() {
-            if let Value::Map(m) = value {
-                m.normalize();
+            match value {
+                Value::Map(m) => {
+                    m.normalize();
+                    for (_, v) in m.entries_mut() {
+                        if let Value::Message(sub) = v {
+                            sub.normalize_maps_recursive();
+                        }
+                    }
+                }
+                Value::Message(sub) => sub.normalize_maps_recursive(),
+                Value::List(items) => {
+                    for item in items {
+                        if let Value::Message(sub) = item {
+                            sub.normalize_maps_recursive();
+                        }
+                    }
+                }
+                _ => {}
             }
         }
-        result
+    }
+
+    /// Charge the `BTreeMap` leaf-node allocation the first time a nested
+    /// `DynamicMessage` transitions from zero fields to non-empty.
+    #[inline]
+    fn charge_nested_fields_alloc(
+        &self,
+        is_nested: bool,
+        ctx: DecodeContext<'_>,
+    ) -> Result<(), DecodeError> {
+        if is_nested && self.fields.is_empty() {
+            ctx.register_element_memory(DYNAMIC_BTREE_LEAF_BYTES)?;
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "json")]
+    #[inline]
+    pub(super) fn has_no_fields(&self) -> bool {
+        self.fields.is_empty()
     }
 
     fn merge_buf_fields(
         &mut self,
         buf: &mut impl Buf,
         ctx: DecodeContext<'_>,
+        is_nested: bool,
     ) -> Result<(), DecodeError> {
         while buf.has_remaining() {
             let tag = Tag::decode(buf)?;
-            self.merge_one_field(tag, buf, ctx)?;
+            self.merge_one_field(tag, buf, ctx, is_nested)?;
         }
         Ok(())
     }
@@ -405,8 +455,9 @@ impl DynamicMessage {
         buf: &mut impl Buf,
         group_field_number: u32,
         ctx: DecodeContext<'_>,
+        is_nested: bool,
     ) -> Result<(), DecodeError> {
-        self.normalizing(|s| loop {
+        loop {
             let tag = Tag::decode(buf)?;
             if tag.wire_type() == WireType::EndGroup {
                 if tag.field_number() != group_field_number {
@@ -414,8 +465,8 @@ impl DynamicMessage {
                 }
                 return Ok(());
             }
-            s.merge_one_field(tag, buf, ctx)?;
-        })
+            self.merge_one_field(tag, buf, ctx, is_nested)?;
+        }
     }
 
     fn merge_one_field(
@@ -423,6 +474,7 @@ impl DynamicMessage {
         tag: Tag,
         buf: &mut impl Buf,
         ctx: DecodeContext<'_>,
+        is_nested: bool,
     ) -> Result<(), DecodeError> {
         let number = tag.field_number();
         // Take the FieldDescriptor by index to avoid borrowing the
@@ -464,6 +516,7 @@ impl DynamicMessage {
             if let Some(oi) = oneof_index {
                 self.clear_other_oneof_members(oi, number);
             }
+            self.charge_nested_fields_alloc(is_nested, ctx)?;
             self.fields.insert(number, Value::EnumNumber(raw));
             return Ok(());
         }
@@ -484,7 +537,12 @@ impl DynamicMessage {
                         // Decode the new bytes into the existing message.
                         return self.merge_into_existing_message(number, midx, tag, buf, ctx);
                     }
+                    // Charge the new singular sub-message's `Value` slot before
+                    // descending so trees of singular sub-messages cannot bypass
+                    // the element-memory budget.
+                    ctx.register_element_memory(core::mem::size_of::<Value>())?;
                 }
+                self.charge_nested_fields_alloc(is_nested, ctx)?;
                 // Decode before clearing: a replacement that fails to decode
                 // must leave the oneof member that is currently set intact.
                 let v = self.decode_element(sk, tag, buf, ctx)?;
@@ -497,9 +555,11 @@ impl DynamicMessage {
                 self.fields.insert(number, v);
             }
             FieldKind::List(sk) => {
+                self.charge_nested_fields_alloc(is_nested, ctx)?;
                 self.merge_list_field(number, sk, enum_type, tag, buf, ctx)?;
             }
             FieldKind::Map { key, value } => {
+                self.charge_nested_fields_alloc(is_nested, ctx)?;
                 self.merge_map_field(number, key, value, tag, buf, ctx)?;
             }
         }
@@ -551,9 +611,9 @@ impl DynamicMessage {
                     return Err(DecodeError::UnexpectedEof);
                 }
                 let mut sub = buf.copy_to_bytes(len);
-                existing.merge_buf(&mut sub, ctx)
+                existing.merge_buf_fields(&mut sub, ctx, true)
             }
-            WireType::StartGroup => existing.merge_group(buf, tag.field_number(), ctx),
+            WireType::StartGroup => existing.merge_group(buf, tag.field_number(), ctx, true),
             wt => Err(DecodeError::WireTypeMismatch {
                 field_number: number,
                 expected: WireType::LengthDelimited as u8,
@@ -930,9 +990,9 @@ impl DynamicMessage {
                     return Err(DecodeError::UnexpectedEof);
                 }
                 let mut sub = buf.copy_to_bytes(len);
-                nested.merge_buf(&mut sub, ctx)
+                nested.merge_buf_fields(&mut sub, ctx, true)
             }
-            WireType::StartGroup => nested.merge_group(buf, tag.field_number(), ctx),
+            WireType::StartGroup => nested.merge_group(buf, tag.field_number(), ctx, true),
             _ => Err(DecodeError::WireTypeMismatch {
                 field_number: tag.field_number(),
                 expected: WireType::LengthDelimited as u8,

@@ -614,15 +614,18 @@ impl DynamicMessageSeed {
     /// Set the element-memory limit for this parse (default:
     /// [`buffa::DEFAULT_ELEMENT_MEMORY_LIMIT`], 32 MiB).
     ///
-    /// The limit bounds the repeated elements and map entries the parse
-    /// builds, not how much JSON it reads. Each repeated element (scalars
-    /// included), `ListValue` element and `FieldMask` path is charged the
-    /// size of a [`Value`], and each map entry and `Struct` member the size
-    /// of a [`MapKey`] plus a [`Value`]. These are the charges the reflective
-    /// binary decoder applies. With the default, that is about half a
-    /// million repeated elements on a 64-bit target. One budget covers the
-    /// whole parse: nested messages and `Any` payloads draw on it. Exceeding
-    /// it is an error, which
+    /// The limit bounds the repeated elements, map entries, singular
+    /// sub-messages, and nested field-map allocations the parse builds, not how
+    /// much JSON it reads. Each repeated element (scalars included), singular
+    /// sub-message, `ListValue` element and `FieldMask` path is charged the
+    /// size of a [`Value`], each map entry and `Struct` member the size of a
+    /// [`MapKey`] plus a [`Value`], and the first field inserted into any
+    /// nested [`DynamicMessage`] is charged the estimated leaf allocation of
+    /// its field map (`11 * (size_of::<u32>() + size_of::<Value>())`). These
+    /// match the charges the reflective binary decoder applies. With the
+    /// default, that is about half a million empty repeated elements on a
+    /// 64-bit target. One budget covers the whole parse: nested messages and
+    /// `Any` payloads draw on it. Exceeding it is an error, which
     /// [`is_element_memory_limit_error`](Self::is_element_memory_limit_error)
     /// identifies. Pass `usize::MAX` for no limit.
     ///
@@ -651,9 +654,9 @@ impl DynamicMessageSeed {
     /// A message costs more inside an `Any` than as a field of its own type.
     /// Where a [`Value`] is 64 bytes and a [`MapKey`] 24, as on a 64-bit
     /// target with a current compiler, the default lets a payload of
-    /// singular fields buffer 381,300 members. A payload that is one
-    /// repeated field of scalars can have about 262,000 elements, because
-    /// each is charged in the buffer and again in the message.
+    /// singular fields buffer ~381,000 members. A payload that is one
+    /// repeated field of scalars can have ~262,000 elements, because each is
+    /// charged in the buffer and again in the message.
     #[must_use]
     pub fn with_element_memory_limit(mut self, bytes: usize) -> Self {
         self.element_memory_limit = bytes;
@@ -980,6 +983,9 @@ impl<'de> Visitor<'de> for MessageVisitor<'_> {
                 if self.pool.message(self.msg_idx).field(number).is_some()
                     || self.pool.extension_for(self.msg_idx, number).is_some()
                 {
+                    if self.depth < RECURSION_LIMIT && msg.has_no_fields() {
+                        charge(self.budget, super::dynamic::DYNAMIC_BTREE_LEAF_BYTES)?;
+                    }
                     msg.insert_value(number, v);
                 }
             }
@@ -1012,6 +1018,7 @@ impl<'de> DeserializeSeed<'de> for FieldSeed<'_> {
                 flags: self.flags,
                 budget: self.budget,
                 depth: self.depth,
+                charge_singular_message: true,
             }
             .deserialize(d),
             FieldKind::List(sk) => {
@@ -1056,6 +1063,9 @@ struct SingularSeed<'a> {
     flags: ParseFlags,
     budget: &'a Cell<usize>,
     depth: u32,
+    /// True for singular message fields (false inside repeated/map containers,
+    /// which charge `size_of::<Value>()` per element/entry themselves).
+    charge_singular_message: bool,
 }
 
 impl<'de> DeserializeSeed<'de> for SingularSeed<'_> {
@@ -1071,6 +1081,9 @@ impl<'de> DeserializeSeed<'de> for SingularSeed<'_> {
                 // `null_value` member, not "unset" — dispatch straight to the
                 // WKT seed so its visitor sees the unit token.
                 if self.pool.message(midx).full_name == "google.protobuf.Value" {
+                    if self.charge_singular_message {
+                        charge(self.budget, core::mem::size_of::<Value>())?;
+                    }
                     return NestedSeed {
                         pool: Arc::clone(self.pool),
                         msg_idx: midx,
@@ -1088,6 +1101,7 @@ impl<'de> DeserializeSeed<'de> for SingularSeed<'_> {
                     flags: self.flags,
                     budget: self.budget,
                     depth: inner_depth,
+                    charge_singular_message: self.charge_singular_message,
                 })
             }
         }
@@ -1127,6 +1141,7 @@ struct NestedMessageVisitor<'a> {
     flags: ParseFlags,
     budget: &'a Cell<usize>,
     depth: u32,
+    charge_singular_message: bool,
 }
 
 impl<'de> Visitor<'de> for NestedMessageVisitor<'_> {
@@ -1145,6 +1160,9 @@ impl<'de> Visitor<'de> for NestedMessageVisitor<'_> {
     }
 
     fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        if self.charge_singular_message {
+            charge(self.budget, core::mem::size_of::<Value>())?;
+        }
         NestedSeed {
             pool: Arc::clone(self.pool),
             msg_idx: self.midx,
@@ -1510,6 +1528,7 @@ impl<'de> Visitor<'de> for ListVisitor<'_> {
             flags: self.flags,
             budget: self.budget,
             depth: self.depth,
+            charge_singular_message: false,
         })? {
             // Per the spec, repeated fields cannot contain null elements.
             let v = v.ok_or_else(|| de::Error::custom("null element in repeated field"))?;
@@ -1564,6 +1583,7 @@ impl<'de> Visitor<'de> for MapFieldVisitor<'_> {
                 flags: self.flags,
                 budget: self.budget,
                 depth: self.depth,
+                charge_singular_message: false,
             })?;
             let v = v.ok_or_else(|| de::Error::custom("null value in map field"))?;
             charge(

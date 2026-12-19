@@ -1611,9 +1611,12 @@ pub(crate) fn scalar_decode_arm(
                     #some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    ::core::option::Option::None => view.#ident = ::buffa::MessageFieldView::set(
-                        <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
-                    ),
+                    ::core::option::Option::None => {
+                        ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
+                        view.#ident = ::buffa::MessageFieldView::set(
+                            <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
+                        );
+                    }
                 }
             }
         }
@@ -1626,9 +1629,12 @@ pub(crate) fn scalar_decode_arm(
                     #some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    ::core::option::Option::None => view.#ident = ::buffa::MessageFieldView::set(
-                        <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
-                    ),
+                    ::core::option::Option::None => {
+                        ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
+                        view.#ident = ::buffa::MessageFieldView::set(
+                            <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
+                        );
+                    }
                 }
             }
         }

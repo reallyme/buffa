@@ -42,8 +42,10 @@ const ANY_FDS_BYTES: &[u8] = include_bytes!("protos/json_any_test.fds");
 /// json_struct_test.proto`
 const STRUCT_FDS_BYTES: &[u8] = include_bytes!("protos/json_struct_test.fds");
 
-/// One repeated element costs a `Value` slot, as in `reflect/dynamic.rs`.
+/// One repeated element or singular sub-message costs a `Value` slot, as in `reflect/dynamic.rs`.
 const ELEMENT: usize = size_of::<Value>();
+/// Estimated first `BTreeMap` leaf allocation of a non-empty nested `DynamicMessage`.
+const NESTED_FIELDS: usize = 11 * (size_of::<u32>() + size_of::<Value>());
 /// One map entry costs a key slot plus a value slot, likewise.
 const MAP_ENTRY: usize = size_of::<MapKey>() + size_of::<Value>();
 /// The buffer an `Any` payload is read into costs a map entry for each object
@@ -193,7 +195,8 @@ fn map_entries_are_charged_a_key_slot_plus_a_value_slot() {
 #[test]
 fn field_mask_paths_are_charged() {
     let p = pool(FDS_BYTES);
-    let budget = 4 * ELEMENT;
+    // Singular FieldMask sub-message slot + 4 paths.
+    let budget = ELEMENT + 4 * ELEMENT;
 
     let fits = r#"{"fFieldMask":"a,b,c,d"}"#;
     parse_with_limit(&p, "reflect.test.Scalars", fits, budget).expect("4 paths fit");
@@ -239,11 +242,17 @@ fn struct_members_and_list_value_elements_are_charged() {
 fn value_typed_fields_are_charged_on_the_parse_budget() {
     let p = pool(STRUCT_FDS_BYTES);
 
-    // Singular `Value` holding an object: charged as `Struct` members.
+    // Singular `Value` holding an object: singular sub-message slot + 2 `Struct` members.
     let singular = r#"{"value":{"a":1,"b":2}}"#;
-    parse_with_limit(&p, "reflect.json.Payload", singular, 2 * MAP_ENTRY).expect("2 members fit");
-    let err = parse_with_limit(&p, "reflect.json.Payload", singular, 2 * MAP_ENTRY - 1)
-        .expect_err("2 members do not fit in less");
+    parse_with_limit(&p, "reflect.json.Payload", singular, ELEMENT + 2 * MAP_ENTRY)
+        .expect("2 members fit");
+    let err = parse_with_limit(
+        &p,
+        "reflect.json.Payload",
+        singular,
+        ELEMENT + 2 * MAP_ENTRY - 1,
+    )
+    .expect_err("2 members do not fit in less");
     assert_over_budget(&err);
 
     // `repeated Value`: charged by the ordinary repeated path, one slot each.
@@ -292,10 +301,9 @@ fn any_payloads_continue_the_outer_budget() {
     );
     let json = format!(r#"{{"payload":{inner}}}"#);
 
-    // The buffer holds 2 members (`@type`, `nestedType`) and the 8
-    // `nestedType` elements. The decode then builds the 8 elements while the
-    // buffer is held.
-    let peak = 2 * BUFFERED_MEMBER + 8 * BUFFERED_ELEMENT + 8 * ELEMENT;
+    // Singular `payload` (`ELEMENT`), buffer (2 members + 8 elements), inner
+    // `DescriptorProto`'s non-empty field map (`NESTED_FIELDS`), and 8 elements.
+    let peak = ELEMENT + 2 * BUFFERED_MEMBER + 8 * BUFFERED_ELEMENT + NESTED_FIELDS + 8 * ELEMENT;
     parse_with_limit(&p, "reflect.opt.Envelope", &json, peak)
         .expect("the buffer and the 8 elements fit");
 
@@ -326,13 +334,15 @@ fn the_budget_error_is_identifiable_through_nested_any_layers() {
         r#"{{"payload":{{"@type":"type.googleapis.com/reflect.opt.Envelope","payload":{descriptor}}}}}"#
     );
 
-    // The outer buffer holds its two members, the inner payload's two members
-    // and the 2 `nestedType` elements. Decoding it reaches the inner `Any`,
-    // which buffers its own 2 members and 2 elements, and then builds the 2
-    // elements. All three are held at once.
+    // Two singular `payload` slots (`2 * ELEMENT`), outer buffer (held until
+    // the inner `Envelope` finishes), plus the larger of (a) `inner_buffer`
+    // while `DescriptorProto` decodes or (b) `Envelope`'s `NESTED_FIELDS`
+    // charged right after `inner_buffer` is refunded, plus `DescriptorProto`'s
+    // `NESTED_FIELDS` and its 2 `nestedType` elements.
     let outer_buffer = 4 * BUFFERED_MEMBER + 2 * BUFFERED_ELEMENT;
     let inner_buffer = 2 * BUFFERED_MEMBER + 2 * BUFFERED_ELEMENT;
-    let peak = outer_buffer + inner_buffer + 2 * ELEMENT;
+    let peak =
+        2 * ELEMENT + outer_buffer + inner_buffer.max(NESTED_FIELDS) + NESTED_FIELDS + 2 * ELEMENT;
     parse_with_limit(&p, "reflect.opt.Envelope", &json, peak)
         .expect("both buffers and the 2 elements fit");
     let err = parse_with_limit(&p, "reflect.opt.Envelope", &json, peak - 1)
@@ -365,9 +375,10 @@ fn an_any_buffer_is_charged_even_when_the_decode_is_not() {
     let json =
         r#"{"payload":{"@type":"type.googleapis.com/google.protobuf.DescriptorProto","name":"X"}}"#;
 
-    parse_with_limit(&p, "reflect.opt.Envelope", json, 2 * BUFFERED_MEMBER)
-        .expect("the two-member buffer fits");
-    let err = parse_with_limit(&p, "reflect.opt.Envelope", json, 2 * BUFFERED_MEMBER - 1)
+    // Singular `payload` slot + 2-member buffer + inner `DescriptorProto` field-map leaf.
+    let exact = ELEMENT + 2 * BUFFERED_MEMBER + NESTED_FIELDS;
+    parse_with_limit(&p, "reflect.opt.Envelope", json, exact).expect("the two-member buffer fits");
+    let err = parse_with_limit(&p, "reflect.opt.Envelope", json, exact - 1)
         .expect_err("the buffer's second member does not fit");
     assert_over_budget(&err);
 }
@@ -389,12 +400,13 @@ fn the_default_limit_covers_an_any_buffer_and_its_message_together() {
         format!(r#"{{"payload":{payload}}}"#)
     };
 
-    // The buffer holds 2 members and `n` elements, and the decode builds `n`.
+    // Singular `payload` slot + buffer (2 members + `n` elements) + inner field map + `n` elements.
     let limit = buffa::DEFAULT_ELEMENT_MEMORY_LIMIT;
-    let n = (limit - 2 * BUFFERED_MEMBER) / (BUFFERED_ELEMENT + ELEMENT);
-    // The `with_element_memory_limit` documentation gives this capacity.
+    let fixed = ELEMENT + 2 * BUFFERED_MEMBER + NESTED_FIELDS;
+    let n = (limit - fixed) / (BUFFERED_ELEMENT + ELEMENT);
+    // The `with_element_memory_limit` documentation gives this capacity (~262k).
     #[cfg(target_pointer_width = "64")]
-    assert_eq!(n, 262_142);
+    assert_eq!(n, 262_136);
 
     DynamicMessage::from_json(Arc::clone(&p), idx, &json(n)).expect("n elements fit");
     let err = DynamicMessage::from_json(p, idx, &json(n + 1))
@@ -421,10 +433,12 @@ fn the_default_limit_covers_an_any_buffer_of_singular_fields() {
         format!(r#"{{"payload":{payload}}}"#)
     };
 
-    let members = buffa::DEFAULT_ELEMENT_MEMORY_LIMIT / BUFFERED_MEMBER;
-    // The `with_element_memory_limit` documentation gives this capacity.
+    // Singular `payload` slot + `@type` + repeated `name` buffer members
+    // (`names + 1` members total) + inner `DescriptorProto` field-map leaf
+    // (charged while the buffer is still held).
+    let members = (buffa::DEFAULT_ELEMENT_MEMORY_LIMIT - ELEMENT - NESTED_FIELDS) / BUFFERED_MEMBER;
     #[cfg(target_pointer_width = "64")]
-    assert_eq!(members, 381_300);
+    assert_eq!(members, 381_291);
 
     DynamicMessage::from_json(Arc::clone(&p), idx, &json(members - 1))
         .expect("the members fit the default limit");
@@ -472,7 +486,7 @@ fn a_value_wrapped_any_payload_is_charged_at_each_layer() {
 
     let outer_buffer = 4 * BUFFERED_MEMBER + BUFFERED_ELEMENT;
     let inner_buffer = 2 * BUFFERED_MEMBER + BUFFERED_ELEMENT;
-    let peak = outer_buffer + inner_buffer + ELEMENT;
+    let peak = ELEMENT + outer_buffer + inner_buffer + NESTED_FIELDS + ELEMENT;
     parse_with_limit(&p, "reflect.json.Batch", json, peak).expect("both buffers fit");
     let err =
         parse_with_limit(&p, "reflect.json.Batch", json, peak - 1).expect_err("one byte short");
@@ -496,11 +510,10 @@ fn an_ignored_unknown_member_of_an_any_is_charged_while_it_is_buffered() {
             ))
     };
 
-    // The buffer holds the members `@type`, `value` and `junk`, and the three
-    // elements of `junk`. The 2 `xs` elements fit after that charge is
-    // returned.
-    let buffer = 3 * BUFFERED_MEMBER + 3 * BUFFERED_ELEMENT;
-    assert!(buffer > 2 * ELEMENT);
+    // Singular `payload` slot + buffer (3 members + 3 elements). After refund,
+    // `ELEMENT + 2 * ELEMENT` remains.
+    let buffer = ELEMENT + 3 * BUFFERED_MEMBER + 3 * BUFFERED_ELEMENT;
+    assert!(buffer > 3 * ELEMENT);
     parse(buffer).expect("the buffer fits");
     let err = parse(buffer - 1).expect_err("one byte short");
     assert_over_budget(&err);
@@ -519,18 +532,20 @@ fn an_any_buffer_charge_is_returned_after_its_payload_is_decoded() {
     );
 
     // Each payload buffers 2 members (`@type`, `xs`) and three elements, and
-    // keeps 4 elements: its three `xs` elements, and its own slot in
-    // `payloads`. The third payload peaks at the 8 elements kept before it,
-    // its buffer and its 3 elements.
+    // keeps `NESTED_FIELDS + 4 * ELEMENT`: its inner `Batch` field map, its
+    // three `xs` elements, and its own slot in `payloads`. The third payload
+    // peaks at the two prior payloads kept before it, its buffer, its inner
+    // field map, and its 3 elements.
     let buffer = 2 * BUFFERED_MEMBER + 3 * BUFFERED_ELEMENT;
-    let peak = 8 * ELEMENT + buffer + 3 * ELEMENT;
+    let per_kept = NESTED_FIELDS + 4 * ELEMENT;
+    let peak = 2 * per_kept + buffer + NESTED_FIELDS + 3 * ELEMENT;
     parse_with_limit(&p, "reflect.json.Batch", &json, peak).expect("one buffer at a time fits");
     let err = parse_with_limit(&p, "reflect.json.Batch", &json, peak - 1)
         .expect_err("one byte short at the third payload");
     assert_over_budget(&err);
     // Three buffers that stayed charged would need more than that with the
-    // 12 elements the parse keeps.
-    assert!(3 * buffer + 12 * ELEMENT > peak);
+    // kept state.
+    assert!(3 * buffer + 3 * per_kept > peak);
 }
 
 /// The buffer is charged on top of what the parse has kept so far, so an
@@ -542,9 +557,10 @@ fn an_any_buffer_is_charged_on_top_of_the_elements_kept_before_it() {
     let payload = r#""payload":{"@type":"type.googleapis.com/reflect.json.Batch","xs":[1]}"#;
     let xs = r#""xs":[1,2]"#;
 
-    // `Any` first: the buffer holds 2 members and 1 element, and the decode
-    // builds 1 element. The buffer's charge is returned before `xs` adds 2.
-    let any_alone = 2 * BUFFERED_MEMBER + BUFFERED_ELEMENT + ELEMENT;
+    // `Any` first: singular `payload` slot + buffer (2 members + 1 element) +
+    // inner `Batch` field map + 1 element. The buffer's charge is returned
+    // before `xs` adds 2.
+    let any_alone = ELEMENT + 2 * BUFFERED_MEMBER + BUFFERED_ELEMENT + NESTED_FIELDS + ELEMENT;
     let any_first = format!("{{{payload},{xs}}}");
     parse_with_limit(&p, "reflect.json.Batch", &any_first, any_alone).expect("the Any fits");
     let err = parse_with_limit(&p, "reflect.json.Batch", &any_first, any_alone - 1)
@@ -641,15 +657,16 @@ fn from_json_with_element_memory_limit_applies_the_limit() {
     };
     let json = repeat_json(r#"{"inners":["#, r#"{"id":"a"}"#, 3, "]}");
 
-    // At the limit, the result is what `from_json` builds.
-    let limited = parse(&json, 3 * ELEMENT).expect("3 elements fit");
+    // At the limit (3 list slots + 3 non-empty nested `Inner` field maps),
+    // the result is what `from_json` builds.
+    let exact = 3 * (ELEMENT + NESTED_FIELDS);
+    let limited = parse(&json, exact).expect("3 elements fit");
     let default = DynamicMessage::from_json(Arc::clone(&p), idx, &json).unwrap();
     assert_eq!(limited.to_json().unwrap(), default.to_json().unwrap());
     assert_eq!(limited.encode_to_vec(), default.encode_to_vec());
 
-    // One byte short of three slots, the parse fails with the identifiable
-    // budget error.
-    let err = parse(&json, 3 * ELEMENT - 1).expect_err("3 elements do not fit in less");
+    // One byte short, the parse fails with the identifiable budget error.
+    let err = parse(&json, exact - 1).expect_err("3 elements do not fit in less");
     assert_over_budget(&err);
 
     // A zero limit refuses the first element and admits a message with none,
