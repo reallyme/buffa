@@ -7,6 +7,18 @@ Versioning is independent of upstream. Compatible updates increment the patch ve
 
 Release 0.1.3 is an explicit exception to patch compatibility: it raises the MSRV to Rust 1.100, changes external integration lines, and removes ordinary owned-view wrappers for messages that opt into cleanup. Its Breaking changes section records the required migration.
 
+## [0.1.5] - 2026-12-19
+
+### Changed
+
+- Update the `bsr-quickstart` example and CI consumer check to use the published ReallyMe Buffa 0.1.4 runtimes and local generators.
+
+### Security
+
+- Enforce `element_memory_limit`, `recursion_limit`, and `max_message_size` on generated-message JSON and YAML decoding (upstream #330 / PR #876), with full adversarial hardening: add `element_memory_limit` (default `DEFAULT_ELEMENT_MEMORY_LIMIT`, 32 MiB), `recursion_limit` (default `RECURSION_LIMIT`, 100), and public `buffa::json::{is_element_memory_limit_error, is_recursion_limit_error}` classifiers; add `DecodeOptions::decode_json_from_slice` and `DecodeOptions::decode_json_from_str` (on `std` with `json`); route built-in repeated/map JSON deserialization through budgeted `repeated_null_as_default` and `map_null_as_default` (keeping custom serde envelopes on `null_as_default` / `null_as_default_nested` and preserving non-self-describing binary serde formats and YAML tagged values); install a shared element-memory scope across `buffa-yaml` entry points to block YAML alias bombs; bound recursion across tagged values, buffered objects/sequences, `IgnoredValue`/`IgnoredObjectKey`, container helpers, extensions, and `Any` unpacking; charge `MapStorage::ENTRY_FOOTPRINT` (including `sensitive::Map` per-entry heap `Box` overhead) and `size_of::<T>().max(1)` for ZST elements; reject `$serde_json::private::Number` sentinel map keys under `serde_json/arbitrary_precision`; volatile-wipe `serde_json::Value` slots and guard temporary JSON/extension/`Any`/`Struct`/`ListValue` buffers with RAII zeroize guards under `zeroize`; and add `ProtoList::erase_element` so rejected in-flight elements are zeroized on budget errors.
+
+[0.1.5]: https://github.com/reallyme/buffa/releases/tag/reallyme-v0.1.5
+
 ## [0.1.4] - 2026-12-19
 
 ### Breaking changes

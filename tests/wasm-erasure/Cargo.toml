@@ -17,6 +17,6 @@ runtime-tests = ["dep:buffa", "dep:buffa-types", "dep:serde", "dep:thiserror"]
 buffa = { workspace = true, optional = true, features = ["zeroize", "json"] }
 # The workspace default enables std for other consumers. This fixture must
 # build the same alloc-only libraries used by browser applications.
-buffa-types = { package = "reallyme-buffa-types", path = "../../buffa-types", version = "=0.1.4", default-features = false, optional = true, features = ["sensitive", "json"] }
+buffa-types = { package = "reallyme-buffa-types", path = "../../buffa-types", version = "=0.1.5", default-features = false, optional = true, features = ["sensitive", "json"] }
 serde = { workspace = true, optional = true }
 thiserror = { workspace = true, optional = true }

@@ -6,5 +6,5 @@ edition = "2021"
 publish = false
 
 [dependencies]
-buffa = { package = "reallyme-buffa", path = "../../buffa", version = "=0.1.4" }
-buffa-types = { package = "reallyme-buffa-types", path = "../../buffa-types", version = "=0.1.4" }
+buffa = { package = "reallyme-buffa", path = "../../buffa", version = "=0.1.5" }
+buffa-types = { package = "reallyme-buffa-types", path = "../../buffa-types", version = "=0.1.5" }
