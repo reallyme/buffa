@@ -1513,11 +1513,7 @@ pub(crate) fn scalar_decode_arm(
         ..
     } = scope;
     let preserve_unknown_fields = scope.preserve_unknown_fields();
-    let some = if ctx.zeroizes_message(scope.proto_fqn) {
-        quote! { ::core::option::Option::Some }
-    } else {
-        quote! { Some }
-    };
+    let some = quote! { ::core::option::Option::Some };
     let features = &crate::features::resolve_field(ctx, field, parent_features);
     let field_name = field
         .name
@@ -2030,11 +2026,7 @@ pub(crate) fn oneof_decode_arms(
 ) -> Result<Vec<TokenStream>, CodeGenError> {
     let MessageScope { ctx, features, .. } = scope;
     let preserve_unknown_fields = scope.preserve_unknown_fields();
-    let some = if ctx.zeroizes_message(scope.proto_fqn) {
-        quote! { ::core::option::Option::Some }
-    } else {
-        quote! { Some }
-    };
+    let some = quote! { ::core::option::Option::Some };
     let field_ident = ctx.oneof_ident(oneof_name);
     let view_enum: TokenStream = quote! { #view_oneof_prefix #base_ident };
 

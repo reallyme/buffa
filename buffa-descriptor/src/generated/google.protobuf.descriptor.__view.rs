@@ -413,14 +413,18 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.package = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.package = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -430,7 +434,7 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.options.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -451,7 +455,7 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.source_code_info.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -469,7 +473,9 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.syntax = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.syntax = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             14u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -480,7 +486,7 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.edition = Some(__v);
+                    view.edition = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -1301,7 +1307,9 @@ impl<'a> ::buffa::MessageView<'a> for DescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -1311,7 +1319,7 @@ impl<'a> ::buffa::MessageView<'a> for DescriptorProtoView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.options.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -1333,7 +1341,7 @@ impl<'a> ::buffa::MessageView<'a> for DescriptorProtoView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.visibility = Some(__v);
+                    view.visibility = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -2074,14 +2082,18 @@ pub mod descriptor_proto {
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.start = Some(::buffa::types::decode_int32(&mut cur)?);
+                    view.start = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
                 }
                 2u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.end = Some(::buffa::types::decode_int32(&mut cur)?);
+                    view.end = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
                 }
                 3u32 => {
                     ::buffa::encoding::check_wire_type(
@@ -2091,7 +2103,7 @@ pub mod descriptor_proto {
                     let __sub_ctx = ctx.descend()?;
                     let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                     match view.options.as_mut() {
-                        Some(existing) => {
+                        ::core::option::Option::Some(existing) => {
                             ::buffa::MessageView::merge_into_view(
                                 existing,
                                 sub,
@@ -2438,14 +2450,18 @@ pub mod descriptor_proto {
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.start = Some(::buffa::types::decode_int32(&mut cur)?);
+                    view.start = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
                 }
                 2u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.end = Some(::buffa::types::decode_int32(&mut cur)?);
+                    view.end = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
                 }
                 _ => {
                     ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -2759,7 +2775,7 @@ impl<'a> ::buffa::MessageView<'a> for ExtensionRangeOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.features.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -2781,7 +2797,7 @@ impl<'a> ::buffa::MessageView<'a> for ExtensionRangeOptionsView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.verification = Some(__v);
+                    view.verification = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -3242,35 +3258,45 @@ pub mod extension_range_options {
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.number = Some(::buffa::types::decode_int32(&mut cur)?);
+                    view.number = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
                 }
                 2u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
-                    view.full_name = Some(::buffa::types::borrow_str(&mut cur)?);
+                    view.full_name = ::core::option::Option::Some(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    );
                 }
                 3u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
-                    view.r#type = Some(::buffa::types::borrow_str(&mut cur)?);
+                    view.r#type = ::core::option::Option::Some(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    );
                 }
                 5u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.reserved = Some(::buffa::types::decode_bool(&mut cur)?);
+                    view.reserved = ::core::option::Option::Some(
+                        ::buffa::types::decode_bool(&mut cur)?,
+                    );
                 }
                 6u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.repeated = Some(::buffa::types::decode_bool(&mut cur)?);
+                    view.repeated = ::core::option::Option::Some(
+                        ::buffa::types::decode_bool(&mut cur)?,
+                    );
                 }
                 _ => {
                     ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -3681,14 +3707,18 @@ impl<'a> ::buffa::MessageView<'a> for FieldDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.number = Some(::buffa::types::decode_int32(&mut cur)?);
+                view.number = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -3699,7 +3729,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldDescriptorProtoView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.label = Some(__v);
+                    view.label = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -3715,7 +3745,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldDescriptorProtoView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.r#type = Some(__v);
+                    view.r#type = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -3727,35 +3757,45 @@ impl<'a> ::buffa::MessageView<'a> for FieldDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.type_name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.type_name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.extendee = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.extendee = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.default_value = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.default_value = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             9u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.oneof_index = Some(::buffa::types::decode_int32(&mut cur)?);
+                view.oneof_index = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
             }
             10u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.json_name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.json_name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -3765,7 +3805,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldDescriptorProtoView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.options.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -3783,7 +3823,9 @@ impl<'a> ::buffa::MessageView<'a> for FieldDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.proto3_optional = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.proto3_optional = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -4275,7 +4317,9 @@ impl<'a> ::buffa::MessageView<'a> for OneofDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -4285,7 +4329,7 @@ impl<'a> ::buffa::MessageView<'a> for OneofDescriptorProtoView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.options.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -4623,7 +4667,9 @@ impl<'a> ::buffa::MessageView<'a> for EnumDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -4633,7 +4679,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumDescriptorProtoView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.options.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -4655,7 +4701,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumDescriptorProtoView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.visibility = Some(__v);
+                    view.visibility = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -5138,14 +5184,18 @@ pub mod enum_descriptor_proto {
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.start = Some(::buffa::types::decode_int32(&mut cur)?);
+                    view.start = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
                 }
                 2u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.end = Some(::buffa::types::decode_int32(&mut cur)?);
+                    view.end = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
                 }
                 _ => {
                     ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -5437,14 +5487,18 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.number = Some(::buffa::types::decode_int32(&mut cur)?);
+                view.number = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -5454,7 +5508,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueDescriptorProtoView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.options.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -5791,7 +5845,9 @@ impl<'a> ::buffa::MessageView<'a> for ServiceDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -5801,7 +5857,7 @@ impl<'a> ::buffa::MessageView<'a> for ServiceDescriptorProtoView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.options.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -6187,21 +6243,27 @@ impl<'a> ::buffa::MessageView<'a> for MethodDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.input_type = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.input_type = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.output_type = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.output_type = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -6211,7 +6273,7 @@ impl<'a> ::buffa::MessageView<'a> for MethodDescriptorProtoView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.options.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -6229,14 +6291,18 @@ impl<'a> ::buffa::MessageView<'a> for MethodDescriptorProtoView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.client_streaming = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.client_streaming = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.server_streaming = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.server_streaming = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -6769,28 +6835,34 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.java_package = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.java_package = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.java_outer_classname = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.java_outer_classname = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             10u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.java_multiple_files = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.java_multiple_files = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             20u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.java_generate_equals_and_hash = Some(
+                view.java_generate_equals_and_hash = ::core::option::Option::Some(
                     ::buffa::types::decode_bool(&mut cur)?,
                 );
             }
@@ -6799,7 +6871,7 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.java_string_check_utf8 = Some(
+                view.java_string_check_utf8 = ::core::option::Option::Some(
                     ::buffa::types::decode_bool(&mut cur)?,
                 );
             }
@@ -6812,7 +6884,7 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.optimize_for = Some(__v);
+                    view.optimize_for = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -6824,21 +6896,25 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.go_package = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.go_package = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             16u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.cc_generic_services = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.cc_generic_services = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             17u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.java_generic_services = Some(
+                view.java_generic_services = ::core::option::Option::Some(
                     ::buffa::types::decode_bool(&mut cur)?,
                 );
             }
@@ -6847,63 +6923,79 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.py_generic_services = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.py_generic_services = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             23u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.deprecated = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.deprecated = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             31u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.cc_enable_arenas = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.cc_enable_arenas = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             36u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.objc_class_prefix = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.objc_class_prefix = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             37u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.csharp_namespace = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.csharp_namespace = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             39u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.swift_prefix = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.swift_prefix = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             40u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.php_class_prefix = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.php_class_prefix = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             41u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.php_namespace = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.php_namespace = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             44u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.php_metadata_namespace = Some(
+                view.php_metadata_namespace = ::core::option::Option::Some(
                     ::buffa::types::borrow_str(&mut cur)?,
                 );
             }
@@ -6912,7 +7004,9 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.ruby_package = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.ruby_package = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             50u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -6922,7 +7016,7 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.features.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -7738,7 +7832,7 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.message_set_wire_format = Some(
+                view.message_set_wire_format = ::core::option::Option::Some(
                     ::buffa::types::decode_bool(&mut cur)?,
                 );
             }
@@ -7747,7 +7841,7 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.no_standard_descriptor_accessor = Some(
+                view.no_standard_descriptor_accessor = ::core::option::Option::Some(
                     ::buffa::types::decode_bool(&mut cur)?,
                 );
             }
@@ -7756,21 +7850,25 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.deprecated = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.deprecated = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.map_entry = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.map_entry = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             11u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.deprecated_legacy_json_field_conflicts = Some(
+                view.deprecated_legacy_json_field_conflicts = ::core::option::Option::Some(
                     ::buffa::types::decode_bool(&mut cur)?,
                 );
             }
@@ -7782,7 +7880,7 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.features.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -8399,7 +8497,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.ctype = Some(__v);
+                    view.ctype = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -8411,7 +8509,9 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.packed = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.packed = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -8422,7 +8522,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.jstype = Some(__v);
+                    view.jstype = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -8434,35 +8534,45 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.lazy = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.lazy = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             15u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.unverified_lazy = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.unverified_lazy = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.deprecated = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.deprecated = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             10u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.weak = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.weak = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             16u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.debug_redact = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.debug_redact = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             17u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -8473,7 +8583,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.retention = Some(__v);
+                    view.retention = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -8488,7 +8598,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.features.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -8509,7 +8619,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.feature_support.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -9234,7 +9344,7 @@ pub mod field_options {
                     if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                         __raw,
                     ) {
-                        view.edition = Some(__v);
+                        view.edition = ::core::option::Option::Some(__v);
                     } else {
                         let __span_len = before_tag.len() - cur.len();
                         view.__buffa_unknown_fields
@@ -9246,7 +9356,9 @@ pub mod field_options {
                         tag,
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
-                    view.value = Some(::buffa::types::borrow_str(&mut cur)?);
+                    view.value = ::core::option::Option::Some(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    );
                 }
                 _ => {
                     ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -9556,7 +9668,7 @@ pub mod field_options {
                     if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                         __raw,
                     ) {
-                        view.edition_introduced = Some(__v);
+                        view.edition_introduced = ::core::option::Option::Some(__v);
                     } else {
                         let __span_len = before_tag.len() - cur.len();
                         view.__buffa_unknown_fields
@@ -9572,7 +9684,7 @@ pub mod field_options {
                     if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                         __raw,
                     ) {
-                        view.edition_deprecated = Some(__v);
+                        view.edition_deprecated = ::core::option::Option::Some(__v);
                     } else {
                         let __span_len = before_tag.len() - cur.len();
                         view.__buffa_unknown_fields
@@ -9584,7 +9696,7 @@ pub mod field_options {
                         tag,
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
-                    view.deprecation_warning = Some(
+                    view.deprecation_warning = ::core::option::Option::Some(
                         ::buffa::types::borrow_str(&mut cur)?,
                     );
                 }
@@ -9597,7 +9709,7 @@ pub mod field_options {
                     if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                         __raw,
                     ) {
-                        view.edition_removed = Some(__v);
+                        view.edition_removed = ::core::option::Option::Some(__v);
                     } else {
                         let __span_len = before_tag.len() - cur.len();
                         view.__buffa_unknown_fields
@@ -9959,7 +10071,7 @@ impl<'a> ::buffa::MessageView<'a> for OneofOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.features.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -10342,21 +10454,25 @@ impl<'a> ::buffa::MessageView<'a> for EnumOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.allow_alias = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.allow_alias = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.deprecated = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.deprecated = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.deprecated_legacy_json_field_conflicts = Some(
+                view.deprecated_legacy_json_field_conflicts = ::core::option::Option::Some(
                     ::buffa::types::decode_bool(&mut cur)?,
                 );
             }
@@ -10368,7 +10484,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.features.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -10816,7 +10932,9 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.deprecated = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.deprecated = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -10826,7 +10944,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.features.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -10844,7 +10962,9 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.debug_redact = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.debug_redact = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -10854,7 +10974,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.feature_support.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -11311,7 +11431,7 @@ impl<'a> ::buffa::MessageView<'a> for ServiceOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.features.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -11329,7 +11449,9 @@ impl<'a> ::buffa::MessageView<'a> for ServiceOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.deprecated = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.deprecated = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             999u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -11721,7 +11843,9 @@ impl<'a> ::buffa::MessageView<'a> for MethodOptionsView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.deprecated = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.deprecated = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             34u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -11732,7 +11856,7 @@ impl<'a> ::buffa::MessageView<'a> for MethodOptionsView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.idempotency_level = Some(__v);
+                    view.idempotency_level = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -11747,7 +11871,7 @@ impl<'a> ::buffa::MessageView<'a> for MethodOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.features.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -12163,42 +12287,54 @@ impl<'a> ::buffa::MessageView<'a> for UninterpretedOptionView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.identifier_value = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.identifier_value = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.positive_int_value = Some(::buffa::types::decode_uint64(&mut cur)?);
+                view.positive_int_value = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint64(&mut cur)?,
+                );
             }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.negative_int_value = Some(::buffa::types::decode_int64(&mut cur)?);
+                view.negative_int_value = ::core::option::Option::Some(
+                    ::buffa::types::decode_int64(&mut cur)?,
+                );
             }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Fixed64,
                 )?;
-                view.double_value = Some(::buffa::types::decode_double(&mut cur)?);
+                view.double_value = ::core::option::Option::Some(
+                    ::buffa::types::decode_double(&mut cur)?,
+                );
             }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.string_value = Some(::buffa::types::borrow_bytes(&mut cur)?);
+                view.string_value = ::core::option::Option::Some(
+                    ::buffa::types::borrow_bytes(&mut cur)?,
+                );
             }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.aggregate_value = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.aggregate_value = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -12952,7 +13088,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.field_presence = Some(__v);
+                    view.field_presence = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -12968,7 +13104,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.enum_type = Some(__v);
+                    view.enum_type = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -12984,7 +13120,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.repeated_field_encoding = Some(__v);
+                    view.repeated_field_encoding = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -13000,7 +13136,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.utf8_validation = Some(__v);
+                    view.utf8_validation = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -13016,7 +13152,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.message_encoding = Some(__v);
+                    view.message_encoding = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -13032,7 +13168,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.json_format = Some(__v);
+                    view.json_format = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -13048,7 +13184,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.enforce_naming_style = Some(__v);
+                    view.enforce_naming_style = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -13064,7 +13200,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.default_symbol_visibility = Some(__v);
+                    view.default_symbol_visibility = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -13746,7 +13882,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetDefaultsView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.minimum_edition = Some(__v);
+                    view.minimum_edition = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -13762,7 +13898,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetDefaultsView<'a> {
                 if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                     __raw,
                 ) {
-                    view.maximum_edition = Some(__v);
+                    view.maximum_edition = ::core::option::Option::Some(__v);
                 } else {
                     let __span_len = before_tag.len() - cur.len();
                     view.__buffa_unknown_fields
@@ -14133,7 +14269,7 @@ pub mod feature_set_defaults {
                     if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                         __raw,
                     ) {
-                        view.edition = Some(__v);
+                        view.edition = ::core::option::Option::Some(__v);
                     } else {
                         let __span_len = before_tag.len() - cur.len();
                         view.__buffa_unknown_fields
@@ -14148,7 +14284,7 @@ pub mod feature_set_defaults {
                     let __sub_ctx = ctx.descend()?;
                     let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                     match view.overridable_features.as_mut() {
-                        Some(existing) => {
+                        ::core::option::Option::Some(existing) => {
                             ::buffa::MessageView::merge_into_view(
                                 existing,
                                 sub,
@@ -14173,7 +14309,7 @@ pub mod feature_set_defaults {
                     let __sub_ctx = ctx.descend()?;
                     let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                     match view.fixed_features.as_mut() {
-                        Some(existing) => {
+                        ::core::option::Option::Some(existing) => {
                             ::buffa::MessageView::merge_into_view(
                                 existing,
                                 sub,
@@ -15038,14 +15174,18 @@ pub mod source_code_info {
                         tag,
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
-                    view.leading_comments = Some(::buffa::types::borrow_str(&mut cur)?);
+                    view.leading_comments = ::core::option::Option::Some(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    );
                 }
                 4u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
-                    view.trailing_comments = Some(::buffa::types::borrow_str(&mut cur)?);
+                    view.trailing_comments = ::core::option::Option::Some(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    );
                 }
                 1u32 => {
                     if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
@@ -15868,21 +16008,27 @@ pub mod generated_code_info {
                         tag,
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
-                    view.source_file = Some(::buffa::types::borrow_str(&mut cur)?);
+                    view.source_file = ::core::option::Option::Some(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    );
                 }
                 3u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.begin = Some(::buffa::types::decode_int32(&mut cur)?);
+                    view.begin = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
                 }
                 4u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
                         ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.end = Some(::buffa::types::decode_int32(&mut cur)?);
+                    view.end = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
                 }
                 5u32 => {
                     ::buffa::encoding::check_wire_type(
@@ -15893,7 +16039,7 @@ pub mod generated_code_info {
                     if let ::core::option::Option::Some(__v) = ::buffa::Enumeration::from_i32(
                         __raw,
                     ) {
-                        view.semantic = Some(__v);
+                        view.semantic = ::core::option::Option::Some(__v);
                     } else {
                         let __span_len = before_tag.len() - cur.len();
                         view.__buffa_unknown_fields

@@ -41,26 +41,38 @@ impl<T: Zeroize> Zeroize for crate::Inline<T> {
 
 impl<T: ZeroizeOnDrop> ZeroizeOnDrop for crate::Inline<T> {}
 
+/// Volatile-wipe a `None` `Option<U>` slot in place without copying uninitialized
+/// payload/padding bytes back via `write_volatile`.
+fn wipe_none_option_slot<U>(slot: &mut Option<U>) {
+    debug_assert!(slot.is_none());
+    let pointer = slot as *mut Option<U>;
+    // SAFETY: `slot` holds `None`, which has no live `U` or drop glue to leak.
+    // Wiping via `[MaybeUninit<u8>]` avoids staging a zeroed `Option<U>` stack
+    // temporary, and the subsequent non-volatile `ptr::write(pointer, None)`
+    // restores the valid `None` discriminant without volatile-copying undef
+    // payload/padding bytes back over the wiped storage.
+    unsafe {
+        core::slice::from_raw_parts_mut(
+            pointer.cast::<core::mem::MaybeUninit<u8>>(),
+            core::mem::size_of::<Option<U>>(),
+        )
+        .zeroize();
+        core::ptr::write(pointer, None);
+    }
+    core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+}
+
 impl<T: Default + Zeroize, P: crate::ProtoBox<T>> Zeroize for crate::MessageField<T, P> {
+    /// Wipe the inner message value (via `DerefMut`), drop the pointer `P`
+    /// (relying on `P`'s `Drop` for any pointer-level cleanup), and volatile-wipe
+    /// the vacated `Option<P>` slot before restoring `None`.
     fn zeroize(&mut self) {
         if let Some(value) = self.as_option_mut() {
             value.zeroize();
         }
-        // Drop `P` while the `Option<P>` is valid, then volatile-wipe the
-        // vacated `Option<P>` storage (covering inline payloads, discriminants,
-        // and padding) before restoring `None`.
         let slot = self.inner_slot_mut();
         *slot = None;
-        let pointer = slot as *mut Option<P>;
-        // SAFETY: `slot` holds `None`, which has no live `P` or drop glue to
-        // leak. `MaybeUninit<Option<P>>` permits all-zero bytes even when
-        // `Option<P>` has a niche, and `None` is written back immediately via
-        // volatile store.
-        unsafe {
-            (&mut *pointer.cast::<core::mem::MaybeUninit<Option<P>>>()).zeroize();
-            core::ptr::write_volatile(pointer, None);
-        }
-        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+        wipe_none_option_slot(slot);
     }
 }
 
@@ -98,15 +110,7 @@ pub fn zeroize_option<T: Zeroize>(slot: &mut Option<T>) {
     }
     // Drop the inner value while `slot` is still a valid `Option<T>`.
     *slot = None;
-    let pointer = slot as *mut Option<T>;
-    // SAFETY: `slot` holds `None`, which has no live `T` or drop glue to leak.
-    // `MaybeUninit<Option<T>>` permits all-zero bytes even when `Option<T>` has
-    // a niche, and `None` is written back immediately via volatile store.
-    unsafe {
-        (&mut *pointer.cast::<core::mem::MaybeUninit<Option<T>>>()).zeroize();
-        core::ptr::write_volatile(pointer, None);
-    }
-    core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+    wipe_none_option_slot(slot);
 }
 
 /// Overwrite a copyable value with its valid default using volatile stores.
@@ -117,13 +121,19 @@ pub fn reset_copy<T: Copy + Default>(value: &mut T) {
     // value valid. A typed assignment alone can leave inactive enum bytes behind.
     let replacement = T::default();
     let pointer = value as *mut T;
-    // SAFETY: the exclusive slot is valid storage for MaybeUninit<T>, which
-    // permits zero bytes even when T does not. No T is accessed between wiping
-    // the representation and restoring its valid default. Copy has no destructor
-    // or owned allocation that overwriting could leak.
+    // SAFETY: the exclusive slot is valid storage for `[MaybeUninit<u8>]`,
+    // which permits zero bytes even when `T` does not. No `T` is accessed
+    // between wiping the representation and restoring its valid default via
+    // non-volatile `ptr::write` (which avoids volatile-copying undef padding or
+    // inactive payload bytes back over the wiped storage). `Copy` has no
+    // destructor or owned allocation that overwriting could leak.
     unsafe {
-        (&mut *pointer.cast::<core::mem::MaybeUninit<T>>()).zeroize();
-        core::ptr::write_volatile(pointer, replacement);
+        core::slice::from_raw_parts_mut(
+            pointer.cast::<core::mem::MaybeUninit<u8>>(),
+            core::mem::size_of::<T>(),
+        )
+        .zeroize();
+        core::ptr::write(pointer, replacement);
     }
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
 }
@@ -140,6 +150,12 @@ impl<E: crate::Enumeration + Zeroize> Zeroize for crate::EnumValue<E> {
     }
 }
 
+// Note: `zeroize` does not implement `ZeroizeOnDrop` for `Box<T>` (only
+// `Box<[T]>`), so `P` cannot be bounded `ZeroizeOnDrop` here without excluding
+// the built-in `Box<T>`. Generated cleanup messages additionally emit a
+// compile-time `__requires_wipe_owner::<#ptr_ty>()` check for any custom
+// `PointerRepr`. Calling `zeroize()` (as generated guarded messages do in
+// `Drop`) also volatile-wipes the vacated `Option<P>` slot.
 impl<T: Default + Zeroize + ZeroizeOnDrop, P: crate::ProtoBox<T>> ZeroizeOnDrop
     for crate::MessageField<T, P>
 {
@@ -159,7 +175,9 @@ impl<T: Zeroize> Zeroize for crate::MessageFieldView<T> {
         if let Some(value) = self.as_mut() {
             value.zeroize();
         }
-        *self = Self::unset();
+        let slot = self.inner_slot_mut();
+        *slot = None;
+        wipe_none_option_slot(slot);
     }
 }
 #[doc(hidden)]
@@ -296,5 +314,38 @@ mod tests {
             MessageField::some(Secret(0xCAFE_BABE));
         inline.zeroize();
         assert!(inline.is_unset());
+
+        // Inspect raw bytes via MaybeUninit<u8> to verify inactive payload bytes
+        // are zeroed and not overwritten with uninitialized stack contents.
+        let bytes = unsafe {
+            core::slice::from_raw_parts(
+                (&raw const inline).cast::<core::mem::MaybeUninit<u8>>(),
+                core::mem::size_of_val(&inline),
+            )
+        };
+        let mut saw_dead = false;
+        for window in bytes.windows(8) {
+            // SAFETY: `wipe_none_option_slot` initialized every byte to 0 before
+            // writing the `None` discriminant.
+            let raw = [
+                unsafe { window[0].assume_init_read() },
+                unsafe { window[1].assume_init_read() },
+                unsafe { window[2].assume_init_read() },
+                unsafe { window[3].assume_init_read() },
+                unsafe { window[4].assume_init_read() },
+                unsafe { window[5].assume_init_read() },
+                unsafe { window[6].assume_init_read() },
+                unsafe { window[7].assume_init_read() },
+            ];
+            if u64::from_ne_bytes(raw) == 0xCAFE_BABE {
+                saw_dead = true;
+            }
+        }
+        assert!(!saw_dead, "secret payload remained in MessageField<Inline>");
+
+        let mut view: crate::MessageFieldView<Secret> =
+            crate::MessageFieldView::set(Secret(0x1122_3344_5566_7788));
+        view.zeroize();
+        assert!(!view.is_set());
     }
 }

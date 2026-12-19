@@ -504,7 +504,7 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -3199,7 +3199,7 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -8227,7 +8227,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -9498,7 +9498,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -10759,7 +10759,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -12534,7 +12534,7 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -13132,7 +13132,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -13787,7 +13787,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -14331,7 +14331,7 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -14904,7 +14904,7 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -16568,7 +16568,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(
@@ -18707,7 +18707,7 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
                 > = None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
-                    .next_key::<::buffa::alloc::string::String>()?
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
                     if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                         return ::core::result::Result::Err(

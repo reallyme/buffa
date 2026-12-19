@@ -615,6 +615,12 @@ impl<'de> serde::Deserialize<'de> for Value {
             fn visit_string<E>(self, v: String) -> Result<Value, E> {
                 Ok(Value::from(v))
             }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Value, A::Error> {
+                buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
             buffa::json_helpers::reject_other_json_kinds!(i128, u128, bytes, byte_buf);
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
                 let mut st = Struct::default();

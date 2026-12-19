@@ -529,6 +529,7 @@ fn cleanup_rejects_disguised_std_vec_and_guards_custom_pointer_repr() {
         "<[*] as ::alloc::borrow::ToOwned>::Owned",
         "<[*] as std::borrow::ToOwned>::Owned",
         "<([*]) as ToOwned>::Owned",
+        "<::alloc::vec::Vec<*> as ::alloc::borrow::ToOwned>::Owned",
         "::alloc::prelude::v1::Vec<*>",
         "prelude::rust_2021::Vec<*>",
         "r#Vec<*>",

@@ -109,9 +109,14 @@ pub struct BufferedValue(pub Value);
 /// A JSON object, deserialized with every key read as data at every depth.
 ///
 /// Use it instead of [`BufferedValue`] when the input must be a JSON object,
-/// such as a payload whose fields are looked up by name. It accepts the input
-/// that `serde_json::Map<String, Value>` accepts. From `serde_json`, that is
-/// only a JSON object, so `null` is an error.
+/// such as a payload whose fields are looked up by name. From `serde_json`,
+/// only a JSON object is accepted (so `null` is an error), with two deliberate
+/// differences from `serde_json::Map<String, Value>`: under
+/// `serde_json/arbitrary_precision`, top-level numbers are delivered via
+/// `deserialize_any` (matching `BufferedValue`), and human-readable formats
+/// require string object keys (rejecting non-string YAML keys without echoing
+/// their values) while accepting an empty YAML document (`visit_none`) as an
+/// empty object.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BufferedObject(pub Map<String, Value>);
 
@@ -181,7 +186,11 @@ pub fn value<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Value, D::Err
 /// # Ok::<(), serde_json::Error>(())
 /// ```
 pub fn opt_value<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Value>, D::Error> {
-    Option::<BufferedValue>::deserialize(deserializer).map(|value| value.map(Value::from))
+    DeserializeSeed::deserialize(
+        super::NullableDeserializeSeed(super::DefaultDeserializeSeed::<BufferedValue>::new()),
+        deserializer,
+    )
+    .map(|value| value.map(Value::from))
 }
 
 /// Deserializes a `serde_json::Map<String, Value>` as [`BufferedObject`] does.
@@ -329,6 +338,12 @@ impl<'de> Visitor<'de> for ValueVisitor {
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Value, A::Error> {
         read_object(map).map(Value::Object)
     }
+
+    fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Value, A::Error> {
+        super::deserialize_tagged(self, tagged)
+    }
+
+    crate::reject_other_json_kinds!(bytes, byte_buf);
 }
 
 /// Buffers a JSON object as [`object`] does, and charges `remaining` for what
@@ -512,6 +527,12 @@ impl<'de> Visitor<'de> for ChargingValueVisitor<'_> {
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Value, A::Error> {
         read_charging_object(map, self.0).map(Value::Object)
     }
+
+    fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Value, A::Error> {
+        super::deserialize_tagged(self, tagged)
+    }
+
+    crate::reject_other_json_kinds!(bytes, byte_buf);
 }
 
 #[cfg(test)]

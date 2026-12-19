@@ -87,7 +87,7 @@ impl<'a> ::buffa::MessageView<'a> for TypeView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.source_context.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -1303,7 +1303,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.source_context.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -2266,7 +2266,7 @@ impl<'a> ::buffa::MessageView<'a> for OptionView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.value.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {

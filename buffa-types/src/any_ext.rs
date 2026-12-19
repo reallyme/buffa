@@ -482,9 +482,9 @@ impl serde::Serialize for Any {
                         serde::ser::Error::custom(depth_msg)
                     } else {
                         serde::ser::Error::custom(if is_wkt {
-                            buffa::json_helpers::JsonValueError::AnyWellKnownType
+                            buffa::json_helpers::JsonValueError::AnySerializeWellKnownType
                         } else {
-                            buffa::json_helpers::JsonValueError::AnyMessage
+                            buffa::json_helpers::JsonValueError::AnySerializeMessage
                         })
                     }
                 })?;

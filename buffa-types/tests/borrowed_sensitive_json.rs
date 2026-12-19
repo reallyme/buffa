@@ -668,7 +668,7 @@ fn struct_view_serialization_returns_error_instead_of_aborting_on_oom() {
     let result = serde_json::to_writer(&mut sink, &view);
     FAIL_NEXT_ALLOC.with(|flag| flag.set(false));
     let err = result.unwrap_err().to_string();
-    assert_eq!(err, "invalid guarded WKT JSON representation (Allocation)");
+    assert_eq!(err, "allocation failed while serializing guarded WKT JSON");
     assert!(
         sink.bytes.is_empty(),
         "no partial JSON should be written on OOM"

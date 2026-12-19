@@ -1362,6 +1362,13 @@ pub struct MessageFieldView<V> {
 }
 
 impl<V> MessageFieldView<V> {
+    /// Mutable access to the underlying `Option<Box<V>>` slot for sensitive cleanup.
+    #[cfg(feature = "zeroize")]
+    #[inline]
+    pub(crate) fn inner_slot_mut(&mut self) -> &mut Option<alloc::boxed::Box<V>> {
+        &mut self.inner
+    }
+
     /// An unset field (the default).
     #[inline]
     pub const fn unset() -> Self {

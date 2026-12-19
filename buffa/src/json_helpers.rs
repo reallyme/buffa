@@ -34,7 +34,7 @@
 
 pub mod buffered;
 mod ignored_key;
-mod map_key;
+pub(crate) mod map_key;
 mod policy;
 pub mod proto_list;
 #[doc(hidden)]
@@ -77,7 +77,91 @@ where
             d.deserialize_any(self.0)
         }
     }
-    let (_, variant) = tagged.variant::<serde::de::IgnoredAny>()?;
+    struct DiscardTag;
+    impl<'de> serde::de::Deserialize<'de> for DiscardTag {
+        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            struct Vis;
+            impl<'de> serde::de::Visitor<'de> for Vis {
+                type Value = DiscardTag;
+                fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                    f.write_str("a tag")
+                }
+                fn visit_str<E>(self, _: &str) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_string<E>(self, v: alloc::string::String) -> Result<DiscardTag, E> {
+                    discard_rejected_text(v);
+                    Ok(DiscardTag)
+                }
+                fn visit_bytes<E>(self, _: &[u8]) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_byte_buf<E>(self, v: alloc::vec::Vec<u8>) -> Result<DiscardTag, E> {
+                    discard_rejected_bytes(v);
+                    Ok(DiscardTag)
+                }
+                fn visit_bool<E>(self, _: bool) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_i64<E>(self, _: i64) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_u64<E>(self, _: u64) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_i128<E>(self, _: i128) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_u128<E>(self, _: u128) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_f64<E>(self, _: f64) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_unit<E>(self) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_none<E>(self) -> Result<DiscardTag, E> {
+                    Ok(DiscardTag)
+                }
+                fn visit_some<D: serde::Deserializer<'de>>(
+                    self,
+                    d: D,
+                ) -> Result<DiscardTag, D::Error> {
+                    <DiscardTag as serde::de::Deserialize>::deserialize(d)
+                }
+                fn visit_newtype_struct<D: serde::Deserializer<'de>>(
+                    self,
+                    d: D,
+                ) -> Result<DiscardTag, D::Error> {
+                    <DiscardTag as serde::de::Deserialize>::deserialize(d)
+                }
+                fn visit_seq<A: serde::de::SeqAccess<'de>>(
+                    self,
+                    mut seq: A,
+                ) -> Result<DiscardTag, A::Error> {
+                    while seq.next_element::<DiscardTag>()?.is_some() {}
+                    Ok(DiscardTag)
+                }
+                fn visit_map<A: serde::de::MapAccess<'de>>(
+                    self,
+                    mut map: A,
+                ) -> Result<DiscardTag, A::Error> {
+                    while map.next_entry::<DiscardTag, DiscardTag>()?.is_some() {}
+                    Ok(DiscardTag)
+                }
+                fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                    self,
+                    data: A,
+                ) -> Result<DiscardTag, A::Error> {
+                    let (_, variant) = data.variant::<DiscardTag>()?;
+                    serde::de::VariantAccess::newtype_variant::<DiscardTag>(variant)
+                }
+            }
+            d.deserialize_any(Vis)
+        }
+    }
+    let (_, variant) = tagged.variant::<DiscardTag>()?;
     serde::de::VariantAccess::newtype_variant_seed(variant, Seed(visitor))
 }
 
@@ -116,6 +200,10 @@ pub enum JsonValueError {
     AnyMessage,
     #[error("invalid JSON value for a registered Any well-known type")]
     AnyWellKnownType,
+    #[error("failed to serialize registered Any message to JSON")]
+    AnySerializeMessage,
+    #[error("failed to serialize registered Any well-known type to JSON")]
+    AnySerializeWellKnownType,
     #[error("@type is not a valid type URL: it names no type")]
     AnyEmptyType,
     #[error("@type must contain a '/' (e.g. type.googleapis.com/pkg.Type)")]
@@ -982,6 +1070,25 @@ pub mod proto_bool {
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+        struct NonNull;
+        impl<'de> serde::de::Visitor<'de> for NonNull {
+            type Value = bool;
+            fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                f.write_str("a boolean")
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                super::deserialize_tagged(self, tagged)
+            }
+            fn visit_bool<E>(self, v: bool) -> Result<bool, E> {
+                Ok(v)
+            }
+            crate::reject_other_json_kinds!(
+                i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit
+            );
+        }
         struct V;
         impl<'de> serde::de::Visitor<'de> for V {
             type Value = bool;
@@ -992,7 +1099,9 @@ pub mod proto_bool {
                 self,
                 tagged: A,
             ) -> Result<Self::Value, A::Error> {
-                super::deserialize_tagged(self, tagged)
+                // Reject `!Tag null` so tagged nulls cannot bypass presence or
+                // container non-null rules (`opt_bool`, `repeated bool`, maps).
+                super::deserialize_tagged(NonNull, tagged)
             }
             fn visit_unit<E>(self) -> Result<bool, E> {
                 Ok(false)
@@ -1044,6 +1153,29 @@ pub mod proto_string {
         T: crate::ProtoString,
         D: Deserializer<'de>,
     {
+        struct NonNull<T>(core::marker::PhantomData<T>);
+        impl<'de, T> serde::de::Visitor<'de> for NonNull<T>
+        where
+            T: crate::ProtoString,
+        {
+            type Value = T;
+            fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                f.write_str("a string")
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                super::deserialize_tagged(self, tagged)
+            }
+            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<T, E> {
+                Ok(T::copy_from_str(v))
+            }
+            fn visit_string<E>(self, v: alloc::string::String) -> Result<T, E> {
+                Ok(T::from(v))
+            }
+            crate::reject_other_json_kinds!(bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit);
+        }
         struct V<T>(core::marker::PhantomData<T>);
         impl<'de, T> serde::de::Visitor<'de> for V<T>
         where
@@ -1057,7 +1189,9 @@ pub mod proto_string {
                 self,
                 tagged: A,
             ) -> Result<Self::Value, A::Error> {
-                super::deserialize_tagged(self, tagged)
+                // Reject `!Tag null` so tagged nulls cannot bypass presence or
+                // container non-null rules (`opt_string`, `repeated string`, maps).
+                super::deserialize_tagged(NonNull::<T>(core::marker::PhantomData), tagged)
             }
             fn visit_unit<E>(self) -> Result<T, E> {
                 Ok(T::copy_from_str(""))

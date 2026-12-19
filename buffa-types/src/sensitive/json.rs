@@ -8,12 +8,16 @@ use serde::ser::{SerializeMap, SerializeSeq};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 #[derive(Debug, thiserror::Error)]
-#[error("invalid guarded WKT JSON representation ({self:?})")]
 enum ErrorReason {
+    #[error("invalid guarded WKT JSON representation (MissingKind)")]
     MissingKind,
+    #[error("invalid guarded WKT JSON representation (NonFinite)")]
     NonFinite,
+    #[error("invalid guarded WKT JSON representation (Temporal)")]
     Temporal,
+    #[error("invalid guarded WKT JSON representation (View)")]
     View,
+    #[error("allocation failed while serializing guarded WKT JSON")]
     Allocation,
 }
 

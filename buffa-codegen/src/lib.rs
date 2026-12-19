@@ -3514,25 +3514,31 @@ fn render_custom_elem_impls(
                 reflect_gate,
             ));
         }
-        if ctx.config.generate_reflection && elems.guarded_elements.contains_key(path) {
-            let value = match kind {
-                CustomElemKind::String => quote! {
-                    ::buffa_descriptor::reflect::InspectValueRef::String(self.as_ref())
-                },
-                CustomElemKind::Bytes => quote! {
-                    ::buffa_descriptor::reflect::InspectValueRef::Bytes(self.as_ref())
-                },
-            };
-            out.extend(feature_gates::cfg_block(
-                quote! {
-                    impl ::buffa_descriptor::reflect::InspectElement for #ty {
-                        fn as_inspect_value(&self) -> ::buffa_descriptor::reflect::InspectValueRef<'_> {
-                            #value
+        if ctx.config.generate_reflection {
+            if let Some(guarded_kind) = elems.guarded_elements.get(path) {
+                let value = match guarded_kind {
+                    CustomElemKind::String => quote! {
+                        ::buffa_descriptor::reflect::InspectValueRef::String(
+                            ::core::convert::AsRef::<str>::as_ref(self),
+                        )
+                    },
+                    CustomElemKind::Bytes => quote! {
+                        ::buffa_descriptor::reflect::InspectValueRef::Bytes(
+                            ::core::convert::AsRef::<[u8]>::as_ref(self),
+                        )
+                    },
+                };
+                out.extend(feature_gates::cfg_block(
+                    quote! {
+                        impl ::buffa_descriptor::reflect::InspectElement for #ty {
+                            fn as_inspect_value(&self) -> ::buffa_descriptor::reflect::InspectValueRef<'_> {
+                                #value
+                            }
                         }
-                    }
-                },
-                reflect_gate,
-            ));
+                    },
+                    reflect_gate,
+                ));
+            }
         }
     }
     // A custom `string` type used as a `map` key needs `ReflectMapKey` for

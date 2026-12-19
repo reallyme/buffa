@@ -250,7 +250,9 @@ impl<'de, K: Zeroize + Ord + serde::Deserialize<'de>, V: Zeroize + serde::Deseri
                 mut access: A,
             ) -> Result<Self::Value, A::Error> {
                 let mut map = Map::default();
-                while let Some(key) = access.next_key::<K>()? {
+                while let Some(key) =
+                    access.next_key_seed(crate::json_helpers::map_key::KeySeed::<K>::new())?
+                {
                     let key = Zeroizing::new(key);
                     let value = access.next_value()?;
                     map.0

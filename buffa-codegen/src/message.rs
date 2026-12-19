@@ -1408,7 +1408,7 @@ fn generate_custom_deserialize(
             // whose sole branch returns would trigger clippy::never_loop.
             if guarded {
                 quote! {
-                    if let ::core::option::Option::Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    if let ::core::option::Option::Some(key) = map.next_key_seed(::buffa::json_helpers::StringKeySeed)? {
                         #guard_key
                         #number_key
                         return ::core::result::Result::Err(#unknown_error);
@@ -1416,7 +1416,7 @@ fn generate_custom_deserialize(
                 }
             } else {
                 quote! {
-                    if let ::core::option::Option::Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    if let ::core::option::Option::Some(key) = map.next_key_seed(::buffa::json_helpers::StringKeySeed)? {
                         #number_key
                         return ::core::result::Result::Err(<__A::Error as ::serde::de::Error>::unknown_field(&key,&[]));
                     }
@@ -1424,7 +1424,7 @@ fn generate_custom_deserialize(
             }
         } else {
             quote! {
-                while let ::core::option::Option::Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                while let ::core::option::Option::Some(key) = map.next_key_seed(::buffa::json_helpers::StringKeySeed)? {
                     #guard_key
                     #number_key
                     let _ = key;
@@ -1438,7 +1438,7 @@ fn generate_custom_deserialize(
         let allow_never_loop = guarded.then(|| quote! { #[allow(clippy::never_loop)] });
         quote! {
             #allow_never_loop
-            while let ::core::option::Option::Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+            while let ::core::option::Option::Some(key) = map.next_key_seed(::buffa::json_helpers::StringKeySeed)? {
                 #guard_key
                 #number_key
                 match key.as_str() {
@@ -2622,7 +2622,7 @@ fn caller_serde_default_conditions(
         let syn::Meta::List(list) = metadata else {
             return Ok(());
         };
-        if list.path.is_ident("serde") {
+        if crate::serde_input::is_serde_path(&list.path) {
             let options = list.parse_args_with(
                 syn::punctuated::Punctuated::<syn::Meta, syn::Token![,]>::parse_terminated,
             )?;

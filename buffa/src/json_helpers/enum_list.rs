@@ -175,6 +175,9 @@ pub mod open {
             fn expecting(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
                 formatter.write_str("an enum array or null")
             }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<C, A::Error> {
+                super::super::deserialize_tagged(self, tagged)
+            }
             fn visit_unit<Error>(self) -> Result<C, Error> {
                 Ok(C::default())
             }
@@ -212,6 +215,9 @@ pub mod closed {
             type Value = C;
             fn expecting(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
                 formatter.write_str("an enum array or null")
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<C, A::Error> {
+                super::super::deserialize_tagged(self, tagged)
             }
             fn visit_unit<Error>(self) -> Result<C, Error> {
                 Ok(C::default())

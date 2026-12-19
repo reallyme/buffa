@@ -32,9 +32,9 @@ impl<E: serde::de::Error> KeyErrorReason<E> {
     }
 }
 
-pub(super) struct KeySeed<K>(PhantomData<fn() -> K>);
+pub(crate) struct KeySeed<K>(PhantomData<fn() -> K>);
 impl<K> KeySeed<K> {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self(PhantomData)
     }
 }

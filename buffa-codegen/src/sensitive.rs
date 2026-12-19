@@ -361,54 +361,66 @@ fn names_std_vec(template: &str) -> bool {
         text.strip_prefix("r#").unwrap_or(&text).to_owned()
     }
 
-    // Validation and emission must agree on equivalent type syntax. Otherwise
-    // parentheses or raw identifiers can disguise a standard Vec, whose
-    // cleanup traits do not protect allocations released during growth.
-    let Ok(syn::Type::Path(path)) =
-        crate::context::normalized_rust_type(&template.replace('*', "()"))
-    else {
-        return false;
-    };
-    let names: Vec<String> = path
-        .path
-        .segments
-        .iter()
-        .map(|segment| unraw_ident(&segment.ident))
-        .collect();
-    let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    if let Some(qself) = &path.qself {
-        let mut self_ty = qself.ty.as_ref();
+    fn type_names_std_vec(mut ty: &syn::Type) -> bool {
         loop {
-            match self_ty {
-                syn::Type::Paren(paren) => self_ty = paren.elem.as_ref(),
-                syn::Type::Group(group) => self_ty = group.elem.as_ref(),
+            match ty {
+                syn::Type::Paren(paren) => ty = paren.elem.as_ref(),
+                syn::Type::Group(group) => ty = group.elem.as_ref(),
                 _ => break,
             }
         }
-        if matches!(self_ty, syn::Type::Slice(_)) {
-            return matches!(
-                names.as_slice(),
-                ["ToOwned", "Owned"]
-                    | ["borrow", "ToOwned", "Owned"]
-                    | ["std" | "alloc", "borrow", "ToOwned", "Owned"]
-                    | ["buffa", "alloc", "borrow", "ToOwned", "Owned"]
-                    | ["prelude", _, "ToOwned", "Owned"]
-                    | ["std" | "alloc", "prelude", _, "ToOwned", "Owned"]
-                    | ["buffa", "alloc", "prelude", _, "ToOwned", "Owned"]
-            );
+        let syn::Type::Path(path) = ty else {
+            return false;
+        };
+        let names: Vec<String> = path
+            .path
+            .segments
+            .iter()
+            .map(|segment| unraw_ident(&segment.ident))
+            .collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        if let Some(qself) = &path.qself {
+            let mut self_ty = qself.ty.as_ref();
+            loop {
+                match self_ty {
+                    syn::Type::Paren(paren) => self_ty = paren.elem.as_ref(),
+                    syn::Type::Group(group) => self_ty = group.elem.as_ref(),
+                    _ => break,
+                }
+            }
+            if matches!(self_ty, syn::Type::Slice(_)) || type_names_std_vec(self_ty) {
+                return matches!(
+                    names.as_slice(),
+                    ["ToOwned", "Owned"]
+                        | ["borrow", "ToOwned", "Owned"]
+                        | ["std" | "alloc", "borrow", "ToOwned", "Owned"]
+                        | ["buffa", "alloc", "borrow", "ToOwned", "Owned"]
+                        | ["prelude", _, "ToOwned", "Owned"]
+                        | ["std" | "alloc", "prelude", _, "ToOwned", "Owned"]
+                        | ["buffa", "alloc", "prelude", _, "ToOwned", "Owned"]
+                );
+            }
+            return false;
         }
-        return false;
+        matches!(
+            names.as_slice(),
+            ["Vec"]
+                | ["vec", "Vec"]
+                | ["std" | "alloc", "vec", "Vec"]
+                | ["buffa", "alloc", "vec", "Vec"]
+                | ["prelude", _, "Vec"]
+                | ["std" | "alloc", "prelude", _, "Vec"]
+                | ["buffa", "alloc", "prelude", _, "Vec"]
+        )
     }
-    matches!(
-        names.as_slice(),
-        ["Vec"]
-            | ["vec", "Vec"]
-            | ["std" | "alloc", "vec", "Vec"]
-            | ["buffa", "alloc", "vec", "Vec"]
-            | ["prelude", _, "Vec"]
-            | ["std" | "alloc", "prelude", _, "Vec"]
-            | ["buffa", "alloc", "prelude", _, "Vec"]
-    )
+
+    // Validation and emission must agree on equivalent type syntax. Otherwise
+    // parentheses or raw identifiers can disguise a standard Vec, whose
+    // cleanup traits do not protect allocations released during growth.
+    let Ok(ty) = crate::context::normalized_rust_type(&template.replace('*', "()")) else {
+        return false;
+    };
+    type_names_std_vec(&ty)
 }
 
 fn invalid(message: &str, reason: Reason) -> CodeGenError {

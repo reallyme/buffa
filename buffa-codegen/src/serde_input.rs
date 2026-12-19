@@ -105,7 +105,7 @@ fn is_cfg_path(path: &Path) -> bool {
     )
 }
 
-fn is_serde_path(path: &Path) -> bool {
+pub(crate) fn is_serde_path(path: &Path) -> bool {
     path.segments.len() == 1
         && path.leading_colon.is_none()
         && unraw_ident(&path.segments[0].ident) == "serde"
@@ -118,7 +118,7 @@ fn collect(
     container: bool,
 ) -> Result<(), ErrorReason> {
     let Meta::List(list) = meta else {
-        if is_cfg_path(meta.path()) || is_cfg_attr_path(meta.path()) {
+        if is_cfg_path(meta.path()) || is_cfg_attr_path(meta.path()) || is_serde_path(meta.path()) {
             return Err(ErrorReason::InvalidSyntax);
         }
         return Ok(());

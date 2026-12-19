@@ -2848,9 +2848,15 @@ fn proto_bool_and_string_accept_tagged_yaml_values() {
         }
     }
 
-    use serde::de::value::{BoolDeserializer, Error, StrDeserializer};
+    use serde::de::value::{BoolDeserializer, Error, StrDeserializer, UnitDeserializer};
     assert!(proto_bool::deserialize(Tagged(BoolDeserializer::<Error>::new(true))).unwrap());
     let text: String =
         proto_string::deserialize(Tagged(StrDeserializer::<Error>::new("tagged"))).unwrap();
     assert_eq!(text, "tagged");
+
+    // Tagged null (`!Tag null` in YAML) must NOT silently decode as false/"".
+    assert!(proto_bool::deserialize(Tagged(UnitDeserializer::<Error>::new())).is_err());
+    assert!(
+        proto_string::deserialize::<String, _>(Tagged(UnitDeserializer::<Error>::new())).is_err()
+    );
 }

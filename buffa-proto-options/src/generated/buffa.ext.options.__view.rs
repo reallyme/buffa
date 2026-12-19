@@ -52,7 +52,7 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.adapters.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -3543,7 +3543,9 @@ impl<'a> ::buffa::MessageView<'a> for NativeSelectorVariantView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.identifier = Some(::buffa::types::decode_int64(&mut cur)?);
+                view.identifier = ::core::option::Option::Some(
+                    ::buffa::types::decode_int64(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -4396,7 +4398,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeLegacySelectorView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.wire.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -4973,7 +4975,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.wire.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -4994,7 +4996,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.error.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -5012,7 +5014,9 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.non_exhaustive = Some(::buffa::types::decode_bool(&mut cur)?);
+                view.non_exhaustive = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
             }
             10u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -5022,7 +5026,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.identifier_error.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -6194,14 +6198,18 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadTypeView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.source = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.source = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.rust_type = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.rust_type = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -6653,7 +6661,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadFieldView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.source.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -6674,7 +6682,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadFieldView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.representation.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -7168,7 +7176,9 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.port = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.port = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -7641,7 +7651,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadVariantView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.payload.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
@@ -8618,21 +8628,27 @@ impl<'a> ::buffa::MessageView<'a> for NativeBorrowedSourceView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.source = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.source = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.message = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.message = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.name = Some(::buffa::types::borrow_str(&mut cur)?);
+                view.name = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -9124,7 +9140,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeBorrowedAdapterView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 match view.source.as_mut() {
-                    Some(existing) => {
+                    ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
