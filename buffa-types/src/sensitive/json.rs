@@ -61,6 +61,12 @@ macro_rules! temporal {
                         let text = Zeroizing::new(text);
                         self.visit_str(&text)
                     }
+                    fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                        self,
+                        tagged: A,
+                    ) -> Result<Self::Value, A::Error> {
+                        buffa::json_helpers::deserialize_tagged(self, tagged)
+                    }
                     buffa::json_helpers::reject_other_json_kinds!(
                         bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
                     );
@@ -104,6 +110,15 @@ impl<'de> Deserialize<'de> for Value {
             }
             fn visit_unit<E: serde::de::Error>(self) -> Result<Value, E> {
                 Ok(Value::null())
+            }
+            fn visit_none<E: serde::de::Error>(self) -> Result<Value, E> {
+                Ok(Value::null())
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Value, A::Error> {
+                buffa::json_helpers::deserialize_tagged(self, tagged)
             }
             fn visit_bool<E: serde::de::Error>(self, value: bool) -> Result<Value, E> {
                 Ok(Value {

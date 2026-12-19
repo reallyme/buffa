@@ -236,6 +236,15 @@ impl<'de, K: Zeroize + Ord + serde::Deserialize<'de>, V: Zeroize + serde::Deseri
             fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                 f.write_str("an object")
             }
+            fn visit_none<E>(self) -> Result<Self::Value, E> {
+                Ok(Map::default())
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                crate::json_helpers::deserialize_tagged(self, tagged)
+            }
             fn visit_map<A: serde::de::MapAccess<'de>>(
                 self,
                 mut access: A,

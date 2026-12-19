@@ -38,6 +38,10 @@ where
             formatter.write_str("an array or null")
         }
 
+        fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<C, A::Error> {
+            super::deserialize_tagged(self, tagged)
+        }
+
         fn visit_unit<E>(self) -> Result<C, E> {
             Ok(C::default())
         }

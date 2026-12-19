@@ -288,3 +288,103 @@ fn value_zeroize_clears_kind_discriminant_to_none() {
     boxed.zeroize();
     assert!(boxed.kind.is_none());
 }
+
+#[cfg(feature = "json")]
+#[test]
+fn guarded_wkts_support_yaml_empty_documents_and_tagged_values() {
+    use serde::Deserialize;
+
+    struct EmptyDocument;
+    impl<'de> serde::Deserializer<'de> for EmptyDocument {
+        type Error = serde::de::value::Error;
+        fn deserialize_any<V: serde::de::Visitor<'de>>(
+            self,
+            visitor: V,
+        ) -> Result<V::Value, Self::Error> {
+            visitor.visit_none()
+        }
+        serde::forward_to_deserialize_any! {
+            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+            bytes byte_buf option unit unit_struct newtype_struct seq tuple
+            tuple_struct map struct enum identifier ignored_any
+        }
+    }
+
+    assert_eq!(
+        Struct::deserialize(EmptyDocument).unwrap(),
+        Struct::default()
+    );
+    assert_eq!(
+        ListValue::deserialize(EmptyDocument).unwrap(),
+        ListValue::default()
+    );
+    assert_eq!(Value::deserialize(EmptyDocument).unwrap(), Value::null());
+
+    struct Tagged<D>(D);
+    struct Access<D>(D);
+    impl<'de, D: serde::Deserializer<'de>> serde::Deserializer<'de> for Tagged<D> {
+        type Error = D::Error;
+        fn deserialize_any<V: serde::de::Visitor<'de>>(
+            self,
+            visitor: V,
+        ) -> Result<V::Value, Self::Error> {
+            visitor.visit_enum(Access(self.0))
+        }
+        serde::forward_to_deserialize_any! {
+            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+            bytes byte_buf option unit unit_struct newtype_struct seq tuple
+            tuple_struct map struct enum identifier ignored_any
+        }
+    }
+    impl<'de, D: serde::Deserializer<'de>> serde::de::EnumAccess<'de> for Access<D> {
+        type Error = D::Error;
+        type Variant = Self;
+        fn variant_seed<V: serde::de::DeserializeSeed<'de>>(
+            self,
+            seed: V,
+        ) -> Result<(V::Value, Self::Variant), Self::Error> {
+            let tag =
+                seed.deserialize(serde::de::value::StrDeserializer::<D::Error>::new("tag"))?;
+            Ok((tag, self))
+        }
+    }
+    impl<'de, D: serde::Deserializer<'de>> serde::de::VariantAccess<'de> for Access<D> {
+        type Error = D::Error;
+        fn unit_variant(self) -> Result<(), Self::Error> {
+            Err(serde::de::Error::custom("unexpected unit variant"))
+        }
+        fn newtype_variant_seed<T: serde::de::DeserializeSeed<'de>>(
+            self,
+            seed: T,
+        ) -> Result<T::Value, Self::Error> {
+            seed.deserialize(self.0)
+        }
+        fn tuple_variant<V: serde::de::Visitor<'de>>(
+            self,
+            _: usize,
+            _: V,
+        ) -> Result<V::Value, Self::Error> {
+            Err(serde::de::Error::custom("unexpected tuple variant"))
+        }
+        fn struct_variant<V: serde::de::Visitor<'de>>(
+            self,
+            _: &'static [&'static str],
+            _: V,
+        ) -> Result<V::Value, Self::Error> {
+            Err(serde::de::Error::custom("unexpected struct variant"))
+        }
+    }
+
+    use serde::de::value::{Error, StrDeserializer};
+    let secret = SecretString::deserialize(Tagged(StrDeserializer::<Error>::new("hi"))).unwrap();
+    assert_eq!(&*secret, "hi");
+    let ts = Timestamp::deserialize(Tagged(StrDeserializer::<Error>::new(
+        "1970-01-01T00:00:02Z",
+    )))
+    .unwrap();
+    assert_eq!(ts.seconds, 2);
+    let dur = Duration::deserialize(Tagged(StrDeserializer::<Error>::new("1.5s"))).unwrap();
+    assert_eq!((dur.seconds, dur.nanos), (1, 500_000_000));
+    let val = Value::deserialize(Tagged(StrDeserializer::<Error>::new("tagged"))).unwrap();
+    assert_eq!(val, Value::from("tagged"));
+}

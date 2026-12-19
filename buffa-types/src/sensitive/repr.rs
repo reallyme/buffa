@@ -150,6 +150,12 @@ impl ProtoStringJson for SecretString {
             fn visit_string<E: serde::de::Error>(self, value: String) -> Result<Self::Value, E> {
                 Ok(value.into())
             }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
             buffa::json_helpers::reject_other_json_kinds!(
                 bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
             );

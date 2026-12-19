@@ -2789,3 +2789,68 @@ fn map_helpers_redact_non_string_keys() {
         .to_string();
     assert!(!err.contains("987654321"), "{err}");
 }
+
+#[test]
+fn proto_bool_and_string_accept_tagged_yaml_values() {
+    struct Tagged<D>(D);
+    struct Access<D>(D);
+
+    impl<'de, D: serde::Deserializer<'de>> serde::Deserializer<'de> for Tagged<D> {
+        type Error = D::Error;
+        fn deserialize_any<V: serde::de::Visitor<'de>>(
+            self,
+            visitor: V,
+        ) -> Result<V::Value, Self::Error> {
+            visitor.visit_enum(Access(self.0))
+        }
+        serde::forward_to_deserialize_any! {
+            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+            bytes byte_buf option unit unit_struct newtype_struct seq tuple
+            tuple_struct map struct enum identifier ignored_any
+        }
+    }
+    impl<'de, D: serde::Deserializer<'de>> serde::de::EnumAccess<'de> for Access<D> {
+        type Error = D::Error;
+        type Variant = Self;
+        fn variant_seed<V: serde::de::DeserializeSeed<'de>>(
+            self,
+            seed: V,
+        ) -> Result<(V::Value, Self::Variant), Self::Error> {
+            let tag =
+                seed.deserialize(serde::de::value::StrDeserializer::<D::Error>::new("tag"))?;
+            Ok((tag, self))
+        }
+    }
+    impl<'de, D: serde::Deserializer<'de>> serde::de::VariantAccess<'de> for Access<D> {
+        type Error = D::Error;
+        fn unit_variant(self) -> Result<(), Self::Error> {
+            Err(serde::de::Error::custom("unexpected unit variant"))
+        }
+        fn newtype_variant_seed<T: serde::de::DeserializeSeed<'de>>(
+            self,
+            seed: T,
+        ) -> Result<T::Value, Self::Error> {
+            seed.deserialize(self.0)
+        }
+        fn tuple_variant<V: serde::de::Visitor<'de>>(
+            self,
+            _: usize,
+            _: V,
+        ) -> Result<V::Value, Self::Error> {
+            Err(serde::de::Error::custom("unexpected tuple variant"))
+        }
+        fn struct_variant<V: serde::de::Visitor<'de>>(
+            self,
+            _: &'static [&'static str],
+            _: V,
+        ) -> Result<V::Value, Self::Error> {
+            Err(serde::de::Error::custom("unexpected struct variant"))
+        }
+    }
+
+    use serde::de::value::{BoolDeserializer, Error, StrDeserializer};
+    assert!(proto_bool::deserialize(Tagged(BoolDeserializer::<Error>::new(true))).unwrap());
+    let text: String =
+        proto_string::deserialize(Tagged(StrDeserializer::<Error>::new("tagged"))).unwrap();
+    assert_eq!(text, "tagged");
+}

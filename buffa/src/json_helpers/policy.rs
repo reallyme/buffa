@@ -449,6 +449,9 @@ where
         fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
             f.write_str("an array or null")
         }
+        fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Vec<T>, A::Error> {
+            super::deserialize_tagged(self, tagged)
+        }
         fn visit_unit<E>(self) -> Result<Vec<T>, E> {
             Ok(Vec::new())
         }
@@ -483,6 +486,9 @@ where
         type Value = C;
         fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
             f.write_str("an array or null")
+        }
+        fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<C, A::Error> {
+            super::deserialize_tagged(self, tagged)
         }
         fn visit_unit<E>(self) -> Result<C, E> {
             Ok(C::default())
@@ -681,6 +687,9 @@ where
         type Value = C;
         fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
             f.write_str("a JSON object with string keys, or null")
+        }
+        fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<C, A::Error> {
+            super::deserialize_tagged(self, tagged)
         }
         fn visit_unit<E>(self) -> Result<C, E> {
             Ok(C::default())
@@ -911,6 +920,12 @@ pub mod policy_str_key_map {
             type Value = C;
             fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
                 f.write_str("a JSON object with string keys, or null")
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                crate::json_helpers::deserialize_tagged(self, tagged)
             }
             fn visit_unit<E>(self) -> Result<Self::Value, E> {
                 Ok(C::default())

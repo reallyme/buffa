@@ -33,6 +33,9 @@ where
         fn expecting(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
             formatter.write_str("a protobuf map or null")
         }
+        fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<C, A::Error> {
+            super::deserialize_tagged(self, tagged)
+        }
         fn visit_unit<Error>(self) -> Result<C, Error> {
             Ok(C::default())
         }
