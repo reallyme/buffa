@@ -285,8 +285,16 @@ fn parse_config(params: &str) -> Result<PluginConfig, String> {
             // last matching rule wins. Same path grammar as
             // `unknown_fields_in`.
             "deny_unknown_json_fields_in" => {
+                let path = value.trim();
+                if matches!(path, "true" | "false") {
+                    return Err(format!(
+                        "deny_unknown_json_fields_in takes a proto path, not '{path}'; \
+                         use 'deny_unknown_json_fields={path}' for the global toggle or \
+                         'deny_unknown_json_fields_in=.' to match every message"
+                    ));
+                }
                 codegen.deny_unknown_json_fields_in.push((
-                    normalize_proto_path(value.trim(), "deny_unknown_json_fields_in")?,
+                    normalize_proto_path(path, "deny_unknown_json_fields_in")?,
                     true,
                 ));
             }
@@ -1589,5 +1597,15 @@ mod tests {
             .err()
             .expect("shared_descriptor_pool without reflection must be rejected");
         assert!(err.contains("reflection=true"), "{err}");
+    }
+
+    #[test]
+    fn deny_unknown_json_fields_in_rejects_boolean_values() {
+        for bad in ["true", "false"] {
+            let err = parse_config(&format!("deny_unknown_json_fields_in={bad}"))
+                .err()
+                .expect("boolean value for deny_unknown_json_fields_in must be rejected");
+            assert!(err.contains("deny_unknown_json_fields_in"), "{err}");
+        }
     }
 }
