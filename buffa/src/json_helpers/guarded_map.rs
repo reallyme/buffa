@@ -42,7 +42,7 @@ where
         fn visit_map<A: MapAccess<'de>>(self, mut input: A) -> Result<C, A::Error> {
             let _depth = crate::json::enter_recursion()?;
             let mut local_used = 0usize;
-            let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+            let entry_size = C::ENTRY_FOOTPRINT.max(1);
             let mut out = C::default();
             while let Some(key) =
                 input.next_key_seed(super::guarded_key::KeySeed::<C::Key>(PhantomData))?

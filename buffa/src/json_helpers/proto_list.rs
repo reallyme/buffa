@@ -47,8 +47,9 @@ where
         }
 
         fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<C, A::Error> {
+            let _depth = crate::json::enter_recursion()?;
             let mut local_used = 0usize;
-            let elem_size = core::mem::size_of::<T>();
+            let elem_size = core::mem::size_of::<T>().max(1);
             let mut collection = C::default();
             while let Some(element) = sequence.next_element_seed(ProtoElemSeed::<T>(PhantomData))? {
                 let element = crate::erasing::Erasing::new(element, C::erase_element);

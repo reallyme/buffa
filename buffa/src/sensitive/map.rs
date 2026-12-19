@@ -157,6 +157,21 @@ impl<K: Zeroize + Ord, V: Zeroize> FromIterator<(K, V)> for Map<K, V> {
 impl<K: Zeroize + Ord, V: Zeroize> crate::map_codec::MapStorage for Map<K, V> {
     type Key = K;
     type Value = V;
+    // Each entry stores a BTreeMap `(MapKey<K>, Box<Zeroizing<V>>)` pointer pair
+    // plus two separate heap `Box` allocations (minimum 16 bytes allocator slot
+    // each). Reflecting the true per-entry footprint prevents small-key/value
+    // maps from amplifying 8-16x past `element_memory_limit`.
+    const ENTRY_FOOTPRINT: usize = core::mem::size_of::<(MapKey<K>, Box<Zeroizing<V>>)>()
+        + if core::mem::size_of::<K>() > 16 {
+            core::mem::size_of::<K>()
+        } else {
+            16
+        }
+        + if core::mem::size_of::<V>() > 16 {
+            core::mem::size_of::<V>()
+        } else {
+            16
+        };
     fn storage_len(&self) -> usize {
         self.len()
     }
@@ -251,7 +266,7 @@ impl<'de, K: Zeroize + Ord + serde::Deserialize<'de>, V: Zeroize + serde::Deseri
             ) -> Result<Self::Value, A::Error> {
                 let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(K, V)>();
+                let entry_size = <Map<K, V> as crate::map_codec::MapStorage>::ENTRY_FOOTPRINT;
                 let mut map = Map::default();
                 while let Some(key) =
                     access.next_key_seed(crate::json_helpers::map_key::KeySeed::<K>::new())?

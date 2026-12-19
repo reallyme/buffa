@@ -71,6 +71,7 @@ where
     V: serde::de::Visitor<'de>,
     A: serde::de::EnumAccess<'de>,
 {
+    let _depth = crate::json::enter_recursion()?;
     struct Seed<V>(V);
     impl<'de, V: serde::de::Visitor<'de>> serde::de::DeserializeSeed<'de> for Seed<V> {
         type Value = V::Value;
@@ -888,13 +889,15 @@ pub mod proto_seq {
                 self,
                 mut seq: A,
             ) -> Result<Vec<T>, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
+                let elem_size = core::mem::size_of::<T>().max(1);
                 let mut out =
                     Vec::with_capacity(super::clamp_size_hint_for::<T>(seq.size_hint(), 0));
                 while let Some(elem) =
                     seq.next_element_seed(ProtoElemSeed::<T>(core::marker::PhantomData))?
                 {
-                    crate::json::charge_element_memory(&mut local_used, core::mem::size_of::<T>())?;
+                    crate::json::charge_element_memory(&mut local_used, elem_size)?;
                     out.push(elem);
                 }
                 Ok(out)
@@ -959,8 +962,9 @@ pub mod native_seq {
                             self,
                             mut seq: A,
                         ) -> Result<Self::Value, A::Error> {
+                            let _depth = crate::json::enter_recursion()?;
                             let mut local_used = 0usize;
-                            let elem_size = core::mem::size_of::<T>();
+                            let elem_size = core::mem::size_of::<T>().max(1);
                             let mut out = alloc::vec::Vec::with_capacity(
                                 super::clamp_size_hint_for::<T>(seq.size_hint(), 0),
                             );
@@ -1030,10 +1034,13 @@ pub mod native_str_key_map {
                             self,
                             mut map: A,
                         ) -> Result<Self::Value, A::Error> {
+                            let _depth = crate::json::enter_recursion()?;
                             let mut local_used = 0usize;
-                            let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+                            let entry_size = C::ENTRY_FOOTPRINT.max(1);
                             let mut out = C::default();
-                            while let Some(k) = map.next_key::<C::Key>()? {
+                            while let Some(k) =
+                                map.next_key_seed(super::map_key::KeySeed::<C::Key>::new())?
+                            {
                                 let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
                                 crate::json::charge_element_memory(&mut local_used, entry_size)?;
                                 let v = map.next_value::<C::Value>()?;
@@ -1121,8 +1128,9 @@ pub mod proto_map {
                 self,
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+                let entry_size = C::ENTRY_FOOTPRINT.max(1);
                 let mut out = C::default();
                 while let Some(k) = map.next_key_seed(super::guarded_key::KeySeed::<C::Key>(
                     core::marker::PhantomData,
@@ -1207,8 +1215,9 @@ pub mod proto_str_key_map {
                 self,
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+                let entry_size = C::ENTRY_FOOTPRINT.max(1);
                 let mut out = C::default();
                 while let Some(k) = map.next_key_seed(super::map_key::KeySeed::<C::Key>::new())? {
                     let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
@@ -1738,8 +1747,9 @@ pub mod repeated_enum {
                 self,
                 mut seq: A,
             ) -> Result<Vec<crate::EnumValue<E>>, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let elem_size = core::mem::size_of::<crate::EnumValue<E>>();
+                let elem_size = core::mem::size_of::<crate::EnumValue<E>>().max(1);
                 let mut out = Vec::with_capacity(
                     super::clamp_size_hint_for::<crate::EnumValue<E>>(seq.size_hint(), 0),
                 );
@@ -1835,8 +1845,9 @@ pub mod map_enum {
                 self,
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+                let entry_size = C::ENTRY_FOOTPRINT.max(1);
                 let mut out = C::default();
                 while let Some(key) = map.next_key_seed(super::map_key::KeySeed::<C::Key>::new())? {
                     let key = crate::erasing::Erasing::new(key, C::storage_erase_key);
@@ -1845,8 +1856,9 @@ pub mod map_enum {
                     let raw = super::buffered::WipingJsonValue(raw);
                     match super::try_deserialize_enum::<C::Value>(&raw) {
                         Ok(Some(v)) => {
+                            let v = crate::erasing::Erasing::new(v, C::storage_erase_value);
                             crate::json::charge_element_memory(&mut local_used, entry_size)?;
-                            out.storage_insert(key.into_inner(), v);
+                            out.storage_insert(key.into_inner(), v.into_inner());
                         }
                         Ok(None) => continue,
                         Err(e) => return Err(serde::de::Error::custom(e)),
@@ -1936,7 +1948,7 @@ where
         ) -> Result<Self::Value, A::Error> {
             let _depth = crate::json::enter_recursion()?;
             let mut local_used = 0usize;
-            let elem_size = core::mem::size_of::<T>();
+            let elem_size = core::mem::size_of::<T>().max(1);
             let mut out =
                 alloc::vec::Vec::with_capacity(clamp_size_hint_for::<T>(seq.size_hint(), 0));
             while let Some(elem) = seq.next_element::<T>()? {
@@ -2013,7 +2025,7 @@ where
         ) -> Result<Self::Value, A::Error> {
             let _depth = crate::json::enter_recursion()?;
             let mut local_used = 0usize;
-            let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+            let entry_size = C::ENTRY_FOOTPRINT.max(1);
             let mut out = C::default();
             while let Some(k) = map.next_key_seed(map_key::KeySeed::<C::Key>::new())? {
                 let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
@@ -2843,6 +2855,7 @@ impl<'de> serde::de::DeserializeSeed<'de> for Base64KeySeed {
             d.deserialize_any(Vis)
         } else {
             d.deserialize_str(Vis)
+                .map_err(|_| <D::Error as serde::de::Error>::custom(JsonValueError::MapKey))
         }
     }
 }
@@ -2908,7 +2921,7 @@ pub mod bytes_key_map {
             ) -> Result<Self::Value, A::Error> {
                 let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+                let entry_size = C::ENTRY_FOOTPRINT.max(1);
                 let mut out = C::default();
                 while let Some(k) = map.next_key_seed(Base64KeySeed)? {
                     let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
@@ -2980,7 +2993,7 @@ pub mod bytes_key_bytes_val_map {
             ) -> Result<Self::Value, A::Error> {
                 let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+                let entry_size = C::ENTRY_FOOTPRINT.max(1);
                 let mut out = C::default();
                 while let Some(k) = map.next_key_seed(Base64KeySeed)? {
                     let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
@@ -3064,7 +3077,7 @@ pub mod string_key_map {
             ) -> Result<Self::Value, A::Error> {
                 let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+                let entry_size = C::ENTRY_FOOTPRINT.max(1);
                 let mut out = C::default();
                 while let Some(key) = map.next_key_seed(super::guarded_key::KeySeed::<C::Key>(
                     core::marker::PhantomData,
@@ -3762,8 +3775,9 @@ pub mod repeated_closed_enum {
                 self,
                 mut seq: A,
             ) -> Result<Vec<E>, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let elem_size = core::mem::size_of::<E>();
+                let elem_size = core::mem::size_of::<E>().max(1);
                 let mut out =
                     Vec::with_capacity(super::clamp_size_hint_for::<E>(seq.size_hint(), 0));
                 while let Some(super::BufferedValue(raw)) = seq.next_element()? {
@@ -3870,8 +3884,9 @@ pub mod map_closed_enum {
                 self,
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+                let entry_size = C::ENTRY_FOOTPRINT.max(1);
                 let mut out = C::default();
                 while let Some(key) = map.next_key_seed(super::map_key::KeySeed::<C::Key>::new())? {
                     let key = crate::erasing::Erasing::new(key, C::storage_erase_key);
@@ -3884,14 +3899,16 @@ pub mod map_closed_enum {
                                 super::enum_list::ErrorReason::Unknown,
                             )
                         })?;
+                        let value = crate::erasing::Erasing::new(value, C::storage_erase_value);
                         crate::json::charge_element_memory(&mut local_used, entry_size)?;
-                        out.storage_insert(key.into_inner(), value);
+                        out.storage_insert(key.into_inner(), value.into_inner());
                         continue;
                     }
                     match super::try_deserialize_closed_enum::<C::Value>(&raw) {
                         Ok(Some(v)) => {
+                            let v = crate::erasing::Erasing::new(v, C::storage_erase_value);
                             crate::json::charge_element_memory(&mut local_used, entry_size)?;
-                            out.storage_insert(key.into_inner(), v);
+                            out.storage_insert(key.into_inner(), v.into_inner());
                         }
                         Ok(None) => continue,
                         Err(e) => return Err(serde::de::Error::custom(e)),

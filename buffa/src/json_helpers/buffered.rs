@@ -230,16 +230,16 @@ impl<'de> Deserialize<'de> for BufferedObject {
     }
 }
 
-/// Recursively wipes owned strings and keys inside a buffered
-/// [`serde_json::Value`] before it is dropped.
+/// Recursively wipes owned strings, keys, and inline scalar payload bytes
+/// inside a buffered [`serde_json::Value`] before it is dropped.
 #[cfg(feature = "zeroize")]
 pub(crate) fn wipe_json_value(value: &mut Value) {
+    use core::mem::{size_of, MaybeUninit};
+    use core::sync::atomic::{compiler_fence, Ordering};
     use zeroize::Zeroize as _;
     match value {
-        Value::Null => {}
-        Value::Bool(_) | Value::Number(_) => {
-            *value = Value::Null;
-        }
+        Value::Null => return,
+        Value::Bool(_) | Value::Number(_) => {}
         Value::String(s) => s.zeroize(),
         Value::Array(items) => {
             for item in items.iter_mut() {
@@ -258,6 +258,27 @@ pub(crate) fn wipe_json_value(value: &mut Value) {
             }
         }
     }
+    // Drop any emptied heap headers (`String`/`Vec`/`Map`) cleanly, then
+    // volatile-wipe the full `Value` slot (covering inline `Bool`/`Number`
+    // payload bytes and inactive enum padding) before writing `Value::Null`.
+    //
+    // Note: if another crate in the dependency graph enables
+    // `serde_json/arbitrary_precision`, `serde_json::Number` owns a private
+    // heap `String` that cannot be accessed mutably through `serde_json`'s
+    // API and therefore cannot be wiped prior to drop.
+    *value = Value::Null;
+    // SAFETY: `value` currently holds `Value::Null` (no drop glue). Bind raw
+    // pointer `dst` once and do not reborrow `value` while its storage holds
+    // all-zero bytes (which may not be a valid `#[repr(Rust)]` enum pattern);
+    // immediately overwrite `*dst` with `Value::Null` before returning.
+    unsafe {
+        let dst = core::ptr::from_mut(value);
+        let slot =
+            core::slice::from_raw_parts_mut(dst.cast::<MaybeUninit<u8>>(), size_of::<Value>());
+        slot.zeroize();
+        core::ptr::write(dst, Value::Null);
+    }
+    compiler_fence(Ordering::SeqCst);
 }
 
 /// Inserts `(key, value)` into `out`, wiping both any replaced previous value
@@ -467,6 +488,7 @@ fn read_charging_unique_object<'de, A: MapAccess<'de>>(
     mut map: A,
     budget: Budget<'_>,
 ) -> Result<Map<String, Value>, A::Error> {
+    let _depth = crate::json::enter_recursion()?;
     #[cfg(feature = "zeroize")]
     let mut guard = WipingMapGuard::new();
     #[cfg(feature = "zeroize")]
@@ -542,7 +564,10 @@ impl<'de> Visitor<'de> for ChargingUniqueObjectVisitor<'_> {
     );
 }
 
-fn read_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, Value>, A::Error> {
+fn read_object<'de, A: MapAccess<'de>>(
+    mut map: A,
+    reject_number_key: bool,
+) -> Result<Map<String, Value>, A::Error> {
     let _depth = crate::json::enter_recursion()?;
     let mut local_used = 0usize;
     let entry_size = core::mem::size_of::<(String, Value)>();
@@ -556,6 +581,17 @@ fn read_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, Value>,
     let out = &mut out_storage;
 
     while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
+        if reject_number_key && key == super::SERDE_JSON_NUMBER_KEY {
+            #[cfg(feature = "zeroize")]
+            {
+                let mut key = key;
+                zeroize::Zeroize::zeroize(&mut key);
+            }
+            return Err(Error::invalid_type(
+                serde::de::Unexpected::Other("number"),
+                &"a map",
+            ));
+        }
         #[cfg(feature = "zeroize")]
         let mut key = zeroize::Zeroizing::new(key);
         crate::json::charge_element_memory(&mut local_used, entry_size)?;
@@ -592,7 +628,7 @@ impl<'de> Visitor<'de> for ObjectVisitor {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
-        read_object(map)
+        read_object(map, true)
     }
 
     crate::reject_other_json_kinds!(
@@ -661,6 +697,7 @@ impl<'de> Visitor<'de> for ValueVisitor {
     }
 
     fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Value, D::Error> {
+        let _depth = crate::json::enter_recursion()?;
         BufferedValue::deserialize(d).map(|BufferedValue(v)| v)
     }
 
@@ -698,7 +735,7 @@ impl<'de> Visitor<'de> for ValueVisitor {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Value, A::Error> {
-        read_object(map).map(Value::Object)
+        read_object(map, false).map(Value::Object)
     }
 
     fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Value, A::Error> {
@@ -791,7 +828,9 @@ impl<'de> DeserializeSeed<'de> for ChargingValue<'_> {
 fn read_charging_object<'de, A: MapAccess<'de>>(
     mut map: A,
     budget: Budget<'_>,
+    reject_number_key: bool,
 ) -> Result<Map<String, Value>, A::Error> {
+    let _depth = crate::json::enter_recursion()?;
     #[cfg(feature = "zeroize")]
     let mut guard = WipingMapGuard::new();
     #[cfg(feature = "zeroize")]
@@ -802,6 +841,17 @@ fn read_charging_object<'de, A: MapAccess<'de>>(
     let out = &mut out_storage;
 
     while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
+        if reject_number_key && key == super::SERDE_JSON_NUMBER_KEY {
+            #[cfg(feature = "zeroize")]
+            {
+                let mut key = key;
+                zeroize::Zeroize::zeroize(&mut key);
+            }
+            return Err(Error::invalid_type(
+                serde::de::Unexpected::Other("number"),
+                &"a map",
+            ));
+        }
         #[cfg(feature = "zeroize")]
         let mut key = zeroize::Zeroizing::new(key);
         let value = map.next_value_seed(ChargingValue(budget))?;
@@ -840,7 +890,7 @@ impl<'de> Visitor<'de> for ChargingObjectVisitor<'_> {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
-        read_charging_object(map, self.0)
+        read_charging_object(map, self.0, true)
     }
 
     crate::reject_other_json_kinds!(
@@ -894,10 +944,12 @@ impl<'de> Visitor<'de> for ChargingValueVisitor<'_> {
     // The values inside a container go through the charging seed, so the
     // whole subtree draws on the one budget.
     fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Value, D::Error> {
+        let _depth = crate::json::enter_recursion()?;
         ChargingValue(self.0).deserialize(d)
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
+        let _depth = crate::json::enter_recursion()?;
         let budget = self.0;
         #[cfg(feature = "zeroize")]
         let mut guard = WipingVecGuard::new();
@@ -925,7 +977,7 @@ impl<'de> Visitor<'de> for ChargingValueVisitor<'_> {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Value, A::Error> {
-        read_charging_object(map, self.0).map(Value::Object)
+        read_charging_object(map, self.0, false).map(Value::Object)
     }
 
     fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Value, A::Error> {

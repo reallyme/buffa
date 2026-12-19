@@ -740,22 +740,43 @@ fn deserialize_any<'de, D: Deserializer<'de>>(
 ) -> Result<DynamicMessage, D::Error> {
     use buffa::json_helpers::buffered;
     use serde::de::Error as _;
+    // Consume one level of the shared nesting budget before buffering the
+    // outer object so deeply nested `Any` chains fail immediately.
+    let inner_depth = descend_de(depth)?;
     let before_buffer = budget.get();
-    let mut obj = buffered::charged_object_unique(
+    let obj = buffered::charged_object_unique(
         d,
         budget,
         core::mem::size_of::<MapKey>() + core::mem::size_of::<Value>(),
         core::mem::size_of::<Value>(),
         ELEMENT_MEMORY_LIMIT_EXCEEDED,
     )?;
+    #[cfg(feature = "zeroize")]
+    let mut obj = buffa::__private::WipingJsonMap(obj);
+    #[cfg(not(feature = "zeroize"))]
+    let mut obj = obj;
     let buffer_charge = before_buffer - budget.get();
     let mut any = DynamicMessage::new(Arc::clone(&pool), midx);
     if obj.is_empty() {
         return Ok(any);
     }
-    let Some(serde_json::Value::String(type_url)) = obj.remove("@type") else {
-        return Err(D::Error::custom("Any object missing string \"@type\""));
+    let type_url = match obj.remove("@type") {
+        Some(serde_json::Value::String(s)) => s,
+        #[cfg(feature = "zeroize")]
+        Some(v) => {
+            let _wipe = buffa::__private::WipingJsonValue(v);
+            return Err(D::Error::custom("Any object missing string \"@type\""));
+        }
+        #[cfg(not(feature = "zeroize"))]
+        Some(_) => {
+            return Err(D::Error::custom("Any object missing string \"@type\""));
+        }
+        None => {
+            return Err(D::Error::custom("Any object missing string \"@type\""));
+        }
     };
+    #[cfg(feature = "zeroize")]
+    let mut type_url = buffa::sensitive::Zeroizing::new(type_url);
     let (bare_name, type_name) = match type_url.rsplit_once('/') {
         Some((_, type_name)) => (false, type_name),
         None => (true, type_url.as_str()),
@@ -772,26 +793,44 @@ fn deserialize_any<'de, D: Deserializer<'de>>(
     let inner_md = pool.message(inner_idx);
     let inner_wkt = WktKind::from_full_name(&inner_md.full_name);
     // The inner object to deserialize from: either the unwrapped `"value"`
-    // (for WKTs) or the remaining fields.
+    // (for WKTs) or the remaining fields. Keep it inside `WipingJsonValue`
+    // under `zeroize` and deserialize from `&serde_json::Value` so buffered
+    // strings/keys are wiped on drop after deserialization or error.
     let inner_json = if let Some(wkt) = inner_wkt {
         if wkt.uses_any_value_wrapping() {
             let value = obj
                 .remove("value")
                 .ok_or_else(|| D::Error::custom(JsonValueError::AnyMissingValue))?;
+            #[cfg(feature = "zeroize")]
+            let value = buffa::__private::WipingJsonValue(value);
             if !flags.ignore_unknown && !obj.is_empty() {
                 return Err(D::Error::custom(JsonValueError::AnyUnexpectedField));
             }
             value
         } else {
-            serde_json::Value::Object(obj)
+            #[cfg(feature = "zeroize")]
+            {
+                buffa::__private::WipingJsonValue(serde_json::Value::Object(obj.into_inner()))
+            }
+            #[cfg(not(feature = "zeroize"))]
+            {
+                serde_json::Value::Object(obj)
+            }
         }
     } else {
-        serde_json::Value::Object(obj)
+        #[cfg(feature = "zeroize")]
+        {
+            buffa::__private::WipingJsonValue(serde_json::Value::Object(obj.into_inner()))
+        }
+        #[cfg(not(feature = "zeroize"))]
+        {
+            serde_json::Value::Object(obj)
+        }
     };
+    let inner_json_ref: &serde_json::Value = &inner_json;
     // Re-deserialize the inner JSON value into the inner message type,
     // propagating the lenient-parsing flag and consuming one level of the
     // shared nesting budget.
-    let inner_depth = descend_de(depth)?;
     let inner = NestedSeed {
         pool: Arc::clone(&pool),
         msg_idx: inner_idx,
@@ -799,20 +838,29 @@ fn deserialize_any<'de, D: Deserializer<'de>>(
         budget,
         depth: inner_depth,
     }
-    .deserialize(inner_json)
+    .deserialize(inner_json_ref)
     .map_err(|e| {
         // The budget and nesting errors keep their own text at any `Any` depth,
-        // so `DynamicMessageSeed::is_element_memory_limit_error` recognises it.
+        // so `DynamicMessageSeed::is_element_memory_limit_error` and
+        // `buffa::json::is_recursion_limit_error` recognise them.
         if DynamicMessageSeed::is_element_memory_limit_error(&e) {
             D::Error::custom(ELEMENT_MEMORY_LIMIT_EXCEEDED)
-        } else if e.to_string().contains("message nesting depth exceeds") {
-            de_nesting_too_deep()
         } else {
-            D::Error::custom(if inner_wkt.is_some_and(WktKind::uses_any_value_wrapping) {
-                JsonValueError::AnyWellKnownType
+            #[cfg(feature = "zeroize")]
+            let msg = buffa::sensitive::Zeroizing::new(e.to_string());
+            #[cfg(not(feature = "zeroize"))]
+            let msg = e.to_string();
+            if msg.starts_with("message nesting depth exceeds") {
+                de_nesting_too_deep()
+            } else if buffa::__private::is_recursion_limit_message(&msg) {
+                D::Error::custom("recursion limit exceeded")
             } else {
-                JsonValueError::AnyMessage
-            })
+                D::Error::custom(if inner_wkt.is_some_and(WktKind::uses_any_value_wrapping) {
+                    JsonValueError::AnyWellKnownType
+                } else {
+                    JsonValueError::AnyMessage
+                })
+            }
         }
     })?;
     // The decode is done with the buffer, so its charge goes back. The error
@@ -821,6 +869,8 @@ fn deserialize_any<'de, D: Deserializer<'de>>(
     let inner_bytes = inner
         .try_encode_to_vec()
         .map_err(|e| D::Error::custom(format!("Any inner re-encode failed: {e}")))?;
+    #[cfg(feature = "zeroize")]
+    let type_url = core::mem::take(&mut *type_url);
     any.set_by_number(1, Value::String(type_url));
     any.set_by_number(2, Value::Bytes(inner_bytes));
     Ok(any)

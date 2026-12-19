@@ -65,13 +65,16 @@
 //! [`from_str`], [`from_slice`], or [`from_reader`].
 //!
 //! Because `buffa-yaml` drives buffa's generated `serde::Deserialize` impls,
-//! [`buffa::json::JsonParseOptions::element_memory_limit`] (default 32 MiB per
-//! container, or shared across the whole message tree inside
-//! [`buffa::json::with_json_parse_options`]) and
-//! [`buffa::json::JsonParseOptions::recursion_limit`] (default 100) apply
-//! directly to YAML decoding as well. Wrap untrusted parses in
-//! [`buffa::json::with_json_parse_options`] to tighten either limit or enforce
-//! a single cumulative element-memory budget across an entire message tree.
+//! [`buffa::json::JsonParseOptions::element_memory_limit`] (default 32 MiB)
+//! and [`buffa::json::JsonParseOptions::recursion_limit`] (default 100) apply
+//! directly to YAML decoding as well. [`from_str`], [`from_slice`], and
+//! [`from_reader`] automatically install a shared document-wide scope when none
+//! is active, bounding multi-level YAML alias expansion across the entire
+//! message tree. Wrap untrusted parses in
+//! [`buffa::json::with_json_parse_options`] to customize either limit. Note
+//! that because [`Error`] unconditionally redacts inner decode errors (below),
+//! YAML callers cannot distinguish resource-limit rejections from syntax errors
+//! by inspecting error text.
 //!
 //! ## Unconditional decode error redaction
 //!
@@ -923,5 +926,50 @@ mod cleanup_input_defaults {
             .expect_err("110-deep YAML Struct must hit recursion limit");
         assert!(!err.to_string().contains("secret_leaf"), "{err}");
         assert!(!format!("{err:?}").contains("secret_leaf"), "{err:?}");
+
+        // 3-level YAML alias bomb (~5 KB expanding to 10M Value nodes if
+        // unbounded) must be rejected cleanly under the default 32 MiB shared
+        // element-memory budget without wrapping in `with_json_parse_options`.
+        let mut bomb = String::from("a: &a [");
+        for i in 0..1000 {
+            if i > 0 {
+                bomb.push(',');
+            }
+            bomb.push('1');
+        }
+        bomb.push_str("]\nb: &b [");
+        for i in 0..100 {
+            if i > 0 {
+                bomb.push(',');
+            }
+            bomb.push_str("*a");
+        }
+        bomb.push_str("]\nc: [");
+        for i in 0..100 {
+            if i > 0 {
+                bomb.push(',');
+            }
+            bomb.push_str("*b");
+        }
+        bomb.push_str("]\n");
+        let err = super::from_str::<buffa_types::Struct>(&bomb)
+            .expect_err("YAML alias bomb must hit default shared element_memory_limit");
+        assert!(!err.to_string().contains("*a"), "{err}");
+
+        // Deeply nested `serde_norway::Value::Tagged` must hit recursion_limit
+        // inside `deserialize_tagged` rather than overflowing the stack.
+        let mut tagged = serde_norway::Value::String(String::from("secret_tagged"));
+        for _ in 0..120 {
+            tagged = serde_norway::Value::Tagged(Box::new(serde_norway::value::TaggedValue {
+                tag: serde_norway::value::Tag::new("T"),
+                value: tagged,
+            }));
+        }
+        let err = <buffa_types::Value as serde::Deserialize>::deserialize(tagged)
+            .expect_err("120-deep TaggedValue must hit recursion limit");
+        assert!(
+            err.to_string().contains("recursion limit"),
+            "expected recursion limit error, got: {err}"
+        );
     }
 }

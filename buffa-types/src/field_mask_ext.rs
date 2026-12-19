@@ -359,9 +359,7 @@ impl<'de> serde::Deserialize<'de> for FieldMask {
             #[cfg(feature = "zeroize")]
             impl Drop for WipingPathsGuard {
                 fn drop(&mut self) {
-                    for p in &mut self.0 {
-                        zeroize::Zeroize::zeroize(p);
-                    }
+                    buffa::sensitive::zeroize_vec(&mut self.0);
                 }
             }
             #[cfg(feature = "zeroize")]

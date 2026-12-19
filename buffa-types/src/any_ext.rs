@@ -479,12 +479,17 @@ impl serde::Serialize for Any {
                 // Registry callbacks can include payload values in their
                 // errors. Preserve only the fixed expansion-depth limit
                 // message; report all other failures by payload kind only.
-                let json_val = to_json(&self.value).map_err(|err| {
+                #[allow(unused_mut)]
+                let json_val = to_json(&self.value).map_err(|mut err| {
                     let depth_msg = alloc::format!(
                         "Any expansion nested deeper than {} levels",
                         buffa::type_registry::MAX_ANY_EXPANSION_DEPTH
                     );
-                    if err.contains(&depth_msg) || err.contains("recursion limit exceeded") {
+                    let is_depth = err.starts_with(&depth_msg)
+                        || buffa::__private::is_recursion_limit_message(&err);
+                    #[cfg(feature = "zeroize")]
+                    zeroize::Zeroize::zeroize(&mut err);
+                    if is_depth {
                         serde::ser::Error::custom(depth_msg)
                     } else {
                         serde::ser::Error::custom(if is_wkt {
@@ -494,13 +499,16 @@ impl serde::Serialize for Any {
                         })
                     }
                 })?;
+                #[cfg(feature = "zeroize")]
+                let json_val = buffa::__private::WipingJsonValue(json_val);
+                let json_val_ref: &serde_json::Value = &json_val;
                 if is_wkt {
                     let mut map = s.serialize_map(Some(2))?;
                     map.serialize_entry("@type", &self.type_url)?;
-                    map.serialize_entry("value", &json_val)?;
+                    map.serialize_entry("value", json_val_ref)?;
                     map.end()
                 } else {
-                    let fields = match &json_val {
+                    let fields = match json_val_ref {
                         serde_json::Value::Object(m) => m,
                         _ => {
                             return Err(serde::ser::Error::custom(
@@ -543,20 +551,21 @@ impl<'de> serde::Deserialize<'de> for Any {
         // rejecting duplicate "@type" keys without echoing key names.
         // Never use `serde_json::Map`'s own `Deserialize`: see
         // `buffa::json_helpers::buffered`.
-        let mut obj = buffa::json_helpers::buffered::object_unique(d)?;
-        let buffered_cost = before_buffer
-            .zip(buffa::__private::json_budget_snapshot())
-            .map_or(0, |(before, after)| before.saturating_sub(after));
-        struct RefundGuard(usize);
-        impl Drop for RefundGuard {
-            fn drop(&mut self) {
-                buffa::__private::refund_json_element_memory(self.0);
-            }
-        }
-        let _refund = RefundGuard(buffered_cost);
+        let obj = buffa::json_helpers::buffered::object_unique(d)?;
+        #[cfg(feature = "zeroize")]
+        let mut obj = buffa::__private::WipingJsonMap(obj);
+        #[cfg(not(feature = "zeroize"))]
+        let mut obj = obj;
+        let _refund = buffa::__private::JsonBudgetRefundGuard::from_snapshot(before_buffer);
 
         let type_url = match obj.remove("@type") {
             Some(serde_json::Value::String(s)) => s,
+            #[cfg(feature = "zeroize")]
+            Some(v) => {
+                let _wipe = buffa::__private::WipingJsonValue(v);
+                return Err(serde::de::Error::custom("@type must be a string"));
+            }
+            #[cfg(not(feature = "zeroize"))]
             Some(_) => {
                 return Err(serde::de::Error::custom("@type must be a string"));
             }
@@ -567,6 +576,8 @@ impl<'de> serde::Deserialize<'de> for Any {
                 ));
             }
         };
+        #[cfg(feature = "zeroize")]
+        let mut type_url = zeroize::Zeroizing::new(type_url);
 
         // A type URL has a non-empty fully-qualified type name after its
         // final slash (e.g. "type.googleapis.com/google.protobuf.Duration").
@@ -593,6 +604,8 @@ impl<'de> serde::Deserialize<'de> for Any {
                 let json_val = obj
                     .remove("value")
                     .ok_or_else(|| D::Error::custom(JsonValueError::AnyMissingValue))?;
+                #[cfg(feature = "zeroize")]
+                let json_val = buffa::__private::WipingJsonValue(json_val);
                 if !obj.is_empty() {
                     return Err(D::Error::custom(JsonValueError::AnyUnexpectedField));
                 }
@@ -606,19 +619,31 @@ impl<'de> serde::Deserialize<'de> for Any {
                 let Some(_depth_guard) = buffa::type_registry::enter_any_expansion() else {
                     return Err(D::Error::custom(depth_msg()));
                 };
+                #[cfg(feature = "zeroize")]
+                let json_val = json_val.into_inner();
                 // Registry callbacks can include payload values in their
-                // errors. Preserve only fixed resource-limit diagnostics;
+                // errors. Preserve only fixed resource-limit diagnostics via
+                // prefix checks (preventing spoofing via unknown field names);
                 // report all other failures by payload kind only.
-                from_json(json_val).map_err(|err| {
+                #[allow(unused_mut)]
+                from_json(json_val).map_err(|mut err| {
                     let msg = depth_msg();
-                    if err.contains(&msg) {
-                        D::Error::custom(msg)
-                    } else if err.contains("recursion limit exceeded") {
-                        D::Error::custom("recursion limit exceeded")
-                    } else if err.contains("element memory limit exceeded") {
-                        D::Error::custom("element memory limit exceeded")
+                    let kind = if err.starts_with(&msg) {
+                        0u8
+                    } else if buffa::__private::is_recursion_limit_message(&err) {
+                        1u8
+                    } else if buffa::__private::is_element_memory_limit_message(&err) {
+                        2u8
                     } else {
-                        D::Error::custom(JsonValueError::AnyWellKnownType)
+                        3u8
+                    };
+                    #[cfg(feature = "zeroize")]
+                    zeroize::Zeroize::zeroize(&mut err);
+                    match kind {
+                        0 => D::Error::custom(msg),
+                        1 => D::Error::custom("recursion limit exceeded"),
+                        2 => D::Error::custom("element memory limit exceeded"),
+                        _ => D::Error::custom(JsonValueError::AnyWellKnownType),
                     }
                 })?
             }
@@ -633,16 +658,29 @@ impl<'de> serde::Deserialize<'de> for Any {
                 let Some(_depth_guard) = buffa::type_registry::enter_any_expansion() else {
                     return Err(D::Error::custom(depth_msg()));
                 };
-                from_json(serde_json::Value::Object(obj)).map_err(|err| {
+                #[cfg(feature = "zeroize")]
+                let obj_inner = obj.into_inner();
+                #[cfg(not(feature = "zeroize"))]
+                let obj_inner = obj;
+                #[allow(unused_mut)]
+                from_json(serde_json::Value::Object(obj_inner)).map_err(|mut err| {
                     let msg = depth_msg();
-                    if err.contains(&msg) {
-                        D::Error::custom(msg)
-                    } else if err.contains("recursion limit exceeded") {
-                        D::Error::custom("recursion limit exceeded")
-                    } else if err.contains("element memory limit exceeded") {
-                        D::Error::custom("element memory limit exceeded")
+                    let kind = if err.starts_with(&msg) {
+                        0u8
+                    } else if buffa::__private::is_recursion_limit_message(&err) {
+                        1u8
+                    } else if buffa::__private::is_element_memory_limit_message(&err) {
+                        2u8
                     } else {
-                        D::Error::custom(JsonValueError::AnyMessage)
+                        3u8
+                    };
+                    #[cfg(feature = "zeroize")]
+                    zeroize::Zeroize::zeroize(&mut err);
+                    match kind {
+                        0 => D::Error::custom(msg),
+                        1 => D::Error::custom("recursion limit exceeded"),
+                        2 => D::Error::custom("element memory limit exceeded"),
+                        _ => D::Error::custom(JsonValueError::AnyMessage),
                     }
                 })?
             }
@@ -664,19 +702,44 @@ impl<'de> serde::Deserialize<'de> for Any {
                 let opaque =
                     |reason: JsonValueError| D::Error::custom(format_args!("{context}; {reason}"));
                 let payload = obj.remove("value");
+                #[cfg(feature = "zeroize")]
+                let payload = payload.map(buffa::__private::WipingJsonValue);
                 if !obj.is_empty() {
                     return Err(opaque(JsonValueError::AnyOpaqueField));
                 }
                 match payload {
+                    #[cfg(feature = "zeroize")]
+                    Some(payload) => match payload.into_inner() {
+                        serde_json::Value::String(s) => {
+                            let s = zeroize::Zeroizing::new(s);
+                            buffa::json_helpers::bytes::deserialize(
+                                serde::de::value::StrDeserializer::<D::Error>::new(&s),
+                            )
+                            .map_err(|_| opaque(JsonValueError::Base64))?
+                        }
+                        serde_json::Value::Null => alloc::vec::Vec::new(),
+                        other => {
+                            let _wipe = buffa::__private::WipingJsonValue(other);
+                            return Err(opaque(JsonValueError::Base64));
+                        }
+                    },
+                    #[cfg(not(feature = "zeroize"))]
                     Some(serde_json::Value::String(s)) => buffa::json_helpers::bytes::deserialize(
                         serde::de::value::StringDeserializer::<D::Error>::new(s),
                     )
                     .map_err(|_| opaque(JsonValueError::Base64))?,
+                    #[cfg(not(feature = "zeroize"))]
                     None | Some(serde_json::Value::Null) => alloc::vec::Vec::new(),
+                    #[cfg(feature = "zeroize")]
+                    None => alloc::vec::Vec::new(),
+                    #[cfg(not(feature = "zeroize"))]
                     Some(_) => return Err(opaque(JsonValueError::Base64)),
                 }
             }
         };
+
+        #[cfg(feature = "zeroize")]
+        let type_url = core::mem::take(&mut *type_url);
 
         Ok(Self {
             type_url,

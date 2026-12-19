@@ -185,8 +185,9 @@ pub mod open {
                 Ok(C::default())
             }
             fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut source: A) -> Result<C, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let elem_size = core::mem::size_of::<crate::EnumValue<E>>();
+                let elem_size = core::mem::size_of::<crate::EnumValue<E>>().max(1);
                 let mut out = C::default();
                 while let Some(value) =
                     source.next_element_seed(EnumSeed::<E>::collection(false))?
@@ -230,8 +231,9 @@ pub mod closed {
                 Ok(C::default())
             }
             fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut source: A) -> Result<C, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let elem_size = core::mem::size_of::<E>();
+                let elem_size = core::mem::size_of::<E>().max(1);
                 let mut out = C::default();
                 while let Some(value) = source.next_element_seed(EnumSeed::<E>::collection(true))? {
                     if let Some(crate::EnumValue::Known(value)) = value {

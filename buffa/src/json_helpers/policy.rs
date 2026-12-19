@@ -456,8 +456,9 @@ where
             Ok(Vec::new())
         }
         fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<Vec<T>, A::Error> {
+            let _depth = crate::json::enter_recursion()?;
             let mut local_used = 0usize;
-            let elem_size = core::mem::size_of::<T>();
+            let elem_size = core::mem::size_of::<T>().max(1);
             let mut out = Vec::with_capacity(super::clamp_size_hint_for::<T>(seq.size_hint(), 0));
             while let Some(element) =
                 seq.next_element_seed(ProtoElemSeed::<Elem<VC, T>>(PhantomData))?
@@ -497,8 +498,9 @@ where
             Ok(C::default())
         }
         fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<C, A::Error> {
+            let _depth = crate::json::enter_recursion()?;
             let mut local_used = 0usize;
-            let elem_size = core::mem::size_of::<T>();
+            let elem_size = core::mem::size_of::<T>().max(1);
             let mut out = C::default();
             while let Some(element) =
                 seq.next_element_seed(ProtoElemSeed::<Elem<VC, T>>(PhantomData))?
@@ -573,7 +575,14 @@ impl<K: ProtoStringJson> KeySerialize<K> for PolicyKeys {
 
 impl<'de, K: ProtoStringJson> KeyDeserialize<'de, K> for PolicyKeys {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<K, D::Error> {
-        K::deserialize_json(d)
+        let key = K::deserialize_json(d)?;
+        if key.as_ref() == super::SERDE_JSON_NUMBER_KEY {
+            return Err(serde::de::Error::invalid_type(
+                serde::de::Unexpected::Other("number"),
+                &"a JSON object with string keys",
+            ));
+        }
+        Ok(key)
     }
 }
 
@@ -704,8 +713,9 @@ where
             Ok(C::default())
         }
         fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<C, A::Error> {
+            let _depth = crate::json::enter_recursion()?;
             let mut local_used = 0usize;
-            let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+            let entry_size = C::ENTRY_FOOTPRINT.max(1);
             let mut out = C::default();
             while let Some(k) = map.next_key_seed(CodecKeySeed::<KC, C::Key>(PhantomData))? {
                 // Erase the key if its value fails to decode or exceeds the budget.
@@ -948,10 +958,16 @@ pub mod policy_str_key_map {
             ) -> Result<Self::Value, A::Error> {
                 let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
+                let entry_size = C::ENTRY_FOOTPRINT.max(1);
                 let mut out = C::default();
                 while let Some(k) = map.next_key_seed(StringPolicySeed::<C::Key>::new())? {
                     let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
+                    if k.as_ref() == crate::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return Err(serde::de::Error::invalid_type(
+                            serde::de::Unexpected::Other("number"),
+                            &self,
+                        ));
+                    }
                     crate::json::charge_element_memory(&mut local_used, entry_size)?;
                     let v =
                         map.next_value_seed(ProtoElemSeed::<C::Value>(core::marker::PhantomData))?;

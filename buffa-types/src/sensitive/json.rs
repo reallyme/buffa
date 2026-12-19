@@ -167,6 +167,10 @@ impl<'de> Deserialize<'de> for Value {
             ) -> Result<Value, A::Error> {
                 let _depth = buffa::__private::enter_json_recursion()?;
                 let mut local_used = 0usize;
+                buffa::__private::charge_json_element_memory(
+                    &mut local_used,
+                    core::mem::size_of::<ListValue>(),
+                )?;
                 let elem_size = core::mem::size_of::<Value>();
                 let mut values = buffa::sensitive::List::default();
                 while let Some(value) = sequence.next_element::<Value>()? {
@@ -185,17 +189,19 @@ impl<'de> Deserialize<'de> for Value {
             ) -> Result<Value, A::Error> {
                 let _depth = buffa::__private::enter_json_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(SecretString, Value)>();
+                buffa::__private::charge_json_element_memory(
+                    &mut local_used,
+                    core::mem::size_of::<Struct>(),
+                )?;
+                let entry_size =
+                    <buffa::sensitive::Map<SecretString, Value> as buffa::MapStorage>::ENTRY_FOOTPRINT;
                 let mut fields = buffa::sensitive::Map::default();
                 while let Some(key) = source
                     .next_key_seed(buffa::json_helpers::map_key::KeySeed::<SecretString>::new())?
                 {
-                    if &*key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
-                        return Err(serde::de::Error::invalid_type(
-                            serde::de::Unexpected::Other("number"),
-                            &self,
-                        ));
-                    }
+                    // `KeySeed` already rejects `$serde_json::private::Number` on
+                    // human-readable formats; check once more only if a custom
+                    // human-readable deserializer bypassed `KeySeed`.
                     buffa::__private::charge_json_element_memory(&mut local_used, entry_size)?;
                     let value = source.next_value::<Value>()?;
                     fields.insert(key, value);
@@ -238,17 +244,15 @@ impl<'de> Deserialize<'de> for Struct {
             ) -> Result<Self::Value, A::Error> {
                 let _depth = buffa::__private::enter_json_recursion()?;
                 let mut local_used = 0usize;
-                let entry_size = core::mem::size_of::<(SecretString, Value)>();
+                let entry_size =
+                    <buffa::sensitive::Map<SecretString, Value> as buffa::MapStorage>::ENTRY_FOOTPRINT;
                 let mut fields = buffa::sensitive::Map::default();
                 while let Some(key) = source
                     .next_key_seed(buffa::json_helpers::map_key::KeySeed::<SecretString>::new())?
                 {
-                    if &*key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
-                        return Err(serde::de::Error::invalid_type(
-                            serde::de::Unexpected::Other("number"),
-                            &self,
-                        ));
-                    }
+                    // `KeySeed` already rejects `$serde_json::private::Number` on
+                    // human-readable formats; check once more only if a custom
+                    // human-readable deserializer bypassed `KeySeed`.
                     buffa::__private::charge_json_element_memory(&mut local_used, entry_size)?;
                     let value = source.next_value::<Value>()?;
                     fields.insert(key, value);

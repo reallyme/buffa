@@ -501,8 +501,7 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
                 let mut __f_file: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<FileDescriptorProto>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -535,23 +534,23 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.FileDescriptorSet",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -572,9 +571,7 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
                 if let ::core::option::Option::Some(v) = __f_file {
                     __r.file = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -3202,8 +3199,7 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                 let mut __f_verification: ::core::option::Option<
                     ::core::option::Option<extension_range_options::VerificationState>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -3293,23 +3289,23 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.ExtensionRangeOptions",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -3339,9 +3335,7 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                 if let ::core::option::Option::Some(v) = __f_verification {
                     __r.verification = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -8222,8 +8216,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -8651,23 +8644,23 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.FileOptions",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -8748,9 +8741,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                 if let ::core::option::Option::Some(v) = __f_uninterpreted_option {
                     __r.uninterpreted_option = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -9520,8 +9511,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -9662,23 +9652,23 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.MessageOptions",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -9717,9 +9707,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                 if let ::core::option::Option::Some(v) = __f_uninterpreted_option {
                     __r.uninterpreted_option = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -10790,8 +10778,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -11061,23 +11048,23 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.FieldOptions",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -11137,9 +11124,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                 if let ::core::option::Option::Some(v) = __f_uninterpreted_option {
                     __r.uninterpreted_option = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -12584,8 +12569,7 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -12629,23 +12613,23 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.OneofOptions",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -12669,9 +12653,7 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
                 if let ::core::option::Option::Some(v) = __f_uninterpreted_option {
                     __r.uninterpreted_option = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -13192,8 +13174,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -13295,23 +13276,23 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.EnumOptions",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -13344,9 +13325,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                 if let ::core::option::Option::Some(v) = __f_uninterpreted_option {
                     __r.uninterpreted_option = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -13855,8 +13834,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -13949,23 +13927,23 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.EnumValueOptions",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -13998,9 +13976,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                 if let ::core::option::Option::Some(v) = __f_uninterpreted_option {
                     __r.uninterpreted_option = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -14408,8 +14384,7 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -14472,23 +14447,23 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.ServiceOptions",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -14515,9 +14490,7 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                 if let ::core::option::Option::Some(v) = __f_uninterpreted_option {
                     __r.uninterpreted_option = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -14988,8 +14961,7 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -15073,23 +15045,23 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.MethodOptions",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -15119,9 +15091,7 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                 if let ::core::option::Option::Some(v) = __f_uninterpreted_option {
                     __r.uninterpreted_option = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -16656,8 +16626,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                         feature_set::visibility_feature::DefaultSymbolVisibility,
                     >,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -16839,23 +16808,23 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.FeatureSet",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -16897,9 +16866,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                 if let ::core::option::Option::Some(v) = __f_default_symbol_visibility {
                     __r.default_symbol_visibility = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(
@@ -18811,8 +18778,7 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
                 let mut __f_location: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<source_code_info::Location>,
                 > = ::core::option::Option::None;
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
                 {
@@ -18847,23 +18813,23 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
                             });
                         }
                         __k if __k.starts_with('[') && __k.ends_with(']') => {
+                            let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                             let ::buffa::json_helpers::buffered::BufferedValue(__v) = map
                                 .next_value()?;
-                            match ::buffa::extension_registry::deserialize_extension_key(
+                            let __ext_refund_buf = ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(
+                                __ext_before_buf,
+                            );
+                            let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                                 "google.protobuf.SourceCodeInfo",
                                 __k,
                                 __v,
-                            ) {
+                            );
+                            ::core::mem::drop(__ext_refund_buf);
+                            match __ext_res {
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Ok(__recs),
                                 ) => {
-                                    for __rec in __recs {
-                                        ::buffa::__private::charge_json_element_memory(
-                                            &mut __ext_local_used,
-                                            ::core::mem::size_of::<::buffa::UnknownField>(),
-                                        )?;
-                                        __ext_records.push(__rec);
-                                    }
+                                    __ext_records.extend_charged::<__A::Error>(__recs)?;
                                 }
                                 ::core::option::Option::Some(
                                     ::core::result::Result::Err(__e),
@@ -18884,9 +18850,7 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
                 if let ::core::option::Option::Some(v) = __f_location {
                     __r.location = v;
                 }
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
                 ::core::result::Result::Ok(__r)
             }
             ::buffa::json_helpers::reject_other_json_kinds!(

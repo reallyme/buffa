@@ -275,7 +275,7 @@ impl<'de, T: Zeroize + serde::Deserialize<'de>> serde::Deserialize<'de> for List
             ) -> Result<Self::Value, A::Error> {
                 let _depth = crate::json::enter_recursion()?;
                 let mut local_used = 0usize;
-                let elem_size = core::mem::size_of::<T>();
+                let elem_size = core::mem::size_of::<T>().max(1);
                 let mut list = List::default();
                 while let Some(value) = seq.next_element::<T>()? {
                     let value = crate::erasing::Erasing::new(value, zeroize::Zeroize::zeroize);

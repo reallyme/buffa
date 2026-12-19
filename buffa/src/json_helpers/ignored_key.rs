@@ -72,12 +72,14 @@ impl<'de> Deserialize<'de> for IgnoredObjectKey {
                 Ok(IgnoredObjectKey::Other)
             }
             fn visit_some<D2: Deserializer<'de>>(self, d: D2) -> Result<Self::Value, D2::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 d.deserialize_ignored_any(self)
             }
             fn visit_newtype_struct<D2: Deserializer<'de>>(
                 self,
                 d: D2,
             ) -> Result<Self::Value, D2::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 d.deserialize_ignored_any(self)
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
@@ -86,6 +88,7 @@ impl<'de> Deserialize<'de> for IgnoredObjectKey {
                 Ok(IgnoredObjectKey::Other)
             }
             fn visit_enum<A: EnumAccess<'de>>(self, data: A) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let (_, variant) = data.variant::<IgnoredObjectKey>()?;
                 variant.newtype_variant::<IgnoredObjectKey>()?;
                 Ok(IgnoredObjectKey::Other)
@@ -168,12 +171,14 @@ impl<'de> Deserialize<'de> for IgnoredValue {
                 Ok(IgnoredValue)
             }
             fn visit_some<D2: Deserializer<'de>>(self, d: D2) -> Result<Self::Value, D2::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 d.deserialize_ignored_any(self)
             }
             fn visit_newtype_struct<D2: Deserializer<'de>>(
                 self,
                 d: D2,
             ) -> Result<Self::Value, D2::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 d.deserialize_ignored_any(self)
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
@@ -182,6 +187,7 @@ impl<'de> Deserialize<'de> for IgnoredValue {
                 Ok(IgnoredValue)
             }
             fn visit_enum<A: EnumAccess<'de>>(self, data: A) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 let (_, variant) = data.variant::<IgnoredValue>()?;
                 variant.newtype_variant::<IgnoredValue>()?;
                 Ok(IgnoredValue)

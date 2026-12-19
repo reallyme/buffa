@@ -331,6 +331,299 @@ pub mod __private {
         crate::json::refund_element_memory(bytes);
     }
 
+    /// RAII guard that snapshots the active JSON element-memory budget before a
+    /// temporary buffer is read and refunds the consumed delta on drop.
+    #[cfg(feature = "json")]
+    pub struct JsonBudgetRefundGuard {
+        delta: usize,
+    }
+
+    #[cfg(feature = "json")]
+    impl JsonBudgetRefundGuard {
+        /// Create a guard from a pre-buffer snapshot taken via [`json_budget_snapshot`].
+        #[inline]
+        #[must_use]
+        pub fn from_snapshot(before: Option<usize>) -> Self {
+            let delta = before
+                .zip(crate::json::budget_snapshot())
+                .map_or(0, |(b, a)| b.saturating_sub(a));
+            Self { delta }
+        }
+    }
+
+    #[cfg(feature = "json")]
+    impl Drop for JsonBudgetRefundGuard {
+        fn drop(&mut self) {
+            crate::json::refund_element_memory(self.delta);
+        }
+    }
+
+    /// Run `f` with a shared default JSON/YAML element-memory and recursion
+    /// scope if no scope is currently active, or directly inside an existing
+    /// caller scope. Used by `buffa-yaml` entry points so YAML alias expansion
+    /// is always bounded across the whole document tree.
+    #[cfg(all(feature = "json", feature = "std"))]
+    #[inline]
+    pub fn with_default_json_budget_if_unscoped<T>(f: impl FnOnce() -> T) -> T {
+        crate::json::with_default_budget_if_unscoped(f)
+    }
+
+    /// Prefix check for [`crate::json::is_element_memory_limit_error`] on
+    /// stringified callback errors.
+    #[cfg(feature = "json")]
+    #[inline]
+    #[must_use]
+    pub fn is_element_memory_limit_message(msg: &str) -> bool {
+        crate::json::is_element_memory_limit_message(msg)
+    }
+
+    /// Prefix check for [`crate::json::is_recursion_limit_error`] on
+    /// stringified callback errors.
+    #[cfg(feature = "json")]
+    #[inline]
+    #[must_use]
+    pub fn is_recursion_limit_message(msg: &str) -> bool {
+        crate::json::is_recursion_limit_message(msg)
+    }
+
+    /// Recursively volatile-wipe a buffered [`serde_json::Value`].
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    #[inline]
+    pub fn wipe_json_value(value: &mut serde_json::Value) {
+        crate::json_helpers::buffered::wipe_json_value(value);
+    }
+
+    /// RAII guard that recursively wipes a buffered [`serde_json::Value`] on drop.
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    pub struct WipingJsonValue(pub serde_json::Value);
+
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    impl WipingJsonValue {
+        /// Disarm the guard and return the inner value.
+        #[inline]
+        #[must_use]
+        pub fn into_inner(mut self) -> serde_json::Value {
+            core::mem::take(&mut self.0)
+        }
+    }
+
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    impl core::ops::Deref for WipingJsonValue {
+        type Target = serde_json::Value;
+        fn deref(&self) -> &Self::Target {
+            &self.0
+        }
+    }
+
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    impl core::ops::DerefMut for WipingJsonValue {
+        fn deref_mut(&mut self) -> &mut Self::Target {
+            &mut self.0
+        }
+    }
+
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    impl Drop for WipingJsonValue {
+        fn drop(&mut self) {
+            crate::json_helpers::buffered::wipe_json_value(&mut self.0);
+        }
+    }
+
+    /// RAII guard that recursively wipes a buffered `serde_json::Map` on drop.
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    pub struct WipingJsonMap(pub serde_json::Map<alloc::string::String, serde_json::Value>);
+
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    impl WipingJsonMap {
+        /// Disarm the guard and return the inner map.
+        #[inline]
+        #[must_use]
+        pub fn into_inner(mut self) -> serde_json::Map<alloc::string::String, serde_json::Value> {
+            core::mem::take(&mut self.0)
+        }
+    }
+
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    impl core::ops::Deref for WipingJsonMap {
+        type Target = serde_json::Map<alloc::string::String, serde_json::Value>;
+        fn deref(&self) -> &Self::Target {
+            &self.0
+        }
+    }
+
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    impl core::ops::DerefMut for WipingJsonMap {
+        fn deref_mut(&mut self) -> &mut Self::Target {
+            &mut self.0
+        }
+    }
+
+    #[cfg(all(feature = "json", feature = "zeroize"))]
+    impl Drop for WipingJsonMap {
+        fn drop(&mut self) {
+            if !self.0.is_empty() {
+                let mut val = serde_json::Value::Object(core::mem::take(&mut self.0));
+                crate::json_helpers::buffered::wipe_json_value(&mut val);
+            }
+        }
+    }
+
+    /// RAII guard that zeroizes a `Vec<UnknownField>` (and its spare capacity)
+    /// on drop unless disarmed via `into_inner`.
+    #[cfg(feature = "zeroize")]
+    pub struct WipingUnknownFieldsVec(pub alloc::vec::Vec<crate::UnknownField>);
+
+    #[cfg(feature = "zeroize")]
+    impl WipingUnknownFieldsVec {
+        /// Create an empty guard.
+        #[inline]
+        #[must_use]
+        pub fn new() -> Self {
+            Self(alloc::vec::Vec::new())
+        }
+        /// Disarm the guard and return the inner vector.
+        #[inline]
+        #[must_use]
+        pub fn into_inner(mut self) -> alloc::vec::Vec<crate::UnknownField> {
+            core::mem::take(&mut self.0)
+        }
+    }
+
+    #[cfg(feature = "zeroize")]
+    impl Default for WipingUnknownFieldsVec {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[cfg(feature = "zeroize")]
+    impl core::ops::Deref for WipingUnknownFieldsVec {
+        type Target = alloc::vec::Vec<crate::UnknownField>;
+        fn deref(&self) -> &Self::Target {
+            &self.0
+        }
+    }
+
+    #[cfg(feature = "zeroize")]
+    impl core::ops::DerefMut for WipingUnknownFieldsVec {
+        fn deref_mut(&mut self) -> &mut Self::Target {
+            &mut self.0
+        }
+    }
+
+    #[cfg(feature = "zeroize")]
+    impl Drop for WipingUnknownFieldsVec {
+        fn drop(&mut self) {
+            crate::sensitive::zeroize_vec(&mut self.0);
+        }
+    }
+
+    /// Memory footprint charged for a single retained [`UnknownField`](crate::UnknownField)
+    /// decoded from JSON/YAML: its fixed slot size plus any heap bytes owned
+    /// by `LengthDelimited` payloads.
+    #[cfg(feature = "json")]
+    #[inline]
+    #[must_use]
+    pub fn unknown_field_footprint(field: &crate::UnknownField) -> usize {
+        let heap = match &field.data {
+            crate::UnknownFieldData::LengthDelimited(bytes) => bytes.len(),
+            _ => 0,
+        };
+        core::mem::size_of::<crate::UnknownField>().saturating_add(heap)
+    }
+
+    /// Accumulator for decoded JSON extension records that charges each
+    /// retained [`UnknownField`](crate::UnknownField) (including its
+    /// `LengthDelimited` payload bytes) against the active element-memory
+    /// budget and zeroizes accumulated/unconsumed records on error or unwind
+    /// when `zeroize` is enabled.
+    #[cfg(feature = "json")]
+    pub struct ExtRecordsAcc {
+        records: alloc::vec::Vec<crate::UnknownField>,
+        local_used: usize,
+    }
+
+    #[cfg(feature = "json")]
+    impl ExtRecordsAcc {
+        /// Create an empty accumulator.
+        #[inline]
+        #[must_use]
+        pub fn new() -> Self {
+            Self {
+                records: alloc::vec::Vec::new(),
+                local_used: 0,
+            }
+        }
+
+        /// Charge and append `records`, wiping any unconsumed records on error
+        /// or unwind when `zeroize` is enabled.
+        pub fn extend_charged<E: serde::de::Error>(
+            &mut self,
+            records: alloc::vec::Vec<crate::UnknownField>,
+        ) -> Result<(), E> {
+            #[cfg(feature = "zeroize")]
+            {
+                struct WipingIntoIter(alloc::vec::IntoIter<crate::UnknownField>);
+                impl Drop for WipingIntoIter {
+                    fn drop(&mut self) {
+                        for mut rem in self.0.by_ref() {
+                            zeroize::Zeroize::zeroize(&mut rem);
+                        }
+                    }
+                }
+                let mut iter = WipingIntoIter(records.into_iter());
+                for rec in iter.0.by_ref() {
+                    let rec = crate::erasing::Erasing::new(rec, zeroize::Zeroize::zeroize);
+                    let cost = unknown_field_footprint(&rec);
+                    crate::json::charge_element_memory(&mut self.local_used, cost)?;
+                    self.records.push(rec.into_inner());
+                }
+            }
+            #[cfg(not(feature = "zeroize"))]
+            {
+                for rec in records {
+                    let cost = unknown_field_footprint(&rec);
+                    crate::json::charge_element_memory(&mut self.local_used, cost)?;
+                    self.records.push(rec);
+                }
+            }
+            Ok(())
+        }
+
+        /// Move all accumulated records into `target`, disarming any drop wipe.
+        #[inline]
+        pub fn drain_into(mut self, target: &mut crate::UnknownFields) {
+            for rec in core::mem::take(&mut self.records) {
+                target.push(rec);
+            }
+        }
+
+        /// Convert accumulated records into [`UnknownFields`](crate::UnknownFields),
+        /// disarming any drop wipe.
+        #[inline]
+        #[must_use]
+        pub fn into_unknown_fields(self) -> crate::UnknownFields {
+            let mut out = crate::UnknownFields::new();
+            self.drain_into(&mut out);
+            out
+        }
+    }
+
+    #[cfg(feature = "json")]
+    impl Default for ExtRecordsAcc {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[cfg(feature = "json")]
+    impl Drop for ExtRecordsAcc {
+        fn drop(&mut self) {
+            #[cfg(feature = "zeroize")]
+            crate::sensitive::zeroize_vec(&mut self.records);
+        }
+    }
+
     /// Opaque RAII recursion guard returned by [`enter_json_recursion`].
     #[cfg(feature = "json")]
     #[must_use]

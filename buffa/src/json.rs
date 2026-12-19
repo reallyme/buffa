@@ -177,19 +177,32 @@ pub struct JsonParseOptions {
     /// `DecodeOptions::decode_json_from_slice` / `decode_json_from_str`)
     /// on `std`, every container and sub-message across the entire closure
     /// draws from one shared budget. Outside a scope (or on `no_std`), each
-    /// individual container enforces this limit locally so even a bare
-    /// `serde_json::from_str` bounds single-container amplification.
+    /// individual container enforces this limit locally (singular boxed fields
+    /// accumulate across siblings only inside a scope on `std`). Custom
+    /// non-guarded collections (`list_type_custom` / `map_type_custom`) whose
+    /// field does not use a ProtoJSON container helper (i.e. routed through
+    /// `null_as_default`) retain their own `Deserialize` impl and are not
+    /// element-budgeted by buffa.
+    ///
+    /// Use [`is_element_memory_limit_error`] to distinguish budget rejections
+    /// from malformed JSON errors.
     pub element_memory_limit: usize,
-    /// Maximum nesting depth for protobuf messages and `Value` / `Struct` /
-    /// `ListValue` / `Any` containers decoded from JSON or YAML.
+    /// Maximum nesting depth for protobuf messages, repeated/map containers,
+    /// `Value` / `Struct` / `ListValue` / `Any` containers, and buffered
+    /// JSON objects/arrays decoded from JSON or YAML.
     ///
     /// Default: [`RECURSION_LIMIT`](crate::RECURSION_LIMIT) (100).
     ///
+    /// Every nested message, repeated/map container, dynamic JSON value
+    /// container, and buffered object/array consumes one level of this budget.
     /// Note that `serde_json` also enforces its own structural recursion limit
     /// (128 by default), so setting a value above 128 on `serde_json` still
     /// hits `serde_json`'s limit unless disabled on the deserializer. For
     /// deserializers without a built-in depth limit (such as `buffa-yaml`),
     /// this bound applies directly.
+    ///
+    /// Use [`is_recursion_limit_error`] to distinguish depth rejections from
+    /// malformed JSON errors.
     pub recursion_limit: u32,
 }
 
@@ -271,6 +284,47 @@ pub(crate) const ELEMENT_MEMORY_LIMIT_EXCEEDED: &str = "element memory limit exc
 /// depth limit (matches [`DecodeError::RecursionLimitExceeded`](crate::DecodeError::RecursionLimitExceeded)).
 pub(crate) const RECURSION_LIMIT_EXCEEDED: &str = "recursion limit exceeded";
 
+/// Returns `true` if `err` was caused by exceeding
+/// [`JsonParseOptions::element_memory_limit`] during JSON deserialization.
+///
+/// Uses a prefix check (`starts_with`) so an attacker-controlled unknown field
+/// name or string cannot spoof a limit error.
+///
+/// Returns `true` for both generated-message JSON decoding and reflective
+/// `DynamicMessage::from_json` element-memory budget errors, and `false` for
+/// `DecodeOptions::decode_json_from_*`'s `max_message_size` rejection
+/// (`"message exceeds maximum size"`).
+#[must_use]
+pub fn is_element_memory_limit_error(err: &serde_json::Error) -> bool {
+    is_element_memory_limit_message(&alloc::string::ToString::to_string(err))
+}
+
+/// Returns `true` if `err` was caused by exceeding
+/// [`JsonParseOptions::recursion_limit`] during JSON deserialization.
+///
+/// Uses a prefix check (`starts_with`) so an attacker-controlled unknown field
+/// name or string cannot spoof a limit error.
+///
+/// Also returns `true` for `serde_json`'s built-in 128-level structural
+/// recursion limit (`"recursion limit exceeded at line ..."`). Returns `false`
+/// for `Any`/extension expansion depth caps (`MAX_ANY_EXPANSION_DEPTH`),
+/// reflective `DynamicMessage::from_json` nesting errors (`"message nesting
+/// depth exceeds ..."`), and `max_message_size` rejections.
+#[must_use]
+pub fn is_recursion_limit_error(err: &serde_json::Error) -> bool {
+    is_recursion_limit_message(&alloc::string::ToString::to_string(err))
+}
+
+#[must_use]
+pub(crate) fn is_element_memory_limit_message(msg: &str) -> bool {
+    msg.starts_with(ELEMENT_MEMORY_LIMIT_EXCEEDED)
+}
+
+#[must_use]
+pub(crate) fn is_recursion_limit_message(msg: &str) -> bool {
+    msg.starts_with(RECURSION_LIMIT_EXCEEDED)
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // std: thread-local scoped options
 // ─────────────────────────────────────────────────────────────────────────────
@@ -286,6 +340,8 @@ mod std_impl {
         element_budget: Option<usize>,
         depth_remaining: Option<u32>,
         bare_depth: u32,
+        scope_id: u64,
+        next_scope_id: u64,
     }
 
     impl JsonThreadState {
@@ -294,6 +350,8 @@ mod std_impl {
             element_budget: None,
             depth_remaining: None,
             bare_depth: 0,
+            scope_id: 0,
+            next_scope_id: 1,
         };
     }
 
@@ -322,11 +380,14 @@ mod std_impl {
     pub fn with_json_parse_options<T>(opts: &JsonParseOptions, f: impl FnOnce() -> T) -> T {
         let prev = STATE.with(|c| {
             let prev = c.get();
+            let scope_id = prev.next_scope_id;
             c.set(JsonThreadState {
                 options: *opts,
                 element_budget: Some(opts.element_memory_limit),
                 depth_remaining: Some(opts.recursion_limit),
                 bare_depth: prev.bare_depth,
+                scope_id,
+                next_scope_id: scope_id.wrapping_add(1).max(1),
             });
             prev
         });
@@ -342,12 +403,33 @@ mod std_impl {
                         element_budget: self.prev.element_budget,
                         depth_remaining: self.prev.depth_remaining,
                         bare_depth: cur.bare_depth,
+                        scope_id: self.prev.scope_id,
+                        next_scope_id: cur.next_scope_id,
                     });
                 });
             }
         }
         let _guard = Guard { prev };
         f()
+    }
+
+    /// Run `f` with a shared scope initialized from the current thread-local
+    /// `JsonParseOptions` if no scope is currently active; if a scope is
+    /// already active, run `f` directly so the caller's live budget and depth
+    /// remain in force.
+    pub(crate) fn with_default_budget_if_unscoped<T>(f: impl FnOnce() -> T) -> T {
+        let unscoped_opts = STATE.with(|c| {
+            let state = c.get();
+            if state.element_budget.is_none() {
+                Some(state.options)
+            } else {
+                None
+            }
+        });
+        match unscoped_opts {
+            Some(opts) => with_json_parse_options(&opts, f),
+            None => f(),
+        }
     }
 
     /// Run `f` preserving any enclosing boolean `JsonParseOptions` flags while
@@ -444,17 +526,20 @@ mod std_impl {
 
     #[must_use]
     pub struct RecursionGuard {
-        scoped: bool,
+        scope_id: Option<u64>,
     }
 
     impl Drop for RecursionGuard {
         fn drop(&mut self) {
             STATE.with(|cell| {
                 let mut state = cell.get();
-                if self.scoped {
-                    if let Some(rem) = state.depth_remaining {
-                        state.depth_remaining = Some(rem.saturating_add(1));
-                        cell.set(state);
+                if let Some(guard_scope) = self.scope_id {
+                    if state.scope_id == guard_scope {
+                        if let Some(rem) = state.depth_remaining {
+                            state.depth_remaining =
+                                Some(rem.saturating_add(1).min(state.options.recursion_limit));
+                            cell.set(state);
+                        }
                     }
                 } else {
                     state.bare_depth = state.bare_depth.saturating_sub(1);
@@ -473,7 +558,9 @@ mod std_impl {
                     .ok_or_else(|| E::custom(RECURSION_LIMIT_EXCEEDED))?;
                 state.depth_remaining = Some(next);
                 cell.set(state);
-                Ok(RecursionGuard { scoped: true })
+                Ok(RecursionGuard {
+                    scope_id: Some(state.scope_id),
+                })
             } else {
                 let limit = state.options.recursion_limit;
                 if state.bare_depth >= limit {
@@ -481,7 +568,7 @@ mod std_impl {
                 }
                 state.bare_depth += 1;
                 cell.set(state);
-                Ok(RecursionGuard { scoped: false })
+                Ok(RecursionGuard { scope_id: None })
             }
         })
     }
@@ -679,7 +766,7 @@ pub(crate) fn strict_any_type_urls() -> bool {
 }
 
 #[cfg(feature = "std")]
-pub(crate) use std_impl::with_decode_limits;
+pub(crate) use std_impl::{with_decode_limits, with_default_budget_if_unscoped};
 
 #[cfg(not(feature = "std"))]
 pub(crate) use global::RecursionGuard;
@@ -1283,5 +1370,129 @@ mod tests {
             )
         })
         .expect("3-deep forwarding sequence must succeed at recursion_limit(3)");
+    }
+
+    #[test]
+    fn error_classifiers_match_limit_errors_and_reject_spoofing() {
+        #[derive(Debug, Default, serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        #[allow(dead_code)]
+        struct StrictMsg {
+            #[serde(
+                default,
+                deserialize_with = "crate::json_helpers::repeated_null_as_default"
+            )]
+            items: alloc::vec::Vec<alloc::string::String>,
+            #[serde(default)]
+            next: crate::MessageField<StrictMsg>,
+        }
+
+        let mem_err = with_json_parse_options(
+            &JsonParseOptions::new()
+                .element_memory_limit(core::mem::size_of::<alloc::string::String>()),
+            || serde_json::from_str::<StrictMsg>(r#"{"items":["a","b"]}"#),
+        )
+        .expect_err("must hit element memory limit");
+        assert!(is_element_memory_limit_error(&mem_err), "{mem_err}");
+        assert!(!is_recursion_limit_error(&mem_err), "{mem_err}");
+
+        let rec_err = with_json_parse_options(&JsonParseOptions::new().recursion_limit(1), || {
+            serde_json::from_str::<StrictMsg>(r#"{"next":{"next":{}}}"#)
+        })
+        .expect_err("must hit recursion limit");
+        assert!(is_recursion_limit_error(&rec_err), "{rec_err}");
+        assert!(!is_element_memory_limit_error(&rec_err), "{rec_err}");
+
+        // Unknown field names containing the limit phrases must NOT spoof the classifiers.
+        let spoof_mem =
+            serde_json::from_str::<StrictMsg>(r#"{"element memory limit exceeded": 1}"#)
+                .expect_err("unknown field must fail");
+        assert!(
+            !is_element_memory_limit_error(&spoof_mem),
+            "unknown field spoofed element memory classifier: {spoof_mem}"
+        );
+        let spoof_rec = serde_json::from_str::<StrictMsg>(r#"{"recursion limit exceeded": 1}"#)
+            .expect_err("unknown field must fail");
+        assert!(
+            !is_recursion_limit_error(&spoof_rec),
+            "unknown field spoofed recursion classifier: {spoof_rec}"
+        );
+    }
+
+    #[test]
+    fn map_deserializers_reject_private_number_key_and_zst_charges_nonzero() {
+        #[derive(Debug, Default, serde::Deserialize)]
+        #[allow(dead_code)]
+        struct MapHolder {
+            #[serde(default, deserialize_with = "crate::json_helpers::map_null_as_default")]
+            by_name: crate::Map<alloc::string::String, alloc::string::String>,
+        }
+        assert!(
+            serde_json::from_str::<MapHolder>(
+                r#"{"by_name":{"$serde_json::private::Number":"1.5"}}"#
+            )
+            .is_err(),
+            "map_null_as_default must reject $serde_json::private::Number"
+        );
+
+        #[derive(Debug, Default, serde::Deserialize)]
+        struct EmptyZst {}
+        #[derive(Debug, Default, serde::Deserialize)]
+        #[allow(dead_code)]
+        struct ZstList {
+            #[serde(
+                default,
+                deserialize_with = "crate::json_helpers::repeated_null_as_default"
+            )]
+            items: alloc::vec::Vec<EmptyZst>,
+        }
+        assert_eq!(core::mem::size_of::<EmptyZst>(), 0);
+        let err = with_json_parse_options(&JsonParseOptions::new().element_memory_limit(2), || {
+            serde_json::from_str::<ZstList>(r#"{"items":[{},{},{}]}"#)
+        })
+        .expect_err("ZST repeated elements must still consume >= 1 byte each");
+        assert!(is_element_memory_limit_error(&err), "{err}");
+    }
+
+    #[cfg(feature = "zeroize")]
+    #[test]
+    fn sensitive_map_charges_true_entry_footprint_and_rejects_number_key() {
+        let small_footprint =
+            <crate::sensitive::Map<i32, bool> as crate::map_codec::MapStorage>::ENTRY_FOOTPRINT;
+        assert!(
+            small_footprint >= 48,
+            "sensitive::Map<i32, bool> ENTRY_FOOTPRINT must reflect dual Box allocations, got {small_footprint}"
+        );
+
+        let str_bool_footprint = <crate::sensitive::Map<alloc::string::String, bool> as crate::map_codec::MapStorage>::ENTRY_FOOTPRINT;
+        let ok = with_json_parse_options(
+            &JsonParseOptions::new().element_memory_limit(str_bool_footprint),
+            || {
+                serde_json::from_str::<crate::sensitive::Map<alloc::string::String, bool>>(
+                    r#"{"a":true}"#,
+                )
+            },
+        )
+        .expect("single entry must fit in ENTRY_FOOTPRINT");
+        assert_eq!(ok.len(), 1);
+
+        let err = with_json_parse_options(
+            &JsonParseOptions::new().element_memory_limit(str_bool_footprint),
+            || {
+                serde_json::from_str::<crate::sensitive::Map<alloc::string::String, bool>>(
+                    r#"{"a":true,"b":false}"#,
+                )
+            },
+        )
+        .expect_err("second entry must exceed ENTRY_FOOTPRINT budget");
+        assert!(is_element_memory_limit_error(&err), "{err}");
+
+        assert!(
+            serde_json::from_str::<
+                crate::sensitive::Map<alloc::string::String, alloc::string::String>,
+            >(r#"{"$serde_json::private::Number":"1.5"}"#,)
+            .is_err(),
+            "sensitive::Map must reject $serde_json::private::Number"
+        );
     }
 }

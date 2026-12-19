@@ -1297,9 +1297,7 @@ fn generate_custom_deserialize(
         if has_extension_ranges && ctx.preserve_unknown_fields(proto_fqn) {
             let proto_fqn_lit = proto_fqn;
             let var = quote! {
-                let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField>
-                    = ::buffa::alloc::vec::Vec::new();
-                let mut __ext_local_used: usize = 0;
+                let mut __ext_records = ::buffa::__private::ExtRecordsAcc::new();
             };
             // Both brackets, matching `deserialize_extension_key`'s own
             // `strip_prefix('[')?.strip_suffix(']')?`. A key like `"[oops"`
@@ -1315,19 +1313,18 @@ fn generate_custom_deserialize(
             // `buffa::json_helpers::buffered`.
             let arm = quote! {
                 __k if __k.starts_with('[') && __k.ends_with(']') => {
+                    let __ext_before_buf = ::buffa::__private::json_budget_snapshot();
                     let ::buffa::json_helpers::buffered::BufferedValue(__v) =
                         map.next_value()?;
-                    match ::buffa::extension_registry::deserialize_extension_key(
+                    let __ext_refund_buf =
+                        ::buffa::__private::JsonBudgetRefundGuard::from_snapshot(__ext_before_buf);
+                    let __ext_res = ::buffa::extension_registry::deserialize_extension_key(
                         #proto_fqn_lit, __k, __v,
-                    ) {
+                    );
+                    ::core::mem::drop(__ext_refund_buf);
+                    match __ext_res {
                         ::core::option::Option::Some(::core::result::Result::Ok(__recs)) => {
-                            for __rec in __recs {
-                                ::buffa::__private::charge_json_element_memory(
-                                    &mut __ext_local_used,
-                                    ::core::mem::size_of::<::buffa::UnknownField>(),
-                                )?;
-                                __ext_records.push(__rec);
-                            }
+                            __ext_records.extend_charged::<__A::Error>(__recs)?;
                         }
                         ::core::option::Option::Some(::core::result::Result::Err(__e)) => {
                             return ::core::result::Result::Err(
@@ -1339,9 +1336,7 @@ fn generate_custom_deserialize(
                 }
             };
             let init = quote! {
-                for __rec in __ext_records {
-                    __r.__buffa_unknown_fields.push(__rec);
-                }
+                __ext_records.drain_into(&mut __r.__buffa_unknown_fields);
             };
             (var, arm, init)
         } else {

@@ -229,13 +229,11 @@ pub fn serialize_extensions<S: serde::Serializer>(
 pub fn deserialize_extension_key(
     extendee: &str,
     key: &str,
-    #[cfg_attr(not(feature = "zeroize"), allow(unused_mut))] mut value: serde_json::Value,
+    value: serde_json::Value,
 ) -> Option<Result<Vec<UnknownField>, String>> {
-    let Some(name) = key.strip_prefix('[').and_then(|s| s.strip_suffix(']')) else {
-        #[cfg(feature = "zeroize")]
-        crate::json_helpers::buffered::wipe_json_value(&mut value);
-        return None;
-    };
+    #[cfg(feature = "zeroize")]
+    let value = crate::__private::WipingJsonValue(value);
+    let name = key.strip_prefix('[').and_then(|s| s.strip_suffix(']'))?;
     // Unregistered `[...]` keys are treated as unknown (ignored) by default —
     // before the registry existed, ALL unknown JSON keys were silently dropped
     // by serde's derive, and failing here would regress that for users whose
@@ -245,29 +243,31 @@ pub fn deserialize_extension_key(
     // (protobuf-go/es behavior). Extendee mismatch and decode failures always
     // error regardless — those are contract violations, not mere misses.
     let Some(entry) = extension_registry().and_then(|r| r.by_name(name)) else {
-        #[cfg(feature = "zeroize")]
-        crate::json_helpers::buffered::wipe_json_value(&mut value);
         if crate::json::strict_extension_keys() {
             return Some(Err(String::from("extension not in registry")));
         }
         return None;
     };
     if entry.extendee != extendee {
-        #[cfg(feature = "zeroize")]
-        crate::json_helpers::buffered::wipe_json_value(&mut value);
         return Some(Err(format!(
             "extension `{}` extends `{}`, not `{extendee}`",
             entry.full_name, entry.extendee
         )));
     }
+    let _json_depth = match crate::json::enter_recursion::<serde_json::Error>() {
+        Ok(guard) => guard,
+        Err(err) => {
+            return Some(Err(alloc::string::ToString::to_string(&err)));
+        }
+    };
     let Some(_depth_guard) = crate::type_registry::enter_any_expansion() else {
-        #[cfg(feature = "zeroize")]
-        crate::json_helpers::buffered::wipe_json_value(&mut value);
         return Some(Err(format!(
             "extension expansion nested deeper than {} levels",
             crate::type_registry::MAX_ANY_EXPANSION_DEPTH
         )));
     };
+    #[cfg(feature = "zeroize")]
+    let value = value.into_inner();
     Some((entry.from_json)(value, entry.number))
 }
 
@@ -304,27 +304,29 @@ pub fn deserialize_extensions<'de, D: serde::Deserializer<'de>>(
             bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
         );
         fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<UnknownFields, M::Error> {
-            let mut local_used = 0usize;
-            let rec_size = core::mem::size_of::<UnknownField>();
-            let mut out = UnknownFields::new();
+            let mut acc = crate::__private::ExtRecordsAcc::new();
+
             while let Some(key) = map.next_key_seed(crate::json_helpers::StringKeySeed)? {
                 #[cfg(feature = "zeroize")]
                 let key = zeroize::Zeroizing::new(key);
+                // Snapshot before buffering so the temporary `BufferedValue`
+                // charge is refunded immediately after `deserialize_extension_key`
+                // drops it (avoiding a 2x peak charge while charging retained
+                // records below).
+                let before_buf = crate::json::budget_snapshot();
                 // Never `serde_json::Value`'s own `Deserialize`: see
                 // `json_helpers::buffered`.
                 let crate::json_helpers::buffered::BufferedValue(value) = map.next_value()?;
-                match deserialize_extension_key(self.extendee, &key, value) {
-                    Some(Ok(records)) => {
-                        for r in records {
-                            crate::json::charge_element_memory(&mut local_used, rec_size)?;
-                            out.push(r);
-                        }
-                    }
+                let refund_buf = crate::__private::JsonBudgetRefundGuard::from_snapshot(before_buf);
+                let res = deserialize_extension_key(self.extendee, &key, value);
+                core::mem::drop(refund_buf);
+                match res {
+                    Some(Ok(records)) => acc.extend_charged::<M::Error>(records)?,
                     Some(Err(e)) => return Err(M::Error::custom(e)),
                     None => {} // non-bracket key — ignore
                 }
             }
-            Ok(out)
+            Ok(acc.into_unknown_fields())
         }
     }
     if deserializer.is_human_readable() {
@@ -357,15 +359,18 @@ pub mod helpers {
     fn json_integer<T>(
         v: serde_json::Value,
         n: u32,
-        decode: fn(serde_json::Value) -> Result<T, serde_json::Error>,
+        decode: fn(&serde_json::Value) -> Result<T, serde_json::Error>,
         encode: fn(T) -> UnknownFieldData,
     ) -> Result<Vec<UnknownField>, String> {
+        #[cfg(feature = "zeroize")]
+        let v = crate::__private::WipingJsonValue(v);
+        let v_ref: &serde_json::Value = &v;
         // Keep the helper-level null contract unchanged. The extension-key
         // dispatcher is responsible for interpreting a null field as absent.
-        if v.is_null() {
+        if v_ref.is_null() {
             return Err(format!("field {n}: expected number or string"));
         }
-        let i = decode(v).map_err(|e| format!("field {n}: {e}"))?;
+        let i = decode(v_ref).map_err(|e| format!("field {n}: {e}"))?;
         Ok(alloc::vec![UnknownField {
             number: n,
             data: encode(i),
@@ -380,9 +385,12 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn int32_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
-        json_integer(v, n, crate::json_helpers::int32::deserialize, |v| {
-            UnknownFieldData::Varint(v as i64 as u64)
-        })
+        json_integer(
+            v,
+            n,
+            |v| crate::json_helpers::int32::deserialize(v),
+            |v| UnknownFieldData::Varint(v as i64 as u64),
+        )
     }
 
     pub fn sint32_to_json(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String> {
@@ -391,9 +399,12 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn sint32_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
-        json_integer(v, n, crate::json_helpers::int32::deserialize, |v| {
-            UnknownFieldData::Varint(crate::types::zigzag_encode_i32(v) as u64)
-        })
+        json_integer(
+            v,
+            n,
+            |v| crate::json_helpers::int32::deserialize(v),
+            |v| UnknownFieldData::Varint(crate::types::zigzag_encode_i32(v) as u64),
+        )
     }
 
     pub fn uint32_to_json(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String> {
@@ -402,9 +413,12 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn uint32_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
-        json_integer(v, n, crate::json_helpers::uint32::deserialize, |v| {
-            UnknownFieldData::Varint(v as u64)
-        })
+        json_integer(
+            v,
+            n,
+            |v| crate::json_helpers::uint32::deserialize(v),
+            |v| UnknownFieldData::Varint(v as u64),
+        )
     }
 
     pub fn sfixed32_to_json(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String> {
@@ -413,9 +427,12 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn sfixed32_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
-        json_integer(v, n, crate::json_helpers::int32::deserialize, |v| {
-            UnknownFieldData::Fixed32(v as u32)
-        })
+        json_integer(
+            v,
+            n,
+            |v| crate::json_helpers::int32::deserialize(v),
+            |v| UnknownFieldData::Fixed32(v as u32),
+        )
     }
 
     pub fn fixed32_to_json(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String> {
@@ -427,7 +444,7 @@ pub mod helpers {
         json_integer(
             v,
             n,
-            crate::json_helpers::uint32::deserialize,
+            |v| crate::json_helpers::uint32::deserialize(v),
             UnknownFieldData::Fixed32,
         )
     }
@@ -440,9 +457,12 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn int64_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
-        json_integer(v, n, crate::json_helpers::int64::deserialize, |v| {
-            UnknownFieldData::Varint(v as u64)
-        })
+        json_integer(
+            v,
+            n,
+            |v| crate::json_helpers::int64::deserialize(v),
+            |v| UnknownFieldData::Varint(v as u64),
+        )
     }
 
     pub fn sint64_to_json(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String> {
@@ -451,9 +471,12 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn sint64_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
-        json_integer(v, n, crate::json_helpers::int64::deserialize, |v| {
-            UnknownFieldData::Varint(crate::types::zigzag_encode_i64(v))
-        })
+        json_integer(
+            v,
+            n,
+            |v| crate::json_helpers::int64::deserialize(v),
+            |v| UnknownFieldData::Varint(crate::types::zigzag_encode_i64(v)),
+        )
     }
 
     pub fn uint64_to_json(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String> {
@@ -462,9 +485,12 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn uint64_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
-        json_integer(v, n, crate::json_helpers::uint64::deserialize, |v| {
-            UnknownFieldData::Varint(v)
-        })
+        json_integer(
+            v,
+            n,
+            |v| crate::json_helpers::uint64::deserialize(v),
+            UnknownFieldData::Varint,
+        )
     }
 
     pub fn sfixed64_to_json(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String> {
@@ -473,9 +499,12 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn sfixed64_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
-        json_integer(v, n, crate::json_helpers::int64::deserialize, |v| {
-            UnknownFieldData::Fixed64(v as u64)
-        })
+        json_integer(
+            v,
+            n,
+            |v| crate::json_helpers::int64::deserialize(v),
+            |v| UnknownFieldData::Fixed64(v as u64),
+        )
     }
 
     pub fn fixed64_to_json(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String> {
@@ -487,7 +516,7 @@ pub mod helpers {
         json_integer(
             v,
             n,
-            crate::json_helpers::uint64::deserialize,
+            |v| crate::json_helpers::uint64::deserialize(v),
             UnknownFieldData::Fixed64,
         )
     }
@@ -500,6 +529,8 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn bool_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
+        #[cfg(feature = "zeroize")]
+        let v = crate::json_helpers::buffered::WipingJsonValue(v);
         let b = v
             .as_bool()
             .ok_or_else(|| format!("field {n}: expected bool"))?;
@@ -514,8 +545,13 @@ pub mod helpers {
             .map(serde_json::Value::String)
             .ok_or_else(|| missing(n))
     }
-    pub fn string_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
+    pub fn string_from_json(
+        #[cfg_attr(not(feature = "zeroize"), allow(unused_mut))] mut v: serde_json::Value,
+        n: u32,
+    ) -> Result<Vec<UnknownField>, String> {
         let serde_json::Value::String(s) = v else {
+            #[cfg(feature = "zeroize")]
+            crate::json_helpers::buffered::wipe_json_value(&mut v);
             return Err(format!("field {n}: expected string"));
         };
         Ok(alloc::vec![UnknownField {
@@ -530,10 +566,17 @@ pub mod helpers {
             .map(|b| serde_json::Value::String(base64::engine::general_purpose::STANDARD.encode(b)))
             .ok_or_else(|| missing(n))
     }
-    pub fn bytes_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
+    pub fn bytes_from_json(
+        #[cfg_attr(not(feature = "zeroize"), allow(unused_mut))] mut v: serde_json::Value,
+        n: u32,
+    ) -> Result<Vec<UnknownField>, String> {
         let serde_json::Value::String(s) = v else {
+            #[cfg(feature = "zeroize")]
+            crate::json_helpers::buffered::wipe_json_value(&mut v);
             return Err(format!("field {n}: expected base64 string"));
         };
+        #[cfg(feature = "zeroize")]
+        let s = zeroize::Zeroizing::new(s);
         let bytes = crate::json_helpers::decode_base64(&s)
             .map_err(|e| format!("field {n}: base64: {e}"))?;
         Ok(alloc::vec![UnknownField {
@@ -560,16 +603,19 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn float_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
+        #[cfg(feature = "zeroize")]
+        let v = crate::__private::WipingJsonValue(v);
+        let v_ref: &serde_json::Value = &v;
         // The shared `float` module owns the ProtoJSON rules: the three
         // special tokens, and rejection of values outside the f32 range.
         if !matches!(
-            v,
+            v_ref,
             serde_json::Value::Number(_) | serde_json::Value::String(_)
         ) {
             return Err(format!("field {n}: expected number or string"));
         }
-        let f =
-            crate::json_helpers::float::deserialize(v).map_err(|e| format!("field {n}: {e}"))?;
+        let f = crate::json_helpers::float::deserialize(v_ref)
+            .map_err(|e| format!("field {n}: {e}"))?;
         Ok(alloc::vec![UnknownField {
             number: n,
             data: UnknownFieldData::Fixed32(f.to_bits()),
@@ -592,14 +638,17 @@ pub mod helpers {
             .ok_or_else(|| missing(n))
     }
     pub fn double_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
+        #[cfg(feature = "zeroize")]
+        let v = crate::__private::WipingJsonValue(v);
+        let v_ref: &serde_json::Value = &v;
         if !matches!(
-            v,
+            v_ref,
             serde_json::Value::Number(_) | serde_json::Value::String(_)
         ) {
             return Err(format!("field {n}: expected number or string"));
         }
-        let f =
-            crate::json_helpers::double::deserialize(v).map_err(|e| format!("field {n}: {e}"))?;
+        let f = crate::json_helpers::double::deserialize(v_ref)
+            .map_err(|e| format!("field {n}: {e}"))?;
         Ok(alloc::vec![UnknownField {
             number: n,
             data: UnknownFieldData::Fixed64(f.to_bits()),
@@ -628,9 +677,12 @@ pub mod helpers {
         v: serde_json::Value,
         n: u32,
     ) -> Result<Vec<UnknownField>, String> {
-        let i = match v {
+        #[cfg(feature = "zeroize")]
+        let v = crate::json_helpers::buffered::WipingJsonValue(v);
+        let v_ref: &serde_json::Value = &v;
+        let i = match v_ref {
             serde_json::Value::String(s) => {
-                E::from_proto_name(&s).map(|e| e.to_i32()).ok_or_else(|| {
+                E::from_proto_name(s).map(|e| e.to_i32()).ok_or_else(|| {
                     format!(
                         "field {n}: {}",
                         crate::json_helpers::EnumJsonErrorReason::UnknownName
@@ -657,7 +709,10 @@ pub mod helpers {
 
     /// JSON decode for a `google.protobuf.NullValue` extension.
     pub fn null_value_from_json(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String> {
-        match v {
+        #[cfg(feature = "zeroize")]
+        let v = crate::json_helpers::buffered::WipingJsonValue(v);
+        let v_ref: &serde_json::Value = &v;
+        match v_ref {
             serde_json::Value::Null => {}
             serde_json::Value::String(s) if s == "NULL_VALUE" => {}
             serde_json::Value::Number(num) if num.as_i64() == Some(0) => {}
@@ -704,7 +759,21 @@ pub mod helpers {
     where
         M: crate::Message + Default + for<'de> serde::Deserialize<'de>,
     {
-        let m: M = serde_json::from_value(v).map_err(|e| alloc::format!("field {n}: {e}"))?;
+        #[cfg(feature = "zeroize")]
+        let v = crate::__private::WipingJsonValue(v);
+        let v_ref: &serde_json::Value = &v;
+        // Preserve unprefixed resource-limit diagnostics so
+        // `buffa::json::{is_element_memory_limit_error, is_recursion_limit_error}`
+        // and `Any` limit preservation recognize failures inside extensions.
+        let m: M = M::deserialize(v_ref).map_err(|e| {
+            if crate::json::is_element_memory_limit_error(&e) {
+                String::from(crate::json::ELEMENT_MEMORY_LIMIT_EXCEEDED)
+            } else if crate::json::is_recursion_limit_error(&e) {
+                String::from(crate::json::RECURSION_LIMIT_EXCEEDED)
+            } else {
+                alloc::format!("field {n}: {e}")
+            }
+        })?;
         let bytes = m
             .try_encode_to_vec()
             .map_err(|e| alloc::format!("field {n}: {e}"))?;
@@ -724,18 +793,87 @@ pub mod helpers {
     /// Shared array-decode driver: apply `from_one` to each element,
     /// concatenating the resulting unknown-field records.
     fn repeated_from_array(
-        v: serde_json::Value,
+        #[cfg_attr(not(feature = "zeroize"), allow(unused_mut))] mut v: serde_json::Value,
         n: u32,
         from_one: fn(serde_json::Value, u32) -> Result<Vec<UnknownField>, String>,
     ) -> Result<Vec<UnknownField>, String> {
         let serde_json::Value::Array(arr) = v else {
+            #[cfg(feature = "zeroize")]
+            crate::json_helpers::buffered::wipe_json_value(&mut v);
             return Err(format!("field {n}: expected array"));
         };
-        let mut out = Vec::with_capacity(arr.len());
-        for elem in arr {
-            out.extend(from_one(elem, n)?);
+        // Charge each UnknownField incrementally during conversion so an
+        // oversized array cannot materialize unbounded Vec<UnknownField>
+        // before returning to the caller. Snapshot and refund the scoped delta
+        // on Ok because the caller charges each returned record into its own
+        // budget loop (avoiding 2x charging).
+        let before = crate::json::budget_snapshot();
+        let mut local_used = 0usize;
+        let cap = crate::json_helpers::clamp_size_hint_for::<UnknownField>(Some(arr.len()), 0);
+        #[cfg(feature = "zeroize")]
+        let mut out_guard = crate::__private::WipingUnknownFieldsVec(Vec::with_capacity(cap));
+        #[cfg(feature = "zeroize")]
+        let out = &mut out_guard.0;
+        #[cfg(not(feature = "zeroize"))]
+        let mut out = Vec::with_capacity(cap);
+
+        #[cfg(feature = "zeroize")]
+        let mut iter = {
+            struct WipingValIter(alloc::vec::IntoIter<serde_json::Value>);
+            impl Drop for WipingValIter {
+                fn drop(&mut self) {
+                    for mut rem in self.0.by_ref() {
+                        crate::json_helpers::buffered::wipe_json_value(&mut rem);
+                    }
+                }
+            }
+            WipingValIter(arr.into_iter())
+        };
+        #[cfg(feature = "zeroize")]
+        let res: Result<(), String> = (|| {
+            struct WipingRecIter(alloc::vec::IntoIter<UnknownField>);
+            impl Drop for WipingRecIter {
+                fn drop(&mut self) {
+                    for mut rem in self.0.by_ref() {
+                        zeroize::Zeroize::zeroize(&mut rem);
+                    }
+                }
+            }
+            for elem in iter.0.by_ref() {
+                let mut rec_iter = WipingRecIter(from_one(elem, n)?.into_iter());
+                for rec in rec_iter.0.by_ref() {
+                    let rec = crate::erasing::Erasing::new(rec, zeroize::Zeroize::zeroize);
+                    let cost = crate::__private::unknown_field_footprint(&rec);
+                    crate::json::charge_element_memory::<serde_json::Error>(&mut local_used, cost)
+                        .map_err(|e| alloc::string::ToString::to_string(&e))?;
+                    out.push(rec.into_inner());
+                }
+            }
+            Ok(())
+        })();
+        #[cfg(not(feature = "zeroize"))]
+        let res: Result<(), String> = (|| {
+            for elem in arr {
+                for rec in from_one(elem, n)? {
+                    let cost = crate::__private::unknown_field_footprint(&rec);
+                    crate::json::charge_element_memory::<serde_json::Error>(&mut local_used, cost)
+                        .map_err(|e| alloc::string::ToString::to_string(&e))?;
+                    out.push(rec);
+                }
+            }
+            Ok(())
+        })();
+        // Refund the temporary scoped check so the caller loop doesn't double-charge.
+        let _refund_arr = crate::__private::JsonBudgetRefundGuard::from_snapshot(before);
+        res?;
+        #[cfg(feature = "zeroize")]
+        {
+            Ok(out_guard.into_inner())
         }
-        Ok(out)
+        #[cfg(not(feature = "zeroize"))]
+        {
+            Ok(out)
+        }
     }
 
     /// Emit `repeated_<name>_{to,from}_json` for a scalar codec. `$to_elem`
@@ -1871,10 +2009,28 @@ mod tests {
                 }
                 let err = serde_json::from_value::<ExtNode>(val)
                     .expect_err("150-deep JSON extension deserialize must fail, not overflow");
-                let msg = err.to_string();
                 assert!(
-                    msg.contains("recursion limit exceeded") || msg.contains("100 levels"),
-                    "{msg}"
+                    crate::json::is_recursion_limit_error(&err),
+                    "nested message extension depth error must be classified by is_recursion_limit_error, got: {err}"
+                );
+
+                // 3b) Tight element_memory_limit on a message-typed extension must be
+                // classified by is_element_memory_limit_error, and retained
+                // LengthDelimited bytes must be charged.
+                let mut wide = serde_json::Map::new();
+                wide.insert(
+                    String::from("[test.ext_node]"),
+                    serde_json::json!({ "[test.ext_node]": { "[test.ext_node]": {} } }),
+                );
+                let json = serde_json::Value::Object(wide).to_string();
+                let err = crate::json::with_json_parse_options(
+                    &crate::json::JsonParseOptions::new().element_memory_limit(16),
+                    || serde_json::from_str::<ExtNode>(&json),
+                )
+                .expect_err("tight element_memory_limit must reject message extension");
+                assert!(
+                    crate::json::is_element_memory_limit_error(&err),
+                    "message extension budget error must be classified by is_element_memory_limit_error, got: {err}"
                 );
 
                 // 4) Textproto encode of 300-deep nested extension must stop cleanly with balanced braces.

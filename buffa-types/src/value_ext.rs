@@ -630,10 +630,22 @@ impl<'de> serde::Deserialize<'de> for Value {
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
                 let _depth = buffa::__private::enter_json_recursion()?;
                 let mut local_used = 0usize;
+                buffa::__private::charge_json_element_memory(
+                    &mut local_used,
+                    core::mem::size_of::<Struct>(),
+                )?;
                 let entry_size = core::mem::size_of::<(String, Value)>();
+                #[cfg(feature = "zeroize")]
+                let mut st = zeroize::Zeroizing::new(Struct::default());
+                #[cfg(not(feature = "zeroize"))]
                 let mut st = Struct::default();
                 while let Some(k) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
                     if k == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        #[cfg(feature = "zeroize")]
+                        {
+                            let mut k = k;
+                            zeroize::Zeroize::zeroize(&mut k);
+                        }
                         return Err(serde::de::Error::invalid_type(
                             serde::de::Unexpected::Other("number"),
                             &self,
@@ -644,22 +656,56 @@ impl<'de> serde::Deserialize<'de> for Value {
                     buffa::__private::charge_json_element_memory(&mut local_used, entry_size)?;
                     let v = map.next_value::<Value>()?;
                     #[cfg(feature = "zeroize")]
-                    let k = core::mem::take(&mut *k);
+                    {
+                        if let Some(slot) = st.fields.get_mut(&*k) {
+                            // `k` remains in `Zeroizing` and is wiped on drop.
+                            let mut old = core::mem::replace(slot, v);
+                            zeroize::Zeroize::zeroize(&mut old);
+                        } else {
+                            st.fields.insert(core::mem::take(&mut *k), v);
+                        }
+                    }
+                    #[cfg(not(feature = "zeroize"))]
                     st.fields.insert(k, v);
                 }
+                #[cfg(feature = "zeroize")]
+                let st = core::mem::take(&mut *st);
                 Ok(Value::from(st))
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
                 let _depth = buffa::__private::enter_json_recursion()?;
                 let mut local_used = 0usize;
+                buffa::__private::charge_json_element_memory(
+                    &mut local_used,
+                    core::mem::size_of::<ListValue>(),
+                )?;
                 let elem_size = core::mem::size_of::<Value>();
-                let mut values = Vec::with_capacity(
-                    buffa::__private::clamp_json_size_hint::<Value>(seq.size_hint(), 0),
-                );
+                #[cfg(feature = "zeroize")]
+                struct WipingValues(Vec<Value>);
+                #[cfg(feature = "zeroize")]
+                impl Drop for WipingValues {
+                    fn drop(&mut self) {
+                        buffa::sensitive::zeroize_vec(&mut self.0);
+                    }
+                }
+                let cap =
+                    buffa::__private::clamp_json_size_hint::<Value>(seq.size_hint(), local_used);
+                #[cfg(feature = "zeroize")]
+                let mut values_guard = WipingValues(Vec::with_capacity(cap));
+                #[cfg(feature = "zeroize")]
+                let values = &mut values_guard.0;
+                #[cfg(not(feature = "zeroize"))]
+                let mut values = Vec::with_capacity(cap);
                 while let Some(v) = seq.next_element::<Value>()? {
+                    #[cfg(feature = "zeroize")]
+                    let mut v = zeroize::Zeroizing::new(v);
                     buffa::__private::charge_json_element_memory(&mut local_used, elem_size)?;
+                    #[cfg(feature = "zeroize")]
+                    let v = core::mem::take(&mut *v);
                     values.push(v);
                 }
+                #[cfg(feature = "zeroize")]
+                let values = core::mem::take(&mut values_guard.0);
                 Ok(Value::from(ListValue {
                     values,
                     ..Default::default()
@@ -710,9 +756,17 @@ impl<'de> serde::Deserialize<'de> for Struct {
                 let _depth = buffa::__private::enter_json_recursion()?;
                 let mut local_used = 0usize;
                 let entry_size = core::mem::size_of::<(String, Value)>();
+                #[cfg(feature = "zeroize")]
+                let mut st = zeroize::Zeroizing::new(Struct::default());
+                #[cfg(not(feature = "zeroize"))]
                 let mut st = Struct::default();
                 while let Some(k) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
                     if k == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        #[cfg(feature = "zeroize")]
+                        {
+                            let mut k = k;
+                            zeroize::Zeroize::zeroize(&mut k);
+                        }
                         return Err(serde::de::Error::invalid_type(
                             serde::de::Unexpected::Other("number"),
                             &self,
@@ -723,9 +777,20 @@ impl<'de> serde::Deserialize<'de> for Struct {
                     buffa::__private::charge_json_element_memory(&mut local_used, entry_size)?;
                     let v = map.next_value::<Value>()?;
                     #[cfg(feature = "zeroize")]
-                    let k = core::mem::take(&mut *k);
+                    {
+                        if let Some(slot) = st.fields.get_mut(&*k) {
+                            // `k` remains in `Zeroizing` and is wiped on drop.
+                            let mut old = core::mem::replace(slot, v);
+                            zeroize::Zeroize::zeroize(&mut old);
+                        } else {
+                            st.fields.insert(core::mem::take(&mut *k), v);
+                        }
+                    }
+                    #[cfg(not(feature = "zeroize"))]
                     st.fields.insert(k, v);
                 }
+                #[cfg(feature = "zeroize")]
+                let st = core::mem::take(&mut *st);
                 Ok(st)
             }
         }
@@ -780,13 +845,32 @@ impl<'de> serde::Deserialize<'de> for ListValue {
                 let _depth = buffa::__private::enter_json_recursion()?;
                 let mut local_used = 0usize;
                 let elem_size = core::mem::size_of::<Value>();
-                let mut values = Vec::with_capacity(
-                    buffa::__private::clamp_json_size_hint::<Value>(seq.size_hint(), 0),
-                );
+                #[cfg(feature = "zeroize")]
+                struct WipingValues(Vec<Value>);
+                #[cfg(feature = "zeroize")]
+                impl Drop for WipingValues {
+                    fn drop(&mut self) {
+                        buffa::sensitive::zeroize_vec(&mut self.0);
+                    }
+                }
+                let cap =
+                    buffa::__private::clamp_json_size_hint::<Value>(seq.size_hint(), local_used);
+                #[cfg(feature = "zeroize")]
+                let mut values_guard = WipingValues(Vec::with_capacity(cap));
+                #[cfg(feature = "zeroize")]
+                let values = &mut values_guard.0;
+                #[cfg(not(feature = "zeroize"))]
+                let mut values = Vec::with_capacity(cap);
                 while let Some(v) = seq.next_element::<Value>()? {
+                    #[cfg(feature = "zeroize")]
+                    let mut v = zeroize::Zeroizing::new(v);
                     buffa::__private::charge_json_element_memory(&mut local_used, elem_size)?;
+                    #[cfg(feature = "zeroize")]
+                    let v = core::mem::take(&mut *v);
                     values.push(v);
                 }
+                #[cfg(feature = "zeroize")]
+                let values = core::mem::take(&mut values_guard.0);
                 Ok(ListValue {
                     values,
                     ..Default::default()

@@ -188,6 +188,21 @@ pub trait MapStorage {
     type Key;
     /// The map value type.
     type Value;
+    /// Estimated memory footprint (in bytes) of one entry in this map, used to
+    /// charge the JSON/YAML element-memory budget.
+    ///
+    /// Defaults to `size_of::<(Self::Key, Self::Value)>().max(1)`. Containers
+    /// with per-entry heap allocations (such as `sensitive::Map`, which boxes
+    /// both keys and values inside `Zeroizing`) override this to reflect their
+    /// true per-entry footprint.
+    const ENTRY_FOOTPRINT: usize = {
+        let size = core::mem::size_of::<(Self::Key, Self::Value)>();
+        if size > 0 {
+            size
+        } else {
+            1
+        }
+    };
     /// Number of entries.
     fn storage_len(&self) -> usize;
     /// Insert one entry (last-write-wins, matching proto map-merge semantics).

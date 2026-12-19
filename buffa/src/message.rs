@@ -1894,7 +1894,10 @@ impl DecodeOptions {
     /// Returns a [`serde_json::Error`] if `bytes.len() > max_message_size`,
     /// if the JSON is malformed, if nesting exceeds `recursion_limit` (or
     /// `serde_json`'s built-in 128-level structural limit), or if materialized
-    /// container/sub-message memory exceeds `element_memory_limit`.
+    /// container/sub-message memory exceeds `element_memory_limit`. Use
+    /// [`crate::json::is_element_memory_limit_error`] and
+    /// [`crate::json::is_recursion_limit_error`] to classify budget and depth
+    /// rejections separately from syntax errors.
     #[cfg(all(feature = "json", feature = "std"))]
     pub fn decode_json_from_slice<M>(&self, bytes: &[u8]) -> Result<M, serde_json::Error>
     where
@@ -1919,7 +1922,10 @@ impl DecodeOptions {
     /// Returns a [`serde_json::Error`] if `s.len() > max_message_size`, if the
     /// JSON is malformed, if nesting exceeds `recursion_limit` (or
     /// `serde_json`'s built-in 128-level structural limit), or if materialized
-    /// container/sub-message memory exceeds `element_memory_limit`.
+    /// container/sub-message memory exceeds `element_memory_limit`. Use
+    /// [`crate::json::is_element_memory_limit_error`] and
+    /// [`crate::json::is_recursion_limit_error`] to classify budget and depth
+    /// rejections separately from syntax errors.
     #[cfg(all(feature = "json", feature = "std"))]
     pub fn decode_json_from_str<M>(&self, s: &str) -> Result<M, serde_json::Error>
     where

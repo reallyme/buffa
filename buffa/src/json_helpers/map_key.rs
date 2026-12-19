@@ -51,7 +51,14 @@ impl<K> Default for KeySeed<K> {
 impl<'de, K: Deserialize<'de>> DeserializeSeed<'de> for KeySeed<K> {
     type Value = K;
     fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<K, D::Error> {
-        deserialize_with_redacted_key_error(d, |kd| K::deserialize(kd))
+        let expected_error = Cell::new(false);
+        let reject_number_key = d.is_human_readable();
+        K::deserialize(KeyDeserializer {
+            inner: d,
+            expected_error: &expected_error,
+            reject_number_key,
+        })
+        .map_err(KeyErrorReason::into_source)
     }
 }
 
@@ -69,6 +76,7 @@ where
     f(KeyDeserializer {
         inner: d,
         expected_error: &expected_error,
+        reject_number_key: false,
     })
     .map_err(KeyErrorReason::into_source)
 }
@@ -76,11 +84,16 @@ where
 pub(super) struct KeyDeserializer<'a, D> {
     inner: D,
     expected_error: &'a Cell<bool>,
+    reject_number_key: bool,
 }
 macro_rules! forward_key {
     ($method:ident $(, $arg:ident: $ty:ty)*) => {
         fn $method<V: Visitor<'de>>(self, $($arg:$ty,)* visitor:V) -> Result<V::Value, Self::Error> {
-            self.inner.$method($($arg,)* KeyVisitor { inner:visitor, expected_error:self.expected_error })
+            self.inner.$method($($arg,)* KeyVisitor {
+                inner: visitor,
+                expected_error: self.expected_error,
+                reject_number_key: self.reject_number_key,
+            })
                 .map_err(|error| {
                     if self.expected_error.get() {
                         KeyErrorReason::Invalid(super::JsonValueError::MapKey)
@@ -132,6 +145,7 @@ impl<'de, D: Deserializer<'de>> Deserializer<'de> for KeyDeserializer<'_, D> {
 struct KeyVisitor<'a, V> {
     inner: V,
     expected_error: &'a Cell<bool>,
+    reject_number_key: bool,
 }
 macro_rules! scalar_key {
     ($method:ident, $ty:ty) => {
@@ -169,10 +183,43 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for KeyVisitor<'_, V> {
     scalar_key!(visit_f32, f32);
     scalar_key!(visit_f64, f64);
     scalar_key!(visit_char, char);
-    scalar_key!(visit_str, &str);
-    scalar_key!(visit_borrowed_str, &'de str);
+    fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<V::Value, E> {
+        if self.reject_number_key && value == super::SERDE_JSON_NUMBER_KEY {
+            return Err(E::invalid_type(
+                serde::de::Unexpected::Other("number"),
+                &"a map",
+            ));
+        }
+        self.inner
+            .visit_str::<KeyErrorReason<E>>(value)
+            .map_err(KeyErrorReason::into_source)
+    }
+    fn visit_borrowed_str<E: serde::de::Error>(self, value: &'de str) -> Result<V::Value, E> {
+        if self.reject_number_key && value == super::SERDE_JSON_NUMBER_KEY {
+            return Err(E::invalid_type(
+                serde::de::Unexpected::Other("number"),
+                &"a map",
+            ));
+        }
+        self.inner
+            .visit_borrowed_str::<KeyErrorReason<E>>(value)
+            .map_err(KeyErrorReason::into_source)
+    }
     #[cfg(not(feature = "zeroize"))]
-    scalar_key!(visit_string, alloc::string::String);
+    fn visit_string<E: serde::de::Error>(
+        self,
+        value: alloc::string::String,
+    ) -> Result<V::Value, E> {
+        if self.reject_number_key && value == super::SERDE_JSON_NUMBER_KEY {
+            return Err(E::invalid_type(
+                serde::de::Unexpected::Other("number"),
+                &"a map",
+            ));
+        }
+        self.inner
+            .visit_string::<KeyErrorReason<E>>(value)
+            .map_err(KeyErrorReason::into_source)
+    }
     #[cfg(feature = "zeroize")]
     fn visit_string<E: serde::de::Error>(
         self,
@@ -181,6 +228,12 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for KeyVisitor<'_, V> {
         // An owned key buffer must be wiped whether the inner key visitor
         // accepts, converts, or rejects it.
         let value = zeroize::Zeroizing::new(value);
+        if self.reject_number_key && value.as_str() == super::SERDE_JSON_NUMBER_KEY {
+            return Err(E::invalid_type(
+                serde::de::Unexpected::Other("number"),
+                &"a map",
+            ));
+        }
         self.inner
             .visit_str::<KeyErrorReason<E>>(&value)
             .map_err(KeyErrorReason::into_source)
@@ -214,6 +267,7 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for KeyVisitor<'_, V> {
             .visit_some(KeyDeserializer {
                 inner: d,
                 expected_error: self.expected_error,
+                reject_number_key: self.reject_number_key,
             })
             .map_err(KeyErrorReason::into_source)
     }
@@ -222,6 +276,7 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for KeyVisitor<'_, V> {
             .visit_newtype_struct(KeyDeserializer {
                 inner: d,
                 expected_error: self.expected_error,
+                reject_number_key: self.reject_number_key,
             })
             .map_err(KeyErrorReason::into_source)
     }
@@ -239,6 +294,7 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for KeyVisitor<'_, V> {
             .visit_enum(KeyEnumAccess {
                 inner: value,
                 expected_error: self.expected_error,
+                reject_number_key: self.reject_number_key,
             })
             .map_err(KeyErrorReason::into_source)
     }
@@ -249,14 +305,17 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for KeyVisitor<'_, V> {
 struct KeyEnumAccess<'a, A> {
     inner: A,
     expected_error: &'a Cell<bool>,
+    reject_number_key: bool,
 }
 struct KeyVariantAccess<'a, A> {
     inner: A,
     expected_error: &'a Cell<bool>,
+    reject_number_key: bool,
 }
 struct KeySeedBridge<'a, S> {
     inner: S,
     expected_error: &'a Cell<bool>,
+    reject_number_key: bool,
 }
 impl<'de, S: DeserializeSeed<'de>> DeserializeSeed<'de> for KeySeedBridge<'_, S> {
     type Value = S::Value;
@@ -265,6 +324,7 @@ impl<'de, S: DeserializeSeed<'de>> DeserializeSeed<'de> for KeySeedBridge<'_, S>
             .deserialize(KeyDeserializer {
                 inner: d,
                 expected_error: self.expected_error,
+                reject_number_key: self.reject_number_key,
             })
             .map_err(KeyErrorReason::into_source)
     }
@@ -280,6 +340,7 @@ impl<'de, 'a, A: EnumAccess<'de>> EnumAccess<'de> for KeyEnumAccess<'a, A> {
             .variant_seed(KeySeedBridge {
                 inner: seed,
                 expected_error: self.expected_error,
+                reject_number_key: self.reject_number_key,
             })
             .map(|(value, inner)| {
                 (
@@ -287,6 +348,7 @@ impl<'de, 'a, A: EnumAccess<'de>> EnumAccess<'de> for KeyEnumAccess<'a, A> {
                     KeyVariantAccess {
                         inner,
                         expected_error: self.expected_error,
+                        reject_number_key: self.reject_number_key,
                     },
                 )
             })
@@ -320,6 +382,7 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for KeyVariantAccess<'_, A> 
             .newtype_variant_seed(KeySeedBridge {
                 inner: seed,
                 expected_error: self.expected_error,
+                reject_number_key: self.reject_number_key,
             })
             .map_err(|_| KeyErrorReason::Invalid(super::JsonValueError::MapKey))
     }
@@ -334,6 +397,7 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for KeyVariantAccess<'_, A> 
                 KeyVisitor {
                     inner: visitor,
                     expected_error: self.expected_error,
+                    reject_number_key: self.reject_number_key,
                 },
             )
             .map_err(|_| KeyErrorReason::Invalid(super::JsonValueError::MapKey))
@@ -349,6 +413,7 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for KeyVariantAccess<'_, A> 
                 KeyVisitor {
                     inner: visitor,
                     expected_error: self.expected_error,
+                    reject_number_key: self.reject_number_key,
                 },
             )
             .map_err(|_| KeyErrorReason::Invalid(super::JsonValueError::MapKey))

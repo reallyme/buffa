@@ -70,6 +70,12 @@ impl<'de, K: FromStr> DeserializeSeed<'de> for KeySeed<K> {
                 f.write_str("a protobuf map key")
             }
             fn visit_str<E: serde::de::Error>(self, text: &str) -> Result<K, E> {
+                if text == super::SERDE_JSON_NUMBER_KEY {
+                    return Err(E::invalid_type(
+                        serde::de::Unexpected::Other("number"),
+                        &self,
+                    ));
+                }
                 // Match the ordinary map helpers' FromStr grammar, including
                 // signed zero, leading zeroes and an explicit positive sign.
                 K::from_str(text).map_err(|_| E::custom(ErrorReason::Invalid))
