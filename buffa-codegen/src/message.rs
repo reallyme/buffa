@@ -1588,6 +1588,18 @@ fn generate_custom_deserialize(
         }
     } else if has_number_key {
         quote! { d.deserialize_map(_V) }
+    } else if guarded {
+        quote! {
+            if d.is_human_readable() {
+                d.deserialize_any(_V)
+            } else {
+                d.deserialize_map(_V).map_err(|_| {
+                    <__D::Error as ::serde::de::Error>::custom(
+                        ::buffa::sensitive::JsonErrorReason::InvalidMessage
+                    )
+                })
+            }
+        }
     } else {
         quote! {
             if d.is_human_readable() { d.deserialize_any(_V) }

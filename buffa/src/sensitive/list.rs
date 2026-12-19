@@ -281,11 +281,15 @@ impl<'de, T: Zeroize + serde::Deserialize<'de>> serde::Deserialize<'de> for List
             );
         }
         // A typed request lets a self-describing parser report a mismatched
-        // token, value included, without consulting the visitor.
+        // token, value included, without consulting the visitor. Non-human-
+        // readable formats (such as CBOR) may also echo tokens on error, so
+        // replace carrier errors with a fixed diagnostic.
         if deserializer.is_human_readable() {
             deserializer.deserialize_any(V(core::marker::PhantomData))
         } else {
-            deserializer.deserialize_seq(V(core::marker::PhantomData))
+            deserializer
+                .deserialize_seq(V(core::marker::PhantomData))
+                .map_err(|_| <D::Error as serde::de::Error>::custom("expected an array"))
         }
     }
 }

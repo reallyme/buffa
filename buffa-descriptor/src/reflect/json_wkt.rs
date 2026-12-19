@@ -172,9 +172,29 @@ impl WktKind {
                             .count()
                             .saturating_mul(core::mem::size_of::<Value>()),
                     )?;
-                    s.split(',')
-                        .map(|p| field_mask_to_snake(p).map(Value::String))
-                        .collect()
+                    let mut out = Vec::new();
+                    let mut err = None;
+                    for p in s.split(',') {
+                        match field_mask_to_snake(p) {
+                            Ok(snake) => out.push(Value::String(snake)),
+                            Err(e) => {
+                                #[cfg(feature = "zeroize")]
+                                {
+                                    for v in &mut out {
+                                        if let Value::String(st) = v {
+                                            buffa::sensitive::Zeroize::zeroize(st);
+                                        }
+                                    }
+                                }
+                                err = Some(e);
+                                break;
+                            }
+                        }
+                    }
+                    match err {
+                        Some(e) => Err(e),
+                        None => Ok(out),
+                    }
                 };
                 let mut m = DynamicMessage::new(pool, midx);
                 m.set_by_number(1, Value::List(paths.map_err(de::Error::custom)?));
@@ -215,19 +235,22 @@ impl WktKind {
                                         &self,
                                     ));
                                 }
-                                map.next_value::<de::IgnoredAny>()?;
+                                map.next_value::<buffa::json_helpers::IgnoredValue>()?;
                             }
                             return Ok(());
                         }
                         if let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
-                            if key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                            #[cfg(feature = "zeroize")]
+                            let key = buffa::sensitive::Zeroizing::new(key);
+                            if key.as_str() == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                                 return Err(de::Error::invalid_type(
                                     de::Unexpected::Other("number"),
                                     &self,
                                 ));
                             }
                             return Err(de::Error::custom(format!(
-                                "unknown field {key:?} on message google.protobuf.Empty"
+                                "unknown field {:?} on message google.protobuf.Empty",
+                                key.as_str()
                             )));
                         }
                         Ok(())
@@ -381,6 +404,11 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
             Ok(m)
         }
         fn visit_f64<E: de::Error>(self, v: f64) -> Result<Self::Value, E> {
+            if !v.is_finite() {
+                return Err(E::custom(
+                    "google.protobuf.Value.number_value cannot represent NaN or Infinity in JSON",
+                ));
+            }
             let mut m = DynamicMessage::new(self.pool, self.midx);
             m.set_by_number(2, Value::F64(v));
             Ok(m)
@@ -395,6 +423,17 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
             let mut m = DynamicMessage::new(self.pool, self.midx);
             m.set_by_number(3, Value::String(v.to_owned()));
             Ok(m)
+        }
+        fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
+            let mut m = DynamicMessage::new(self.pool, self.midx);
+            m.set_by_number(3, Value::String(v));
+            Ok(m)
+        }
+        fn visit_enum<A: serde::de::EnumAccess<'de>>(
+            self,
+            tagged: A,
+        ) -> Result<Self::Value, A::Error> {
+            buffa::json_helpers::deserialize_tagged(self, tagged)
         }
         buffa::json_helpers::reject_other_json_kinds!(i128, u128, bytes, byte_buf);
         fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
@@ -462,6 +501,17 @@ impl<'de> Visitor<'de> for StructVisitor<'_> {
             .ok_or_else(|| de::Error::custom("Value not in pool"))?;
         let mut fields: Vec<(MapKey, Value)> = Vec::new();
         while let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
+            if key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                #[cfg(feature = "zeroize")]
+                {
+                    let mut key = key;
+                    buffa::sensitive::Zeroize::zeroize(&mut key);
+                }
+                return Err(de::Error::invalid_type(
+                    de::Unexpected::Other("number"),
+                    &self,
+                ));
+            }
             // The Value seed deliberately doesn't carry the parse flags:
             // `google.protobuf.Value` is a closed schema (null/bool/number/
             // string/Struct/ListValue) that cannot recurse into a
@@ -647,7 +697,7 @@ fn deserialize_any<'de, D: Deserializer<'de>>(
     use buffa::json_helpers::buffered;
     use serde::de::Error as _;
     let before_buffer = budget.get();
-    let mut obj = buffered::charged_object(
+    let mut obj = buffered::charged_object_unique(
         d,
         budget,
         core::mem::size_of::<MapKey>() + core::mem::size_of::<Value>(),
@@ -662,7 +712,14 @@ fn deserialize_any<'de, D: Deserializer<'de>>(
     let Some(serde_json::Value::String(type_url)) = obj.remove("@type") else {
         return Err(D::Error::custom("Any object missing string \"@type\""));
     };
-    if flags.strict_any_type_urls && !type_url.contains('/') {
+    let (bare_name, type_name) = match type_url.rsplit_once('/') {
+        Some((_, type_name)) => (false, type_name),
+        None => (true, type_url.as_str()),
+    };
+    if type_name.is_empty() {
+        return Err(D::Error::custom(JsonValueError::AnyEmptyType));
+    }
+    if bare_name && flags.strict_any_type_urls {
         return Err(D::Error::custom(JsonValueError::AnyBareType));
     }
     let Some(inner_idx) = resolve_any_type(&pool, &type_url) else {
@@ -756,9 +813,16 @@ fn field_mask_to_camel(p: &str) -> Result<String, buffa::json_helpers::JsonValue
 /// that don't round-trip.
 fn field_mask_to_snake(p: &str) -> Result<String, buffa::json_helpers::JsonValueError> {
     let snake = camel_to_snake(p);
-    if !field_mask_path_round_trips(&snake) || snake_to_camel(&snake) != p {
+    #[cfg(feature = "zeroize")]
+    let mut snake = buffa::sensitive::Zeroizing::new(snake);
+    let round_tripped = snake_to_camel(&snake);
+    #[cfg(feature = "zeroize")]
+    let round_tripped = buffa::sensitive::Zeroizing::new(round_tripped);
+    if !field_mask_path_round_trips(&snake) || round_tripped.as_str() != p {
         // The same fixed text as the generated `FieldMask`.
         return Err(buffa::json_helpers::JsonValueError::FieldMask);
     }
+    #[cfg(feature = "zeroize")]
+    let snake = core::mem::take(&mut *snake);
     Ok(snake)
 }

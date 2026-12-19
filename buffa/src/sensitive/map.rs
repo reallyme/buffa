@@ -265,11 +265,15 @@ impl<'de, K: Zeroize + Ord + serde::Deserialize<'de>, V: Zeroize + serde::Deseri
             );
         }
         // A typed request lets a self-describing parser report a mismatched
-        // token, value included, without consulting the visitor.
+        // token, value included, without consulting the visitor. Non-human-
+        // readable formats (such as CBOR) may also echo tokens on error, so
+        // replace carrier errors with a fixed diagnostic.
         if deserializer.is_human_readable() {
             deserializer.deserialize_any(Visitor(core::marker::PhantomData))
         } else {
-            deserializer.deserialize_map(Visitor(core::marker::PhantomData))
+            deserializer
+                .deserialize_map(Visitor(core::marker::PhantomData))
+                .map_err(|_| <D::Error as serde::de::Error>::custom("expected an object"))
         }
     }
 }

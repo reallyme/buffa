@@ -223,9 +223,13 @@ pub fn serialize_extensions<S: serde::Serializer>(
 pub fn deserialize_extension_key(
     extendee: &str,
     key: &str,
-    value: serde_json::Value,
+    #[cfg_attr(not(feature = "zeroize"), allow(unused_mut))] mut value: serde_json::Value,
 ) -> Option<Result<Vec<UnknownField>, String>> {
-    let name = key.strip_prefix('[')?.strip_suffix(']')?;
+    let Some(name) = key.strip_prefix('[').and_then(|s| s.strip_suffix(']')) else {
+        #[cfg(feature = "zeroize")]
+        crate::json_helpers::buffered::wipe_json_value(&mut value);
+        return None;
+    };
     // Unregistered `[...]` keys are treated as unknown (ignored) by default —
     // before the registry existed, ALL unknown JSON keys were silently dropped
     // by serde's derive, and failing here would regress that for users whose
@@ -235,15 +239,19 @@ pub fn deserialize_extension_key(
     // (protobuf-go/es behavior). Extendee mismatch and decode failures always
     // error regardless — those are contract violations, not mere misses.
     let Some(entry) = extension_registry().and_then(|r| r.by_name(name)) else {
+        #[cfg(feature = "zeroize")]
+        crate::json_helpers::buffered::wipe_json_value(&mut value);
         if crate::json::strict_extension_keys() {
-            return Some(Err(format!("extension `{name}` not in registry")));
+            return Some(Err(String::from("extension not in registry")));
         }
         return None;
     };
     if entry.extendee != extendee {
+        #[cfg(feature = "zeroize")]
+        crate::json_helpers::buffered::wipe_json_value(&mut value);
         return Some(Err(format!(
-            "extension `{name}` extends `{}`, not `{extendee}`",
-            entry.extendee
+            "extension `{}` extends `{}`, not `{extendee}`",
+            entry.full_name, entry.extendee
         )));
     }
     Some((entry.from_json)(value, entry.number))
@@ -269,9 +277,23 @@ pub fn deserialize_extensions<'de, D: serde::Deserializer<'de>>(
         fn expecting(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
             f.write_str("extension map")
         }
+        fn visit_none<E>(self) -> Result<UnknownFields, E> {
+            Ok(UnknownFields::new())
+        }
+        fn visit_enum<A: serde::de::EnumAccess<'de>>(
+            self,
+            tagged: A,
+        ) -> Result<UnknownFields, A::Error> {
+            crate::json_helpers::deserialize_tagged(self, tagged)
+        }
+        crate::reject_other_json_kinds!(
+            bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+        );
         fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<UnknownFields, M::Error> {
             let mut out = UnknownFields::new();
             while let Some(key) = map.next_key_seed(crate::json_helpers::StringKeySeed)? {
+                #[cfg(feature = "zeroize")]
+                let key = zeroize::Zeroizing::new(key);
                 // Never `serde_json::Value`'s own `Deserialize`: see
                 // `json_helpers::buffered`.
                 let crate::json_helpers::buffered::BufferedValue(value) = map.next_value()?;
@@ -288,7 +310,11 @@ pub fn deserialize_extensions<'de, D: serde::Deserializer<'de>>(
             Ok(out)
         }
     }
-    deserializer.deserialize_map(V { extendee })
+    if deserializer.is_human_readable() {
+        deserializer.deserialize_any(V { extendee })
+    } else {
+        deserializer.deserialize_map(V { extendee })
+    }
 }
 
 // ── Per-type JSON converters (codegen points entry.to_json / from_json here)

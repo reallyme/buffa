@@ -123,11 +123,38 @@ where
 
 /// Open-enum maps streamed directly into their owning container.
 pub mod map_open {
-    pub use super::super::map_enum::serialize;
     use super::*;
-    /// Decode enum values without buffering JSON trees; null maps to numeric zero.
+    use core::fmt::Display;
+    use serde::Serializer;
+
+    /// Serialize an open-enum map with stringified keys and ProtoJSON `NullValue` handling.
+    ///
     /// # Errors
-    /// Rejects malformed values and strict unknown names.
+    /// Propagates serializer errors.
+    pub fn serialize<E, C, S>(value: &C, s: S) -> Result<S::Ok, S::Error>
+    where
+        E: Enumeration,
+        C: MapStorage<Value = EnumValue<E>>,
+        C::Key: Display,
+        S: Serializer,
+    {
+        use serde::ser::SerializeMap as _;
+        let null_sentinel = E::IS_NULL_VALUE && s.is_human_readable();
+        let mut map = s.serialize_map(Some(value.storage_len()))?;
+        for (k, v) in value.storage_iter() {
+            if null_sentinel && v.to_i32() == 0 {
+                map.serialize_entry(&super::super::DisplayKey(k), &())?;
+            } else {
+                map.serialize_entry(&super::super::DisplayKey(k), v)?;
+            }
+        }
+        map.end()
+    }
+
+    /// Decode enum values without buffering JSON trees; null values are rejected
+    /// unless `E::IS_NULL_VALUE`.
+    /// # Errors
+    /// Rejects malformed values, null values (except `NullValue`), and strict unknown names.
     pub fn deserialize<'de, E, C, D>(input: D) -> Result<C, D::Error>
     where
         E: Enumeration,
@@ -136,7 +163,7 @@ pub mod map_open {
         D: Deserializer<'de>,
     {
         input.deserialize_any(EnumMapSeed::<E, C, EnumValue<E>> {
-            token: EnumSeed::open_map(),
+            token: EnumSeed::collection(false),
             project: Some,
             marker: PhantomData,
         })
@@ -145,11 +172,41 @@ pub mod map_open {
 
 /// Closed-enum maps streamed directly into their owning container.
 pub mod map_closed {
-    pub use super::super::map_closed_enum::serialize;
     use super::*;
-    /// Decode enum values without buffering JSON trees; null values are rejected.
+    use core::fmt::Display;
+    use serde::Serializer;
+
+    /// Serialize a closed-enum map with stringified keys and ProtoJSON `NullValue` handling.
+    ///
     /// # Errors
-    /// Rejects malformed values and strict unknown names or numbers.
+    /// Propagates serializer errors.
+    pub fn serialize<C, S>(value: &C, s: S) -> Result<S::Ok, S::Error>
+    where
+        C: MapStorage,
+        C::Key: Display,
+        C::Value: Enumeration,
+        S: Serializer,
+    {
+        use serde::ser::SerializeMap as _;
+        let null_sentinel = C::Value::IS_NULL_VALUE && s.is_human_readable();
+        let mut map = s.serialize_map(Some(value.storage_len()))?;
+        for (k, v) in value.storage_iter() {
+            if null_sentinel && v.to_i32() == 0 {
+                map.serialize_entry(&super::super::DisplayKey(k), &())?;
+            } else {
+                map.serialize_entry(
+                    &super::super::DisplayKey(k),
+                    &crate::json_helpers::EnumProtoNameRef(v),
+                )?;
+            }
+        }
+        map.end()
+    }
+
+    /// Decode enum values without buffering JSON trees; null values are rejected
+    /// unless `C::Value::IS_NULL_VALUE`.
+    /// # Errors
+    /// Rejects malformed values, null values (except `NullValue`), and strict unknown names or numbers.
     pub fn deserialize<'de, C, D>(input: D) -> Result<C, D::Error>
     where
         C: MapStorage + Default,
@@ -158,7 +215,7 @@ pub mod map_closed {
         D: Deserializer<'de>,
     {
         input.deserialize_any(EnumMapSeed::<C::Value, C, C::Value> {
-            token: EnumSeed::new(true),
+            token: EnumSeed::collection(true),
             project: |value| match value {
                 EnumValue::Known(value) => Some(value),
                 _ => None,
@@ -275,13 +332,17 @@ mod tests {
         .unwrap();
         assert_eq!(closed.get(&3), Some(&State::Present));
         let open = map_open::deserialize::<State, OpenMap, _>(
-            &mut serde_json::Deserializer::from_str(r#"{"-0":null,"01":null,"+2":null}"#),
+            &mut serde_json::Deserializer::from_str(r#"{"-0":"UNSET","01":0,"+2":"UNSET"}"#),
         )
         .unwrap();
         assert_eq!(open.len(), 3);
         for number in 0..=2 {
             assert_eq!(open.get(&number), Some(&EnumValue::Known(State::Unset)));
         }
+        assert!(map_open::deserialize::<State, OpenMap, _>(
+            &mut serde_json::Deserializer::from_str(r#"{"3":null}"#)
+        )
+        .is_err());
         assert!(
             map_closed::deserialize::<ClosedMap, _>(&mut serde_json::Deserializer::from_str(
                 r#"{"3":null}"#
@@ -424,5 +485,60 @@ mod tests {
         assert_rejections_redacted!(["[]"], |input| {
             <List<u64> as serde::Deserialize>::deserialize(input)
         });
+    }
+
+    #[test]
+    fn guarded_enum_maps_stringify_keys_and_support_null_value() {
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+        enum NullMarker {
+            #[default]
+            NullValue,
+        }
+        impl Enumeration for NullMarker {
+            const IS_NULL_VALUE: bool = true;
+            fn from_i32(number: i32) -> Option<Self> {
+                (number == 0).then_some(Self::NullValue)
+            }
+            fn to_i32(&self) -> i32 {
+                0
+            }
+            fn proto_name(&self) -> &'static str {
+                "NULL_VALUE"
+            }
+            fn from_proto_name(name: &str) -> Option<Self> {
+                (name == "NULL_VALUE").then_some(Self::NullValue)
+            }
+        }
+        impl zeroize::Zeroize for NullMarker {
+            fn zeroize(&mut self) {
+                *self = Self::NullValue;
+            }
+        }
+
+        // Verify map_open / map_closed serialize keys as strings (even on
+        // formats like serde_json::Value / YAML / CBOR that preserve key types)
+        // and emit `null` for IS_NULL_VALUE enums.
+        let mut open_null = crate::sensitive::Map::<i32, EnumValue<NullMarker>>::default();
+        open_null.insert(7, EnumValue::Known(NullMarker::NullValue));
+        let mut buf = alloc::vec::Vec::new();
+        map_open::serialize(&open_null, &mut serde_json::Serializer::new(&mut buf)).unwrap();
+        let json = core::str::from_utf8(&buf).unwrap();
+        assert_eq!(json, r#"{"7":null}"#);
+        let decoded: crate::sensitive::Map<i32, EnumValue<NullMarker>> =
+            map_open::deserialize(&mut serde_json::Deserializer::from_str(json)).unwrap();
+        assert_eq!(
+            decoded.get(&7),
+            Some(&EnumValue::Known(NullMarker::NullValue))
+        );
+
+        let mut closed_null = crate::sensitive::Map::<i32, NullMarker>::default();
+        closed_null.insert(9, NullMarker::NullValue);
+        let mut buf = alloc::vec::Vec::new();
+        map_closed::serialize(&closed_null, &mut serde_json::Serializer::new(&mut buf)).unwrap();
+        let json = core::str::from_utf8(&buf).unwrap();
+        assert_eq!(json, r#"{"9":null}"#);
+        let decoded: crate::sensitive::Map<i32, NullMarker> =
+            map_closed::deserialize(&mut serde_json::Deserializer::from_str(json)).unwrap();
+        assert_eq!(decoded.get(&9), Some(&NullMarker::NullValue));
     }
 }

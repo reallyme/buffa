@@ -352,20 +352,33 @@ impl<'de> serde::Deserialize<'de> for FieldMask {
         let paths = if s.is_empty() {
             Vec::new()
         } else {
-            s.split(',')
-                .map(|component| {
-                    // A component that does not round-trip, including one
-                    // with an underscore, is rejected. The diagnostic omits
-                    // the rejected component.
-                    let snake = camel_to_snake(component);
-                    if !field_mask_path_round_trips(&snake) || snake_to_camel(&snake) != component {
-                        return Err(serde::de::Error::custom(
-                            buffa::json_helpers::JsonValueError::FieldMask,
-                        ));
+            let mut out = Vec::new();
+            for component in s.split(',') {
+                // A component that does not round-trip, including one
+                // with an underscore, is rejected. The diagnostic omits
+                // the rejected component.
+                let snake = camel_to_snake(component);
+                #[cfg(feature = "zeroize")]
+                let mut snake = zeroize::Zeroizing::new(snake);
+                let round_tripped = snake_to_camel(&snake);
+                #[cfg(feature = "zeroize")]
+                let round_tripped = zeroize::Zeroizing::new(round_tripped);
+                if !field_mask_path_round_trips(&snake) || round_tripped.as_str() != component {
+                    #[cfg(feature = "zeroize")]
+                    {
+                        for p in &mut out {
+                            zeroize::Zeroize::zeroize(p);
+                        }
                     }
-                    Ok(snake)
-                })
-                .collect::<Result<_, _>>()?
+                    return Err(serde::de::Error::custom(
+                        buffa::json_helpers::JsonValueError::FieldMask,
+                    ));
+                }
+                #[cfg(feature = "zeroize")]
+                let snake = core::mem::take(&mut *snake);
+                out.push(snake);
+            }
+            out
         };
         Ok(Self {
             paths,

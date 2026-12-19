@@ -450,7 +450,12 @@ impl serde::Serialize for Any {
         use serde::ser::SerializeMap;
 
         if self.type_url.is_empty() {
-            return s.serialize_map(Some(0))?.end();
+            if self.value.is_empty() {
+                return s.serialize_map(Some(0))?.end();
+            }
+            return Err(serde::ser::Error::custom(
+                buffa::json_helpers::JsonValueError::AnyEmptyType,
+            ));
         }
 
         let lookup = buffa::any_registry::with_any_registry(|reg| {
@@ -526,11 +531,11 @@ impl<'de> serde::Deserialize<'de> for Any {
         use buffa::json_helpers::JsonValueError;
         use serde::de::Error as _;
 
-        // Buffer the entire object so @type can appear at any position.
-        // `BufferedObject`, never `serde_json::Map`'s own `Deserialize`:
-        // see `buffa::json_helpers::buffered`.
-        let buffa::json_helpers::buffered::BufferedObject(mut obj) =
-            serde::Deserialize::deserialize(d)?;
+        // Buffer the entire object so @type can appear at any position,
+        // rejecting duplicate top-level keys without echoing key names.
+        // Never use `serde_json::Map`'s own `Deserialize`: see
+        // `buffa::json_helpers::buffered`.
+        let mut obj = buffa::json_helpers::buffered::object_unique(d)?;
 
         let type_url = match obj.remove("@type") {
             Some(serde_json::Value::String(s)) => s,
@@ -2121,6 +2126,24 @@ mod tests {
                     "expansion should stop at exactly the cap"
                 );
             });
+        }
+
+        #[test]
+        fn duplicate_keys_and_empty_type_url_with_value_are_rejected() {
+            let err = serde_json::from_str::<Any>(
+                r#"{"@type":"type.googleapis.com/a.B","@type":"type.googleapis.com/c.D"}"#,
+            )
+            .unwrap_err()
+            .to_string();
+            assert!(err.contains("duplicate key"), "{err}");
+            assert!(!err.contains("@type"), "echoed key: {err}");
+
+            let bad = Any {
+                type_url: alloc::string::String::new(),
+                value: alloc::vec![1, 2, 3].into(),
+                ..Default::default()
+            };
+            assert!(serde_json::to_string(&bad).is_err());
         }
     }
 }

@@ -162,11 +162,15 @@ impl ProtoStringJson for SecretString {
             );
         }
         // A typed request lets a self-describing parser report a mismatched
-        // token, value included, without consulting the visitor.
+        // token, value included, without consulting the visitor. Non-human-
+        // readable formats (such as CBOR) may also echo tokens on error, so
+        // replace carrier errors with a fixed diagnostic.
         if deserializer.is_human_readable() {
             deserializer.deserialize_any(TextVisitor)
         } else {
-            deserializer.deserialize_string(TextVisitor)
+            deserializer
+                .deserialize_string(TextVisitor)
+                .map_err(|_| <D::Error as serde::de::Error>::custom("expected a string"))
         }
     }
 }

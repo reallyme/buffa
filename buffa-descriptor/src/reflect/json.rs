@@ -833,6 +833,8 @@ impl<'de> Visitor<'de> for MessageVisitor<'_> {
         // which resolve to the same descriptor.
         let mut seen_fields: Vec<u32> = Vec::new();
         while let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
+            #[cfg(feature = "zeroize")]
+            let key = buffa::sensitive::Zeroizing::new(key);
             // The proto3 JSON spec says parsers must accept both the camelCase
             // json_name and the original proto field name. `field_by_name`
             // indexes both. A `"[pkg.ext]"` key names an extension of this
@@ -858,7 +860,7 @@ impl<'de> Visitor<'de> for MessageVisitor<'_> {
                 md.field_by_name(&key)
             };
             let Some(fd) = fd else {
-                if key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                if key.as_str() == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                     return Err(de::Error::invalid_type(
                         de::Unexpected::Other("number"),
                         &self,
@@ -872,11 +874,12 @@ impl<'de> Visitor<'de> for MessageVisitor<'_> {
                 // against, and the spec's no-duplicates rule is in terms
                 // of fields, not arbitrary keys.
                 if self.flags.ignore_unknown {
-                    map.next_value::<de::IgnoredAny>()?;
+                    map.next_value::<buffa::json_helpers::IgnoredValue>()?;
                     continue;
                 }
                 return Err(de::Error::custom(format!(
-                    "unknown field {key:?} on message {}",
+                    "unknown field {:?} on message {}",
+                    key.as_str(),
                     md.full_name
                 )));
             };
@@ -890,7 +893,8 @@ impl<'de> Visitor<'de> for MessageVisitor<'_> {
                 .is_some_and(|o| o.synthetic);
             if seen_fields.contains(&number) {
                 return Err(de::Error::custom(format!(
-                    "duplicate field {key:?} on message {}",
+                    "duplicate field {:?} on message {}",
+                    key.as_str(),
                     md.full_name
                 )));
             }
@@ -909,7 +913,8 @@ impl<'de> Visitor<'de> for MessageVisitor<'_> {
                     if !synthetic {
                         if seen_oneofs.contains(&oi) {
                             return Err(de::Error::custom(format!(
-                                "more than one member of oneof set ({key:?})"
+                                "more than one member of oneof set ({:?})",
+                                key.as_str()
                             )));
                         }
                         seen_oneofs.push(oi);
@@ -1168,6 +1173,13 @@ fn deserialize_scalar<'de, D: Deserializer<'de>>(sc: ScalarType, d: D) -> Result
             Err(de::Error::invalid_type(de::Unexpected::Unit, &self))
         }
 
+        fn visit_enum<A: serde::de::EnumAccess<'de>>(
+            self,
+            tagged: A,
+        ) -> Result<Self::Value, A::Error> {
+            buffa::json_helpers::deserialize_tagged(self, tagged)
+        }
+
         buffa::json_helpers::reject_other_json_kinds!(i128, u128, bytes, byte_buf);
     }
     d.deserialize_any(ScalarVisitor(sc))
@@ -1280,6 +1292,7 @@ fn deserialize_enum<'de, D: Deserializer<'de>>(
         pool: &'a Arc<DescriptorPool>,
         eidx: EnumIndex,
         enum_type: Option<EnumType>,
+        reject_null: bool,
     }
     impl<'de> Visitor<'de> for EnumVisitor<'_> {
         type Value = Option<Value>;
@@ -1337,11 +1350,14 @@ fn deserialize_enum<'de, D: Deserializer<'de>>(
             Err(E::custom(EnumJsonErrorReason::InvalidType))
         }
         fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
-            // null for an enum: NullValue gets `None` from a unit; other
-            // enums treat null as unset.
+            // null for an enum: NullValue gets `Some(0)` from a unit; other
+            // enums treat untagged null as unset, while tagged `!Tag null`
+            // is rejected.
             let ed = self.pool.enumeration(self.eidx);
             if ed.full_name == "google.protobuf.NullValue" {
                 Ok(Some(Value::EnumNumber(0)))
+            } else if self.reject_null {
+                Err(E::invalid_type(de::Unexpected::Unit, &self))
             } else {
                 Ok(None)
             }
@@ -1352,12 +1368,25 @@ fn deserialize_enum<'de, D: Deserializer<'de>>(
         fn visit_some<D2: Deserializer<'de>>(self, d: D2) -> Result<Self::Value, D2::Error> {
             d.deserialize_any(self)
         }
+        fn visit_enum<A: serde::de::EnumAccess<'de>>(
+            self,
+            tagged: A,
+        ) -> Result<Self::Value, A::Error> {
+            buffa::json_helpers::deserialize_tagged(
+                EnumVisitor {
+                    reject_null: true,
+                    ..self
+                },
+                tagged,
+            )
+        }
     }
     // deserialize_option lets us distinguish null from absent.
     d.deserialize_option(EnumVisitor {
         pool,
         eidx,
         enum_type,
+        reject_null: false,
     })
 }
 
@@ -1486,6 +1515,8 @@ impl<'de> Visitor<'de> for MapFieldVisitor<'_> {
         // sorted-insert per entry (which is `O(n)` per insert into a `Vec`).
         let mut out: Vec<(MapKey, Value)> = Vec::new();
         while let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
+            #[cfg(feature = "zeroize")]
+            let key = buffa::sensitive::Zeroizing::new(key);
             let k = parse_map_key(self.key, &key).map_err(de::Error::custom)?;
             let v = map.next_value_seed(SingularSeed {
                 pool: self.pool,

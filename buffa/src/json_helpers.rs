@@ -34,7 +34,8 @@
 
 pub mod buffered;
 mod ignored_key;
-pub(crate) mod map_key;
+#[doc(hidden)]
+pub mod map_key;
 mod policy;
 pub mod proto_list;
 #[doc(hidden)]
@@ -79,6 +80,103 @@ where
     }
     let (_, variant) = tagged.variant::<IgnoredValue>()?;
     serde::de::VariantAccess::newtype_variant_seed(variant, Seed(visitor))
+}
+
+/// Visitor wrapper that rejects `null` (`visit_unit` / `visit_none`) while
+/// forwarding all other JSON kinds to `V`. Used by `visit_enum` on scalar and
+/// enum visitors so `!Tag null` cannot bypass `opt_*` or container non-null
+/// rules.
+struct RejectNullVisitor<V>(V);
+
+impl<'de, V: serde::de::Visitor<'de>> serde::de::Visitor<'de> for RejectNullVisitor<V> {
+    type Value = V::Value;
+    fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        self.0.expecting(f)
+    }
+    fn visit_bool<E: serde::de::Error>(self, v: bool) -> Result<Self::Value, E> {
+        self.0.visit_bool(v)
+    }
+    fn visit_i8<E: serde::de::Error>(self, v: i8) -> Result<Self::Value, E> {
+        self.0.visit_i8(v)
+    }
+    fn visit_i16<E: serde::de::Error>(self, v: i16) -> Result<Self::Value, E> {
+        self.0.visit_i16(v)
+    }
+    fn visit_i32<E: serde::de::Error>(self, v: i32) -> Result<Self::Value, E> {
+        self.0.visit_i32(v)
+    }
+    fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<Self::Value, E> {
+        self.0.visit_i64(v)
+    }
+    fn visit_i128<E: serde::de::Error>(self, v: i128) -> Result<Self::Value, E> {
+        self.0.visit_i128(v)
+    }
+    fn visit_u8<E: serde::de::Error>(self, v: u8) -> Result<Self::Value, E> {
+        self.0.visit_u8(v)
+    }
+    fn visit_u16<E: serde::de::Error>(self, v: u16) -> Result<Self::Value, E> {
+        self.0.visit_u16(v)
+    }
+    fn visit_u32<E: serde::de::Error>(self, v: u32) -> Result<Self::Value, E> {
+        self.0.visit_u32(v)
+    }
+    fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<Self::Value, E> {
+        self.0.visit_u64(v)
+    }
+    fn visit_u128<E: serde::de::Error>(self, v: u128) -> Result<Self::Value, E> {
+        self.0.visit_u128(v)
+    }
+    fn visit_f32<E: serde::de::Error>(self, v: f32) -> Result<Self::Value, E> {
+        self.0.visit_f32(v)
+    }
+    fn visit_f64<E: serde::de::Error>(self, v: f64) -> Result<Self::Value, E> {
+        self.0.visit_f64(v)
+    }
+    fn visit_char<E: serde::de::Error>(self, v: char) -> Result<Self::Value, E> {
+        self.0.visit_char(v)
+    }
+    fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
+        self.0.visit_str(v)
+    }
+    fn visit_borrowed_str<E: serde::de::Error>(self, v: &'de str) -> Result<Self::Value, E> {
+        self.0.visit_borrowed_str(v)
+    }
+    fn visit_string<E: serde::de::Error>(self, v: alloc::string::String) -> Result<Self::Value, E> {
+        self.0.visit_string(v)
+    }
+    fn visit_bytes<E: serde::de::Error>(self, v: &[u8]) -> Result<Self::Value, E> {
+        self.0.visit_bytes(v)
+    }
+    fn visit_borrowed_bytes<E: serde::de::Error>(self, v: &'de [u8]) -> Result<Self::Value, E> {
+        self.0.visit_borrowed_bytes(v)
+    }
+    fn visit_byte_buf<E: serde::de::Error>(self, v: alloc::vec::Vec<u8>) -> Result<Self::Value, E> {
+        self.0.visit_byte_buf(v)
+    }
+    fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+        Err(E::invalid_type(serde::de::Unexpected::Unit, &self.0))
+    }
+    fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+        Err(E::invalid_type(serde::de::Unexpected::Unit, &self.0))
+    }
+    fn visit_some<D: serde::Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        self.0.visit_some(d)
+    }
+    fn visit_newtype_struct<D: serde::Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        self.0.visit_newtype_struct(d)
+    }
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+        self.0.visit_seq(seq)
+    }
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+        self.0.visit_map(map)
+    }
+    fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Self::Value, A::Error> {
+        deserialize_tagged(self, tagged)
+    }
 }
 
 /// Fixed diagnostics shared by the runtime and its well-known type codecs.
@@ -1267,6 +1365,16 @@ pub mod proto_enum {
             fn visit_unit<Err>(self) -> Result<crate::EnumValue<E>, Err> {
                 Ok(crate::EnumValue::from(0))
             }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                if E::IS_NULL_VALUE {
+                    super::deserialize_tagged(self, tagged)
+                } else {
+                    super::deserialize_tagged(super::RejectNullVisitor(self), tagged)
+                }
+            }
             fn visit_i64<Err: serde::de::Error>(self, v: i64) -> Result<crate::EnumValue<E>, Err> {
                 let i =
                     i32::try_from(v).map_err(|_| Err::custom(EnumJsonErrorReason::OutOfRange))?;
@@ -1432,7 +1540,7 @@ fn decode_closed_enum<E: crate::Enumeration + Default>(
 /// [`try_deserialize_closed_enum`] and follow the same lenient behavior.
 #[inline]
 fn try_deserialize_enum<T: serde::de::DeserializeOwned>(
-    raw: serde_json::Value,
+    raw: &serde_json::Value,
 ) -> Result<Option<T>, serde_json::Error> {
     // Only a name can fail as unknown; see the doc comment.
     let raw_is_string = raw.is_string();
@@ -1445,12 +1553,12 @@ fn try_deserialize_enum<T: serde::de::DeserializeOwned>(
             ignore_unknown_enum_values: false,
             ..Default::default()
         };
-        crate::json::with_json_parse_options(&strict, || serde_json::from_value::<T>(raw))
+        crate::json::with_json_parse_options(&strict, || T::deserialize(raw))
     };
     // The inner `EnumValue` deserialize is always strict here; see the doc
     // comment above.
     #[cfg(not(feature = "std"))]
-    let result = serde_json::from_value::<T>(raw);
+    let result = T::deserialize(raw);
     match result {
         Ok(v) => Ok(Some(v)),
         Err(_) if ignore && raw_is_string => Ok(None),
@@ -1508,6 +1616,13 @@ pub mod repeated_enum {
                 Ok(Vec::new())
             }
 
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                super::deserialize_tagged(self, tagged)
+            }
+
             reject_container_scalar_values!(InvalidListType);
             crate::__buffa_reject_other_json_kinds!(bytes, byte_buf);
             fn visit_seq<A: serde::de::SeqAccess<'de>>(
@@ -1516,12 +1631,14 @@ pub mod repeated_enum {
             ) -> Result<Vec<crate::EnumValue<E>>, A::Error> {
                 let mut out = Vec::with_capacity(super::clamp_size_hint(seq.size_hint()));
                 while let Some(super::BufferedValue(raw)) = seq.next_element()? {
+                    #[cfg(feature = "zeroize")]
+                    let raw = super::buffered::WipingJsonValue(raw);
                     if raw.is_null() && !E::IS_NULL_VALUE {
                         return Err(serde::de::Error::custom(
                             super::enum_list::ErrorReason::Null,
                         ));
                     }
-                    match super::try_deserialize_enum::<crate::EnumValue<E>>(raw) {
+                    match super::try_deserialize_enum::<crate::EnumValue<E>>(&raw) {
                         Ok(Some(v)) => out.push(v),
                         Ok(None) => continue,
                         Err(e) => return Err(serde::de::Error::custom(e)),
@@ -1589,6 +1706,13 @@ pub mod map_enum {
                 Ok(C::default())
             }
 
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                super::deserialize_tagged(self, tagged)
+            }
+
             reject_container_scalar_values!(InvalidMapType);
             crate::__buffa_reject_other_json_kinds!(bytes, byte_buf);
             fn visit_map<A: serde::de::MapAccess<'de>>(
@@ -1599,7 +1723,9 @@ pub mod map_enum {
                 while let Some(key) = map.next_key_seed(super::map_key::KeySeed::<C::Key>::new())? {
                     let key = crate::erasing::Erasing::new(key, C::storage_erase_key);
                     let super::BufferedValue(raw) = map.next_value()?;
-                    match super::try_deserialize_enum::<C::Value>(raw) {
+                    #[cfg(feature = "zeroize")]
+                    let raw = super::buffered::WipingJsonValue(raw);
+                    match super::try_deserialize_enum::<C::Value>(&raw) {
                         Ok(Some(v)) => {
                             out.storage_insert(key.into_inner(), v);
                         }
@@ -1801,6 +1927,12 @@ macro_rules! int_serde_module {
                     fn visit_unit<E>(self) -> Result<$int_type, E> {
                         Ok(0)
                     }
+                    fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                        self,
+                        tagged: A,
+                    ) -> Result<$int_type, A::Error> {
+                        super::deserialize_tagged(super::RejectNullVisitor(self), tagged)
+                    }
                     fn visit_bool<E: serde::de::Error>(self, _: bool) -> Result<$int_type, E> {
                         Err(E::custom(JsonValueError::$reason))
                     }
@@ -1963,6 +2095,10 @@ pub mod float {
                 Ok(0.0)
             }
 
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<f32, A::Error> {
+                super::deserialize_tagged(super::RejectNullVisitor(self), tagged)
+            }
+
             fn visit_bool<E: serde::de::Error>(self, _: bool) -> Result<f32, E> {
                 Err(E::custom(super::JsonValueError::Float))
             }
@@ -2062,6 +2198,10 @@ pub mod double {
 
             fn visit_unit<E>(self) -> Result<f64, E> {
                 Ok(0.0)
+            }
+
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<f64, A::Error> {
+                super::deserialize_tagged(super::RejectNullVisitor(self), tagged)
             }
 
             fn visit_bool<E: serde::de::Error>(self, _: bool) -> Result<f64, E> {
@@ -2262,6 +2402,13 @@ pub mod bytes {
 
             fn visit_unit<E>(self) -> Result<alloc::vec::Vec<u8>, E> {
                 Ok(alloc::vec::Vec::new())
+            }
+
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<alloc::vec::Vec<u8>, A::Error> {
+                super::deserialize_tagged(super::RejectNullVisitor(self), tagged)
             }
 
             fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -2898,8 +3045,10 @@ pub mod opt_enum {
             Some(super::BufferedValue(v)) => v,
             None => return Ok(None),
         };
+        #[cfg(feature = "zeroize")]
+        let raw = super::buffered::WipingJsonValue(raw);
 
-        super::try_deserialize_enum::<crate::EnumValue<E>>(raw).map_err(serde::de::Error::custom)
+        super::try_deserialize_enum::<crate::EnumValue<E>>(&raw).map_err(serde::de::Error::custom)
     }
 }
 
@@ -3130,6 +3279,13 @@ pub mod closed_enum {
             fn visit_unit<Err>(self) -> Result<E, Err> {
                 Ok(E::default())
             }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<E, A::Error> {
+                if E::IS_NULL_VALUE {
+                    super::deserialize_tagged(self, tagged)
+                } else {
+                    super::deserialize_tagged(super::RejectNullVisitor(self), tagged)
+                }
+            }
             fn visit_i64<Err: serde::de::Error>(self, v: i64) -> Result<E, Err> {
                 let v32 =
                     i32::try_from(v).map_err(|_| Err::custom(EnumJsonErrorReason::OutOfRange))?;
@@ -3230,6 +3386,8 @@ pub mod opt_closed_enum {
             Some(super::BufferedValue(v)) => v,
             None => return Ok(None),
         };
+        #[cfg(feature = "zeroize")]
+        let raw = super::buffered::WipingJsonValue(raw);
 
         super::try_deserialize_closed_enum::<E>(&raw).map_err(serde::de::Error::custom)
     }
@@ -3283,6 +3441,13 @@ pub mod repeated_closed_enum {
                 Ok(Vec::new())
             }
 
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                super::deserialize_tagged(self, tagged)
+            }
+
             reject_container_scalar_values!(InvalidListType);
             crate::__buffa_reject_other_json_kinds!(bytes, byte_buf);
             fn visit_seq<A: serde::de::SeqAccess<'de>>(
@@ -3291,6 +3456,8 @@ pub mod repeated_closed_enum {
             ) -> Result<Vec<E>, A::Error> {
                 let mut out = Vec::with_capacity(super::clamp_size_hint(seq.size_hint()));
                 while let Some(super::BufferedValue(raw)) = seq.next_element()? {
+                    #[cfg(feature = "zeroize")]
+                    let raw = super::buffered::WipingJsonValue(raw);
                     if raw.is_null() && E::IS_NULL_VALUE {
                         let value = E::from_i32(0).ok_or_else(|| {
                             <A::Error as serde::de::Error>::custom(
@@ -3325,6 +3492,7 @@ pub mod repeated_closed_enum {
 /// JSON null deserializes to an empty map, but null values are rejected.
 pub mod map_closed_enum {
     use crate::map_codec::MapStorage;
+    use crate::Enumeration as _;
     use serde::{Deserializer, Serializer};
 
     pub fn serialize<C, S>(value: &C, s: S) -> Result<S::Ok, S::Error>
@@ -3335,9 +3503,14 @@ pub mod map_closed_enum {
         S: Serializer,
     {
         use serde::ser::SerializeMap;
+        let null_sentinel = C::Value::IS_NULL_VALUE && s.is_human_readable();
         let mut map = s.serialize_map(Some(value.storage_len()))?;
         for (k, v) in value.storage_iter() {
-            map.serialize_entry(k, &crate::json_helpers::EnumProtoNameRef(v))?;
+            if null_sentinel && v.to_i32() == 0 {
+                map.serialize_entry(k, &())?;
+            } else {
+                map.serialize_entry(k, &crate::json_helpers::EnumProtoNameRef(v))?;
+            }
         }
         map.end()
     }
@@ -3366,6 +3539,13 @@ pub mod map_closed_enum {
                 Ok(C::default())
             }
 
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                super::deserialize_tagged(self, tagged)
+            }
+
             reject_container_scalar_values!(InvalidMapType);
             crate::__buffa_reject_other_json_kinds!(bytes, byte_buf);
             fn visit_map<A: serde::de::MapAccess<'de>>(
@@ -3376,6 +3556,17 @@ pub mod map_closed_enum {
                 while let Some(key) = map.next_key_seed(super::map_key::KeySeed::<C::Key>::new())? {
                     let key = crate::erasing::Erasing::new(key, C::storage_erase_key);
                     let super::BufferedValue(raw) = map.next_value()?;
+                    #[cfg(feature = "zeroize")]
+                    let raw = super::buffered::WipingJsonValue(raw);
+                    if raw.is_null() && C::Value::IS_NULL_VALUE {
+                        let value = C::Value::from_i32(0).ok_or_else(|| {
+                            <A::Error as serde::de::Error>::custom(
+                                super::enum_list::ErrorReason::Unknown,
+                            )
+                        })?;
+                        out.storage_insert(key.into_inner(), value);
+                        continue;
+                    }
                     match super::try_deserialize_closed_enum::<C::Value>(&raw) {
                         Ok(Some(v)) => {
                             out.storage_insert(key.into_inner(), v);

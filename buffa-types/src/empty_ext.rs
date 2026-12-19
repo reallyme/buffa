@@ -45,7 +45,7 @@ impl<'de> serde::Deserialize<'de> for Empty {
                             &self,
                         ));
                     }
-                    map.next_value::<serde::de::IgnoredAny>()?;
+                    map.next_value::<buffa::json_helpers::IgnoredValue>()?;
                 }
                 Ok(Empty {
                     ..Default::default()

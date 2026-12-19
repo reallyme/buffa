@@ -53,14 +53,6 @@ impl<E: crate::Enumeration> EnumSeed<E> {
         }
     }
     #[cfg(feature = "zeroize")]
-    pub(super) fn open_map() -> Self {
-        // Preserve map parsing policy independently of repeated elements.
-        Self {
-            null_policy: NullPolicy::Zero,
-            ..Self::new(false)
-        }
-    }
-    #[cfg(feature = "zeroize")]
     pub(super) fn singular_closed() -> Self {
         Self {
             ignore_unknown_numbers: false,
@@ -144,6 +136,17 @@ impl<'de, E: crate::Enumeration> DeserializeSeed<'de> for EnumSeed<E> {
                 #[cfg(feature = "zeroize")]
                 let name = zeroize::Zeroizing::new(name);
                 self.visit_str(&name)
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                // Reject `!Tag null` unless this enum explicitly represents NullValue.
+                let mut seed = self.0;
+                if !E::IS_NULL_VALUE {
+                    seed.null_policy = NullPolicy::Reject;
+                }
+                super::deserialize_tagged(Token(seed), tagged)
             }
             crate::reject_other_json_kinds!(i128, u128, bytes, byte_buf, seq, map);
         }

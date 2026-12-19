@@ -32,10 +32,20 @@ impl<E: serde::de::Error> KeyErrorReason<E> {
     }
 }
 
-pub(crate) struct KeySeed<K>(PhantomData<fn() -> K>);
+/// Deserializes a protobuf map key while redacting key conversion failures
+/// without replacing reader or syntax errors.
+#[doc(hidden)]
+pub struct KeySeed<K>(PhantomData<fn() -> K>);
 impl<K> KeySeed<K> {
-    pub(crate) fn new() -> Self {
+    /// Creates a new key seed.
+    #[must_use]
+    pub fn new() -> Self {
         Self(PhantomData)
+    }
+}
+impl<K> Default for KeySeed<K> {
+    fn default() -> Self {
+        Self::new()
     }
 }
 impl<'de, K: Deserialize<'de>> DeserializeSeed<'de> for KeySeed<K> {
@@ -148,10 +158,34 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for KeyVisitor<'_, V> {
     scalar_key!(visit_char, char);
     scalar_key!(visit_str, &str);
     scalar_key!(visit_borrowed_str, &'de str);
+    #[cfg(not(feature = "zeroize"))]
     scalar_key!(visit_string, alloc::string::String);
+    #[cfg(feature = "zeroize")]
+    fn visit_string<E: serde::de::Error>(
+        self,
+        value: alloc::string::String,
+    ) -> Result<V::Value, E> {
+        // An owned key buffer must be wiped whether the inner key visitor
+        // accepts, converts, or rejects it.
+        let value = zeroize::Zeroizing::new(value);
+        self.inner
+            .visit_str::<KeyErrorReason<E>>(&value)
+            .map_err(KeyErrorReason::into_source)
+    }
     scalar_key!(visit_bytes, &[u8]);
     scalar_key!(visit_borrowed_bytes, &'de [u8]);
+    #[cfg(not(feature = "zeroize"))]
     scalar_key!(visit_byte_buf, alloc::vec::Vec<u8>);
+    #[cfg(feature = "zeroize")]
+    fn visit_byte_buf<E: serde::de::Error>(
+        self,
+        value: alloc::vec::Vec<u8>,
+    ) -> Result<V::Value, E> {
+        let value = zeroize::Zeroizing::new(value);
+        self.inner
+            .visit_bytes::<KeyErrorReason<E>>(&value)
+            .map_err(KeyErrorReason::into_source)
+    }
     fn visit_unit<E: serde::de::Error>(self) -> Result<V::Value, E> {
         self.inner
             .visit_unit::<KeyErrorReason<E>>()
@@ -249,7 +283,12 @@ impl<'de, 'a, A: EnumAccess<'de>> EnumAccess<'de> for KeyEnumAccess<'a, A> {
 impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for KeyVariantAccess<'_, A> {
     type Error = KeyErrorReason<A::Error>;
     fn unit_variant(self) -> Result<(), Self::Error> {
-        self.inner.unit_variant().map_err(KeyErrorReason::Source)
+        // A tagged non-unit key (e.g. `!A secret` in YAML) causes the carrier
+        // to fail `unit_variant` directly with an error that may echo the
+        // payload without consulting `KeyVisitor::expecting`. Always redact.
+        self.inner
+            .unit_variant()
+            .map_err(|_| KeyErrorReason::Invalid(super::JsonValueError::MapKey))
     }
     fn newtype_variant_seed<S: DeserializeSeed<'de>>(
         self,

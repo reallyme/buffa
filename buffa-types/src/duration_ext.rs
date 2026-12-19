@@ -114,21 +114,8 @@ impl From<core::time::Duration> for Duration {
 // targets.
 
 #[cfg(feature = "json")]
-fn duration_to_string(secs: i64, nanos: i32) -> alloc::string::String {
-    // The serde `Serialize` impl validates `(seconds, nanos)` with
-    // `is_valid_duration` before calling this; `expect` documents the invariant.
-    buffa::json_helpers::wkt::fmt_duration(secs, nanos)
-        .expect("Duration validated before formatting")
-}
-
-#[cfg(feature = "json")]
 fn parse_duration_string(s: &str) -> Option<(i64, i32)> {
     buffa::json_helpers::wkt::parse_duration(s).ok()
-}
-
-#[cfg(feature = "json")]
-fn is_valid_duration(secs: i64, nanos: i32) -> bool {
-    buffa::json_helpers::wkt::validate_duration(secs, nanos).is_ok()
 }
 
 // ── serde impls ──────────────────────────────────────────────────────────────
@@ -142,14 +129,9 @@ impl serde::Serialize for Duration {
     /// Returns a serialization error if the duration is outside the proto
     /// spec range of ±315,576,000,000 seconds, or if nanos is invalid.
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        use alloc::format;
-        if !is_valid_duration(self.seconds, self.nanos) {
-            return Err(serde::ser::Error::custom(format!(
-                "invalid Duration: seconds={}, nanos={} is out of range",
-                self.seconds, self.nanos
-            )));
-        }
-        s.serialize_str(&duration_to_string(self.seconds, self.nanos))
+        let formatted = buffa::json_helpers::wkt::fmt_duration(self.seconds, self.nanos)
+            .map_err(serde::ser::Error::custom)?;
+        s.serialize_str(&formatted)
     }
 }
 
@@ -627,6 +609,18 @@ mod tests {
             // Valid fractional still works.
             assert_eq!(parse_duration_string("5.3s"), Some((5, 300_000_000)));
             assert_eq!(parse_duration_string("-5.3s"), Some((-5, -300_000_000)));
+        }
+
+        #[test]
+        fn serialize_out_of_range_does_not_echo_values() {
+            let bad = Duration {
+                seconds: 987_654_321_098_765,
+                nanos: 123_456_789,
+                ..Default::default()
+            };
+            let err = serde_json::to_string(&bad).unwrap_err().to_string();
+            assert!(!err.contains("987654321098765"), "echoed seconds: {err}");
+            assert!(!err.contains("123456789"), "echoed nanos: {err}");
         }
     }
 

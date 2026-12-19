@@ -225,6 +225,275 @@ impl<'de> Deserialize<'de> for BufferedObject {
     }
 }
 
+/// Recursively wipes owned strings and keys inside a buffered
+/// [`serde_json::Value`] before it is dropped.
+#[cfg(feature = "zeroize")]
+pub(crate) fn wipe_json_value(value: &mut Value) {
+    use zeroize::Zeroize as _;
+    match value {
+        Value::Null | Value::Bool(_) => {}
+        Value::Number(_) => {
+            *value = Value::Null;
+        }
+        Value::String(s) => s.zeroize(),
+        Value::Array(items) => {
+            for item in items.iter_mut() {
+                wipe_json_value(item);
+            }
+            items.clear();
+        }
+        Value::Object(map) => {
+            for (_, v) in map.iter_mut() {
+                wipe_json_value(v);
+            }
+            let taken = core::mem::take(map);
+            for (mut k, _) in taken {
+                k.zeroize();
+            }
+        }
+    }
+}
+
+/// RAII guard that recursively wipes a buffered [`serde_json::Value`] on drop.
+#[cfg(feature = "zeroize")]
+pub(crate) struct WipingJsonValue(pub(crate) Value);
+
+#[cfg(feature = "zeroize")]
+impl core::ops::Deref for WipingJsonValue {
+    type Target = Value;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl Drop for WipingJsonValue {
+    fn drop(&mut self) {
+        wipe_json_value(&mut self.0);
+    }
+}
+
+/// Deserializes a JSON object as [`object`] does, additionally rejecting
+/// duplicate `"@type"` keys and `serde_json`'s synthetic
+/// `$serde_json::private::Number` token.
+#[doc(hidden)]
+pub fn object_unique<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Map<String, Value>, D::Error> {
+    let visitor = UniqueObjectVisitor;
+    if deserializer.is_human_readable() {
+        deserializer.deserialize_any(visitor)
+    } else {
+        deserializer.deserialize_map(visitor)
+    }
+}
+
+/// Deserializes a JSON object as [`charged_object`] does, additionally
+/// rejecting duplicate `"@type"` keys and `serde_json`'s synthetic
+/// `$serde_json::private::Number` token.
+#[doc(hidden)]
+pub fn charged_object_unique<'de, D: Deserializer<'de>>(
+    deserializer: D,
+    remaining: &Cell<usize>,
+    per_member: usize,
+    per_element: usize,
+    limit_msg: &'static str,
+) -> Result<Map<String, Value>, D::Error> {
+    let visitor = ChargingUniqueObjectVisitor(Budget {
+        remaining,
+        per_member,
+        per_element,
+        limit_msg,
+    });
+    if deserializer.is_human_readable() {
+        deserializer.deserialize_any(visitor)
+    } else {
+        deserializer.deserialize_map(visitor)
+    }
+}
+
+#[cfg(feature = "zeroize")]
+struct WipingMapGuard(Map<String, Value>);
+
+#[cfg(feature = "zeroize")]
+impl WipingMapGuard {
+    fn new() -> Self {
+        Self(Map::new())
+    }
+    fn get_mut(&mut self) -> &mut Map<String, Value> {
+        &mut self.0
+    }
+    fn into_inner(mut self) -> Map<String, Value> {
+        core::mem::take(&mut self.0)
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl Drop for WipingMapGuard {
+    fn drop(&mut self) {
+        if !self.0.is_empty() {
+            let mut val = Value::Object(core::mem::take(&mut self.0));
+            wipe_json_value(&mut val);
+        }
+    }
+}
+
+fn read_unique_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, Value>, A::Error> {
+    #[cfg(feature = "zeroize")]
+    let mut guard = WipingMapGuard::new();
+    #[cfg(feature = "zeroize")]
+    let out = guard.get_mut();
+    #[cfg(not(feature = "zeroize"))]
+    let mut out = Map::new();
+
+    while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
+        if key == super::SERDE_JSON_NUMBER_KEY {
+            #[cfg(feature = "zeroize")]
+            {
+                let mut key = key;
+                zeroize::Zeroize::zeroize(&mut key);
+            }
+            return Err(Error::invalid_type(
+                serde::de::Unexpected::Other("number"),
+                &"a map",
+            ));
+        }
+        if key == "@type" && out.contains_key("@type") {
+            #[cfg(feature = "zeroize")]
+            {
+                let mut key = key;
+                zeroize::Zeroize::zeroize(&mut key);
+            }
+            return Err(Error::custom("duplicate key in JSON object"));
+        }
+        #[cfg(feature = "zeroize")]
+        let mut key = zeroize::Zeroizing::new(key);
+        let BufferedValue(value) = map.next_value()?;
+        #[cfg(feature = "zeroize")]
+        let key = core::mem::take(&mut *key);
+        let _prev = out.insert(key, value);
+        #[cfg(feature = "zeroize")]
+        if let Some(mut prev) = _prev {
+            wipe_json_value(&mut prev);
+        }
+    }
+    #[cfg(feature = "zeroize")]
+    {
+        Ok(guard.into_inner())
+    }
+    #[cfg(not(feature = "zeroize"))]
+    {
+        Ok(out)
+    }
+}
+
+struct UniqueObjectVisitor;
+
+impl<'de> Visitor<'de> for UniqueObjectVisitor {
+    type Value = Map<String, Value>;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a map")
+    }
+
+    fn visit_none<E>(self) -> Result<Self::Value, E> {
+        Ok(Map::new())
+    }
+
+    fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Self::Value, A::Error> {
+        super::deserialize_tagged(self, tagged)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+        read_unique_object(map)
+    }
+
+    crate::reject_other_json_kinds!(
+        bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+    );
+}
+
+fn read_charging_unique_object<'de, A: MapAccess<'de>>(
+    mut map: A,
+    budget: Budget<'_>,
+) -> Result<Map<String, Value>, A::Error> {
+    #[cfg(feature = "zeroize")]
+    let mut guard = WipingMapGuard::new();
+    #[cfg(feature = "zeroize")]
+    let out = guard.get_mut();
+    #[cfg(not(feature = "zeroize"))]
+    let mut out = Map::new();
+
+    while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
+        if key == super::SERDE_JSON_NUMBER_KEY {
+            #[cfg(feature = "zeroize")]
+            {
+                let mut key = key;
+                zeroize::Zeroize::zeroize(&mut key);
+            }
+            return Err(Error::invalid_type(
+                serde::de::Unexpected::Other("number"),
+                &"a map",
+            ));
+        }
+        if key == "@type" && out.contains_key("@type") {
+            #[cfg(feature = "zeroize")]
+            {
+                let mut key = key;
+                zeroize::Zeroize::zeroize(&mut key);
+            }
+            return Err(Error::custom("duplicate key in JSON object"));
+        }
+        #[cfg(feature = "zeroize")]
+        let mut key = zeroize::Zeroizing::new(key);
+        let value = map.next_value_seed(ChargingValue(budget))?;
+        #[cfg(feature = "zeroize")]
+        let mut value = WipingJsonValue(value);
+        budget.charge(budget.per_member)?;
+        #[cfg(feature = "zeroize")]
+        let (key, value) = (core::mem::take(&mut *key), core::mem::take(&mut value.0));
+        let _prev = out.insert(key, value);
+        #[cfg(feature = "zeroize")]
+        if let Some(mut prev) = _prev {
+            wipe_json_value(&mut prev);
+        }
+    }
+    #[cfg(feature = "zeroize")]
+    {
+        Ok(guard.into_inner())
+    }
+    #[cfg(not(feature = "zeroize"))]
+    {
+        Ok(out)
+    }
+}
+
+struct ChargingUniqueObjectVisitor<'a>(Budget<'a>);
+
+impl<'de> Visitor<'de> for ChargingUniqueObjectVisitor<'_> {
+    type Value = Map<String, Value>;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a map")
+    }
+
+    fn visit_none<E>(self) -> Result<Self::Value, E> {
+        Ok(Map::new())
+    }
+
+    fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Self::Value, A::Error> {
+        super::deserialize_tagged(self, tagged)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+        read_charging_unique_object(map, self.0)
+    }
+
+    crate::reject_other_json_kinds!(
+        bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+    );
+}
+
 fn read_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, Value>, A::Error> {
     let mut out = Map::new();
     while let Some(key) = map.next_key_seed(super::StringKeySeed)? {

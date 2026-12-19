@@ -77,10 +77,15 @@ macro_rules! temporal {
                 }
                 // A typed request lets a self-describing parser report a
                 // mismatched token, value included, without the visitor.
+                // Non-human-readable formats (such as CBOR) may also echo
+                // tokens on error, so replace carrier errors with a fixed
+                // diagnostic.
                 if deserializer.is_human_readable() {
                     deserializer.deserialize_any(Visitor)
                 } else {
-                    deserializer.deserialize_str(Visitor)
+                    deserializer
+                        .deserialize_str(Visitor)
+                        .map_err(|_| <D::Error as serde::de::Error>::custom(ErrorReason::Temporal))
                 }
             }
         }
@@ -175,7 +180,15 @@ impl<'de> Deserialize<'de> for Value {
                 mut source: A,
             ) -> Result<Value, A::Error> {
                 let mut fields = buffa::sensitive::Map::default();
-                while let Some(key) = source.next_key::<SecretString>()? {
+                while let Some(key) = source
+                    .next_key_seed(buffa::json_helpers::map_key::KeySeed::<SecretString>::new())?
+                {
+                    if &*key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return Err(serde::de::Error::invalid_type(
+                            serde::de::Unexpected::Other("number"),
+                            &self,
+                        ));
+                    }
                     let value = source.next_value::<Value>()?;
                     fields.insert(key, value);
                 }
@@ -196,9 +209,51 @@ impl Serialize for Struct {
 }
 impl<'de> Deserialize<'de> for Struct {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Ok(Self {
-            fields: Deserialize::deserialize(deserializer)?,
-        })
+        struct Visitor;
+        impl<'de> serde::de::Visitor<'de> for Visitor {
+            type Value = Struct;
+            fn expecting(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                formatter.write_str("an object")
+            }
+            fn visit_none<E>(self) -> Result<Self::Value, E> {
+                Ok(Struct::default())
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                tagged: A,
+            ) -> Result<Self::Value, A::Error> {
+                buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut source: A,
+            ) -> Result<Self::Value, A::Error> {
+                let mut fields = buffa::sensitive::Map::default();
+                while let Some(key) = source
+                    .next_key_seed(buffa::json_helpers::map_key::KeySeed::<SecretString>::new())?
+                {
+                    if &*key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return Err(serde::de::Error::invalid_type(
+                            serde::de::Unexpected::Other("number"),
+                            &self,
+                        ));
+                    }
+                    let value = source.next_value::<Value>()?;
+                    fields.insert(key, value);
+                }
+                Ok(Struct { fields })
+            }
+            buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if deserializer.is_human_readable() {
+            deserializer.deserialize_any(Visitor)
+        } else {
+            deserializer
+                .deserialize_map(Visitor)
+                .map_err(|_| <D::Error as serde::de::Error>::custom("expected an object"))
+        }
     }
 }
 impl Serialize for ListValue {
