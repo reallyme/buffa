@@ -1,0 +1,3 @@
+kind: Added
+body: "Expose `CodeGenContext::zeroizes_message`, `CodeGenContext::borrowed_views_only`, and `CodeGenContext::denies_view_json` on `reallyme-buffa-codegen` so downstream generators such as Connect RPC codegen can query Buffa's exact zeroization and view-policy rules without duplicating configuration matching."
+time: 2026-12-19T02:10:03.000000+00:00

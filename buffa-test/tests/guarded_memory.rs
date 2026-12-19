@@ -603,8 +603,9 @@ fn observed_guarded_allocations_are_wiped_and_canary_free_at_release() {
     drop(result);
     assert_wiped();
 
-    // The raw bytes-key helper is outside guarded codegen, but its owned
-    // base64 text still follows the opt-in scratch cleanup contract.
+    // The raw bytes-key helper decodes borrowed `&str` keys without allocating
+    // a temporary key `String`, and when a serde backend transfers an owned key
+    // `String`, it wipes that buffer before releasing it.
     for invalid_key in [false, true] {
         let key = if invalid_key {
             "%".repeat(SECRET_LENGTH)
@@ -617,12 +618,32 @@ fn observed_guarded_allocations_are_wiped_and_canary_free_at_release() {
                 .decode(&key)
                 .is_ok());
         }
+        // Borrowed `&str` path: no owned key `String` is allocated.
         let source = format!(r#"{{"{key}":[]}}"#);
         watch_next_allocation(key.len());
         let result = buffa::json_helpers::bytes_key_map::deserialize::<
             buffa::sensitive::Map<Vec<u8>, u64>,
             _,
         >(&mut serde_json::Deserializer::from_str(&source));
+        assert!(result.is_err());
+        drop(result);
+        ALLOCATION_SIZE.store(0, Ordering::SeqCst);
+        assert_eq!(
+            OBSERVED.load(Ordering::SeqCst),
+            0,
+            "borrowed bytes_key_map key should not allocate a temporary String"
+        );
+
+        // Owned `String` transfer path: the transferred key buffer is wiped.
+        let key_len = key.len();
+        let pointer = key.as_ptr();
+        let mut object = serde_json::Map::new();
+        object.insert(key, serde_json::Value::Array(Vec::new()));
+        watch(pointer, key_len);
+        let result = buffa::json_helpers::bytes_key_map::deserialize::<
+            buffa::sensitive::Map<Vec<u8>, u64>,
+            _,
+        >(serde_json::Value::Object(object));
         assert!(result.is_err());
         drop(result);
         assert_wiped();
