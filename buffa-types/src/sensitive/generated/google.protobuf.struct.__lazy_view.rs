@@ -662,7 +662,7 @@ impl<'a> ::buffa::LazyMessageView<'a> for ValueLazyView<'a> {
                         ) => {
                             super::super::__buffa::oneof::value::Kind::StringValue(
                                 ::buffa::ProtoString::from_wire(
-                                    ::buffa::WirePayload::borrowed((v).as_bytes()),
+                                    ::buffa::WirePayload::borrowed(v.as_bytes()),
                                 )?,
                             )
                         }

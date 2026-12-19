@@ -1144,7 +1144,7 @@ impl ::buffa::text::TextFormat for ListValue {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in self.values.iter() {
+        for __v in &*self.values {
             enc.write_field_name("values")?;
             enc.write_message(__v)?;
         }

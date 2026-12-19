@@ -231,8 +231,8 @@ impl<'de> Deserialize<'de> for BufferedObject {
 pub(crate) fn wipe_json_value(value: &mut Value) {
     use zeroize::Zeroize as _;
     match value {
-        Value::Null | Value::Bool(_) => {}
-        Value::Number(_) => {
+        Value::Null => {}
+        Value::Bool(_) | Value::Number(_) => {
             *value = Value::Null;
         }
         Value::String(s) => s.zeroize(),
@@ -241,6 +241,7 @@ pub(crate) fn wipe_json_value(value: &mut Value) {
                 wipe_json_value(item);
             }
             items.clear();
+            items.spare_capacity_mut().zeroize();
         }
         Value::Object(map) => {
             for (_, v) in map.iter_mut() {
@@ -250,6 +251,48 @@ pub(crate) fn wipe_json_value(value: &mut Value) {
             for (mut k, _) in taken {
                 k.zeroize();
             }
+        }
+    }
+}
+
+/// Inserts `(key, value)` into `out`, wiping both any replaced previous value
+/// and any discarded duplicate `key` allocation under `zeroize`.
+fn insert_wiping(out: &mut Map<String, Value>, key: String, value: Value) {
+    #[cfg(feature = "zeroize")]
+    {
+        if let Some(slot) = out.get_mut(&key) {
+            let mut key = key;
+            zeroize::Zeroize::zeroize(&mut key);
+            let mut prev = core::mem::replace(slot, value);
+            wipe_json_value(&mut prev);
+            return;
+        }
+    }
+    out.insert(key, value);
+}
+
+#[cfg(feature = "zeroize")]
+struct WipingVecGuard(Vec<Value>);
+
+#[cfg(feature = "zeroize")]
+impl WipingVecGuard {
+    fn new() -> Self {
+        Self(Vec::new())
+    }
+    fn get_mut(&mut self) -> &mut Vec<Value> {
+        &mut self.0
+    }
+    fn into_inner(mut self) -> Vec<Value> {
+        core::mem::take(&mut self.0)
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl Drop for WipingVecGuard {
+    fn drop(&mut self) {
+        if !self.0.is_empty() || self.0.capacity() > 0 {
+            let mut val = Value::Array(core::mem::take(&mut self.0));
+            wipe_json_value(&mut val);
         }
     }
 }
@@ -344,7 +387,9 @@ fn read_unique_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, 
     #[cfg(feature = "zeroize")]
     let out = guard.get_mut();
     #[cfg(not(feature = "zeroize"))]
-    let mut out = Map::new();
+    let mut out_storage = Map::new();
+    #[cfg(not(feature = "zeroize"))]
+    let out = &mut out_storage;
 
     while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
         if key == super::SERDE_JSON_NUMBER_KEY {
@@ -371,11 +416,7 @@ fn read_unique_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, 
         let BufferedValue(value) = map.next_value()?;
         #[cfg(feature = "zeroize")]
         let key = core::mem::take(&mut *key);
-        let _prev = out.insert(key, value);
-        #[cfg(feature = "zeroize")]
-        if let Some(mut prev) = _prev {
-            wipe_json_value(&mut prev);
-        }
+        insert_wiping(out, key, value);
     }
     #[cfg(feature = "zeroize")]
     {
@@ -383,7 +424,7 @@ fn read_unique_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, 
     }
     #[cfg(not(feature = "zeroize"))]
     {
-        Ok(out)
+        Ok(out_storage)
     }
 }
 
@@ -422,7 +463,9 @@ fn read_charging_unique_object<'de, A: MapAccess<'de>>(
     #[cfg(feature = "zeroize")]
     let out = guard.get_mut();
     #[cfg(not(feature = "zeroize"))]
-    let mut out = Map::new();
+    let mut out_storage = Map::new();
+    #[cfg(not(feature = "zeroize"))]
+    let out = &mut out_storage;
 
     while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
         if key == super::SERDE_JSON_NUMBER_KEY {
@@ -452,11 +495,7 @@ fn read_charging_unique_object<'de, A: MapAccess<'de>>(
         budget.charge(budget.per_member)?;
         #[cfg(feature = "zeroize")]
         let (key, value) = (core::mem::take(&mut *key), core::mem::take(&mut value.0));
-        let _prev = out.insert(key, value);
-        #[cfg(feature = "zeroize")]
-        if let Some(mut prev) = _prev {
-            wipe_json_value(&mut prev);
-        }
+        insert_wiping(out, key, value);
     }
     #[cfg(feature = "zeroize")]
     {
@@ -464,7 +503,7 @@ fn read_charging_unique_object<'de, A: MapAccess<'de>>(
     }
     #[cfg(not(feature = "zeroize"))]
     {
-        Ok(out)
+        Ok(out_storage)
     }
 }
 
@@ -495,12 +534,31 @@ impl<'de> Visitor<'de> for ChargingUniqueObjectVisitor<'_> {
 }
 
 fn read_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, Value>, A::Error> {
-    let mut out = Map::new();
+    #[cfg(feature = "zeroize")]
+    let mut guard = WipingMapGuard::new();
+    #[cfg(feature = "zeroize")]
+    let out = guard.get_mut();
+    #[cfg(not(feature = "zeroize"))]
+    let mut out_storage = Map::new();
+    #[cfg(not(feature = "zeroize"))]
+    let out = &mut out_storage;
+
     while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
+        #[cfg(feature = "zeroize")]
+        let mut key = zeroize::Zeroizing::new(key);
         let BufferedValue(value) = map.next_value()?;
-        out.insert(key, value);
+        #[cfg(feature = "zeroize")]
+        let key = core::mem::take(&mut *key);
+        insert_wiping(out, key, value);
     }
-    Ok(out)
+    #[cfg(feature = "zeroize")]
+    {
+        Ok(guard.into_inner())
+    }
+    #[cfg(not(feature = "zeroize"))]
+    {
+        Ok(out_storage)
+    }
 }
 
 struct ObjectVisitor;
@@ -598,11 +656,24 @@ impl<'de> Visitor<'de> for ValueVisitor {
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
+        #[cfg(feature = "zeroize")]
+        let mut guard = WipingVecGuard::new();
+        #[cfg(feature = "zeroize")]
+        let out = guard.get_mut();
+        #[cfg(not(feature = "zeroize"))]
         let mut out = Vec::new();
+
         while let Some(BufferedValue(element)) = seq.next_element()? {
             out.push(element);
         }
-        Ok(Value::Array(out))
+        #[cfg(feature = "zeroize")]
+        {
+            Ok(Value::Array(guard.into_inner()))
+        }
+        #[cfg(not(feature = "zeroize"))]
+        {
+            Ok(Value::Array(out))
+        }
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Value, A::Error> {
@@ -700,13 +771,34 @@ fn read_charging_object<'de, A: MapAccess<'de>>(
     mut map: A,
     budget: Budget<'_>,
 ) -> Result<Map<String, Value>, A::Error> {
-    let mut out = Map::new();
+    #[cfg(feature = "zeroize")]
+    let mut guard = WipingMapGuard::new();
+    #[cfg(feature = "zeroize")]
+    let out = guard.get_mut();
+    #[cfg(not(feature = "zeroize"))]
+    let mut out_storage = Map::new();
+    #[cfg(not(feature = "zeroize"))]
+    let out = &mut out_storage;
+
     while let Some(key) = map.next_key_seed(super::StringKeySeed)? {
+        #[cfg(feature = "zeroize")]
+        let mut key = zeroize::Zeroizing::new(key);
         let value = map.next_value_seed(ChargingValue(budget))?;
+        #[cfg(feature = "zeroize")]
+        let mut value = WipingJsonValue(value);
         budget.charge(budget.per_member)?;
-        out.insert(key, value);
+        #[cfg(feature = "zeroize")]
+        let (key, value) = (core::mem::take(&mut *key), core::mem::take(&mut value.0));
+        insert_wiping(out, key, value);
     }
-    Ok(out)
+    #[cfg(feature = "zeroize")]
+    {
+        Ok(guard.into_inner())
+    }
+    #[cfg(not(feature = "zeroize"))]
+    {
+        Ok(out_storage)
+    }
 }
 
 struct ChargingObjectVisitor<'a>(Budget<'a>);
@@ -786,12 +878,29 @@ impl<'de> Visitor<'de> for ChargingValueVisitor<'_> {
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
         let budget = self.0;
+        #[cfg(feature = "zeroize")]
+        let mut guard = WipingVecGuard::new();
+        #[cfg(feature = "zeroize")]
+        let out = guard.get_mut();
+        #[cfg(not(feature = "zeroize"))]
         let mut out = Vec::new();
+
         while let Some(element) = seq.next_element_seed(ChargingValue(budget))? {
+            #[cfg(feature = "zeroize")]
+            let mut element = WipingJsonValue(element);
             budget.charge(budget.per_element)?;
+            #[cfg(feature = "zeroize")]
+            let element = core::mem::take(&mut element.0);
             out.push(element);
         }
-        Ok(Value::Array(out))
+        #[cfg(feature = "zeroize")]
+        {
+            Ok(Value::Array(guard.into_inner()))
+        }
+        #[cfg(not(feature = "zeroize"))]
+        {
+            Ok(Value::Array(out))
+        }
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Value, A::Error> {

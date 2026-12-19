@@ -424,7 +424,7 @@ impl ::buffa::text::TextFormat for FileDescriptorSet {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in self.file.iter() {
+        for __v in &*self.file {
             enc.write_field_name("file")?;
             enc.write_message(__v)?;
         }
@@ -1397,35 +1397,35 @@ impl ::buffa::text::TextFormat for FileDescriptorProto {
             enc.write_field_name("edition")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in self.dependency.iter() {
+        for __v in &*self.dependency {
             enc.write_field_name("dependency")?;
             enc.write_string(__v)?;
         }
-        for __v in self.public_dependency.iter() {
+        for __v in &*self.public_dependency {
             enc.write_field_name("public_dependency")?;
             enc.write_i32(*__v)?;
         }
-        for __v in self.weak_dependency.iter() {
+        for __v in &*self.weak_dependency {
             enc.write_field_name("weak_dependency")?;
             enc.write_i32(*__v)?;
         }
-        for __v in self.option_dependency.iter() {
+        for __v in &*self.option_dependency {
             enc.write_field_name("option_dependency")?;
             enc.write_string(__v)?;
         }
-        for __v in self.message_type.iter() {
+        for __v in &*self.message_type {
             enc.write_field_name("message_type")?;
             enc.write_message(__v)?;
         }
-        for __v in self.enum_type.iter() {
+        for __v in &*self.enum_type {
             enc.write_field_name("enum_type")?;
             enc.write_message(__v)?;
         }
-        for __v in self.service.iter() {
+        for __v in &*self.service {
             enc.write_field_name("service")?;
             enc.write_message(__v)?;
         }
-        for __v in self.extension.iter() {
+        for __v in &*self.extension {
             enc.write_field_name("extension")?;
             enc.write_message(__v)?;
         }
@@ -2124,35 +2124,35 @@ impl ::buffa::text::TextFormat for DescriptorProto {
             enc.write_field_name("visibility")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in self.field.iter() {
+        for __v in &*self.field {
             enc.write_field_name("field")?;
             enc.write_message(__v)?;
         }
-        for __v in self.extension.iter() {
+        for __v in &*self.extension {
             enc.write_field_name("extension")?;
             enc.write_message(__v)?;
         }
-        for __v in self.nested_type.iter() {
+        for __v in &*self.nested_type {
             enc.write_field_name("nested_type")?;
             enc.write_message(__v)?;
         }
-        for __v in self.enum_type.iter() {
+        for __v in &*self.enum_type {
             enc.write_field_name("enum_type")?;
             enc.write_message(__v)?;
         }
-        for __v in self.extension_range.iter() {
+        for __v in &*self.extension_range {
             enc.write_field_name("extension_range")?;
             enc.write_message(__v)?;
         }
-        for __v in self.oneof_decl.iter() {
+        for __v in &*self.oneof_decl {
             enc.write_field_name("oneof_decl")?;
             enc.write_message(__v)?;
         }
-        for __v in self.reserved_range.iter() {
+        for __v in &*self.reserved_range {
             enc.write_field_name("reserved_range")?;
             enc.write_message(__v)?;
         }
-        for __v in self.reserved_name.iter() {
+        for __v in &*self.reserved_name {
             enc.write_field_name("reserved_name")?;
             enc.write_string(__v)?;
         }
@@ -3083,11 +3083,11 @@ impl ::buffa::text::TextFormat for ExtensionRangeOptions {
             enc.write_field_name("verification")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in self.uninterpreted_option.iter() {
+        for __v in &*self.uninterpreted_option {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
-        for __v in self.declaration.iter() {
+        for __v in &*self.declaration {
             enc.write_field_name("declaration")?;
             enc.write_message(__v)?;
         }
@@ -5518,15 +5518,15 @@ impl ::buffa::text::TextFormat for EnumDescriptorProto {
             enc.write_field_name("visibility")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in self.value.iter() {
+        for __v in &*self.value {
             enc.write_field_name("value")?;
             enc.write_message(__v)?;
         }
-        for __v in self.reserved_range.iter() {
+        for __v in &*self.reserved_range {
             enc.write_field_name("reserved_range")?;
             enc.write_message(__v)?;
         }
-        for __v in self.reserved_name.iter() {
+        for __v in &*self.reserved_name {
             enc.write_field_name("reserved_name")?;
             enc.write_string(__v)?;
         }
@@ -6351,7 +6351,7 @@ impl ::buffa::text::TextFormat for ServiceDescriptorProto {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }
-        for __v in self.method.iter() {
+        for __v in &*self.method {
             enc.write_field_name("method")?;
             enc.write_message(__v)?;
         }
@@ -7968,7 +7968,7 @@ impl ::buffa::text::TextFormat for FileOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in self.uninterpreted_option.iter() {
+        for __v in &*self.uninterpreted_option {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -9351,7 +9351,7 @@ impl ::buffa::text::TextFormat for MessageOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in self.uninterpreted_option.iter() {
+        for __v in &*self.uninterpreted_option {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -10541,15 +10541,15 @@ impl ::buffa::text::TextFormat for FieldOptions {
             enc.write_field_name("feature_support")?;
             enc.write_message(__v)?;
         }
-        for __v in self.targets.iter() {
+        for __v in &*self.targets {
             enc.write_field_name("targets")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in self.edition_defaults.iter() {
+        for __v in &*self.edition_defaults {
             enc.write_field_name("edition_defaults")?;
             enc.write_message(__v)?;
         }
-        for __v in self.uninterpreted_option.iter() {
+        for __v in &*self.uninterpreted_option {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -12409,7 +12409,7 @@ impl ::buffa::text::TextFormat for OneofOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in self.uninterpreted_option.iter() {
+        for __v in &*self.uninterpreted_option {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -12987,7 +12987,7 @@ impl ::buffa::text::TextFormat for EnumOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in self.uninterpreted_option.iter() {
+        for __v in &*self.uninterpreted_option {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -13636,7 +13636,7 @@ impl ::buffa::text::TextFormat for EnumValueOptions {
             enc.write_field_name("feature_support")?;
             enc.write_message(__v)?;
         }
-        for __v in self.uninterpreted_option.iter() {
+        for __v in &*self.uninterpreted_option {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -14192,7 +14192,7 @@ impl ::buffa::text::TextFormat for ServiceOptions {
             enc.write_field_name("deprecated")?;
             enc.write_bool(*__v)?;
         }
-        for __v in self.uninterpreted_option.iter() {
+        for __v in &*self.uninterpreted_option {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -14750,7 +14750,7 @@ impl ::buffa::text::TextFormat for MethodOptions {
             enc.write_field_name("features")?;
             enc.write_message(__v)?;
         }
-        for __v in self.uninterpreted_option.iter() {
+        for __v in &*self.uninterpreted_option {
             enc.write_field_name("uninterpreted_option")?;
             enc.write_message(__v)?;
         }
@@ -15556,7 +15556,7 @@ impl ::buffa::text::TextFormat for UninterpretedOption {
             enc.write_field_name("aggregate_value")?;
             enc.write_string(__v)?;
         }
-        for __v in self.name.iter() {
+        for __v in &*self.name {
             enc.write_field_name("name")?;
             enc.write_message(__v)?;
         }
@@ -17987,7 +17987,7 @@ impl ::buffa::text::TextFormat for FeatureSetDefaults {
             enc.write_field_name("maximum_edition")?;
             enc.write_enum_name(__v.proto_name())?;
         }
-        for __v in self.defaults.iter() {
+        for __v in &*self.defaults {
             enc.write_field_name("defaults")?;
             enc.write_message(__v)?;
         }
@@ -18565,7 +18565,7 @@ impl ::buffa::text::TextFormat for SourceCodeInfo {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in self.location.iter() {
+        for __v in &*self.location {
             enc.write_field_name("location")?;
             enc.write_message(__v)?;
         }
@@ -19246,15 +19246,15 @@ pub mod source_code_info {
                 enc.write_field_name("trailing_comments")?;
                 enc.write_string(__v)?;
             }
-            for __v in self.path.iter() {
+            for __v in &*self.path {
                 enc.write_field_name("path")?;
                 enc.write_i32(*__v)?;
             }
-            for __v in self.span.iter() {
+            for __v in &*self.span {
                 enc.write_field_name("span")?;
                 enc.write_i32(*__v)?;
             }
-            for __v in self.leading_detached_comments.iter() {
+            for __v in &*self.leading_detached_comments {
                 enc.write_field_name("leading_detached_comments")?;
                 enc.write_string(__v)?;
             }
@@ -19480,7 +19480,7 @@ impl ::buffa::text::TextFormat for GeneratedCodeInfo {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for __v in self.annotation.iter() {
+        for __v in &*self.annotation {
             enc.write_field_name("annotation")?;
             enc.write_message(__v)?;
         }
@@ -19901,7 +19901,7 @@ pub mod generated_code_info {
                 enc.write_field_name("semantic")?;
                 enc.write_enum_name(__v.proto_name())?;
             }
-            for __v in self.path.iter() {
+            for __v in &*self.path {
                 enc.write_field_name("path")?;
                 enc.write_i32(*__v)?;
             }

@@ -96,7 +96,7 @@ fn generate_one(
             if ctx.zeroizes_message(type_name) || ctx.contains_guarded_message(type_name) {
                 return Err(CodeGenError::InvalidZeroizeConfiguration {
                     message: full_name,
-                    reason: crate::ZeroizeConfigurationErrorReason::UnknownFieldStorage,
+                    reason: crate::ZeroizeConfigurationErrorReason::GuardedExtension,
                 });
             }
         }

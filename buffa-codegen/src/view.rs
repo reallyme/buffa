@@ -2316,7 +2316,7 @@ fn str_view_to_owned(guarded: bool, repr: crate::StringRepr, binding: TokenStrea
     if repr.is_default() {
         quote! { #binding.to_string() }
     } else if guarded {
-        quote! { ::buffa::ProtoString::from_wire(::buffa::WirePayload::borrowed((#binding).as_bytes()))? }
+        quote! { ::buffa::ProtoString::from_wire(::buffa::WirePayload::borrowed(#binding.as_bytes()))? }
     } else {
         quote! { ::buffa::ProtoString::copy_from_str(#binding) }
     }

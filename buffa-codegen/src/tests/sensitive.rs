@@ -903,7 +903,13 @@ fn guarded_views_reset_borrowed_slices_and_omit_any_entries_and_reject_guarded_e
     let err = generate(&[ext_file], &["guarded_pass_c.proto".into()], &full_config)
         .expect_err("extension of guarded message must fail codegen");
     assert!(
-        err.to_string().contains("guarded"),
-        "expected guarded extension error, got: {err}"
+        matches!(
+            err,
+            CodeGenError::InvalidZeroizeConfiguration {
+                reason: ZeroizeConfigurationErrorReason::GuardedExtension,
+                ..
+            }
+        ),
+        "expected GuardedExtension error, got: {err}"
     );
 }

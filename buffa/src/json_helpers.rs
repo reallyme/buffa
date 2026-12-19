@@ -3489,7 +3489,10 @@ pub mod repeated_closed_enum {
 /// When `ignore_unknown_enum_values` is active, map entries whose value is
 /// an unknown enum name, or a number in `i32` range that the enum does not
 /// declare, are silently dropped.
-/// JSON null deserializes to an empty map, but null values are rejected.
+/// JSON null deserializes to an empty map, and null values are rejected unless
+/// `C::Value::IS_NULL_VALUE` (`google.protobuf.NullValue`), where JSON `null`
+/// decodes to `NullValue::NULL_VALUE` and serializes as `null` on human-readable
+/// formats.
 pub mod map_closed_enum {
     use crate::map_codec::MapStorage;
     use crate::Enumeration as _;

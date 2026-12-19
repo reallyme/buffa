@@ -116,6 +116,7 @@ impl<T> Drop for IntoIter<T> {
         impl<T> Drop for WipeSlots<'_, T> {
             fn drop(&mut self) {
                 self.0.zeroize();
+                self.0.spare_capacity_mut().zeroize();
             }
         }
         struct DropSlot<'a, T>(&'a mut MaybeUninit<T>);
@@ -126,19 +127,46 @@ impl<T> Drop for IntoIter<T> {
                 unsafe { self.0.assume_init_drop() };
             }
         }
+        struct DrainRemaining<'a, T> {
+            slots: &'a mut [MaybeUninit<T>],
+            front: &'a mut usize,
+            end: usize,
+            erase: fn(&mut T),
+        }
+        impl<T> DrainRemaining<'_, T> {
+            fn drain_all(&mut self) {
+                while *self.front < self.end {
+                    let index = *self.front;
+                    *self.front += 1;
+                    let drop_slot = DropSlot(&mut self.slots[index]);
+                    // SAFETY: `index` is within `front..end`, so the slot holds an
+                    // initialized `T`. `DropSlot` ensures `assume_init_drop` runs even
+                    // if `self.erase` panics.
+                    unsafe { (self.erase)(drop_slot.0.assume_init_mut()) };
+                    drop(drop_slot);
+                }
+            }
+        }
+        impl<T> Drop for DrainRemaining<'_, T> {
+            fn drop(&mut self) {
+                // If an earlier element's `erase` or `Drop` panicked, finish
+                // erasing and dropping the remaining live elements before
+                // `WipeSlots` wipes the backing allocation.
+                self.drain_all();
+            }
+        }
+        // `wipe_slots` is declared before `remaining`, so Rust drops `remaining`
+        // first (draining every remaining element) and then wipes the full buffer
+        // (initialized length plus spare capacity).
         let wipe_slots = WipeSlots(&mut self.slots);
         let end = self.back.min(wipe_slots.0.len());
-        while self.front < end {
-            let index = self.front;
-            self.front += 1;
-            let drop_slot = DropSlot(&mut wipe_slots.0[index]);
-            // SAFETY: `index` is within `front..back`, so the slot holds an
-            // initialized `T`. `DropSlot` ensures `assume_init_drop` runs even
-            // if `self.erase` panics, and `WipeSlots` wipes the backing buffer
-            // even if either `erase` or `Drop` panics.
-            unsafe { (self.erase)(drop_slot.0.assume_init_mut()) };
-            drop(drop_slot);
-        }
+        let mut remaining = DrainRemaining {
+            slots: wipe_slots.0.as_mut_slice(),
+            front: &mut self.front,
+            end,
+            erase: self.erase,
+        };
+        remaining.drain_all();
     }
 }
 #[cfg(test)]

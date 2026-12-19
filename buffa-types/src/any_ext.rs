@@ -532,7 +532,7 @@ impl<'de> serde::Deserialize<'de> for Any {
         use serde::de::Error as _;
 
         // Buffer the entire object so @type can appear at any position,
-        // rejecting duplicate top-level keys without echoing key names.
+        // rejecting duplicate "@type" keys without echoing key names.
         // Never use `serde_json::Map`'s own `Deserialize`: see
         // `buffa::json_helpers::buffered`.
         let mut obj = buffa::json_helpers::buffered::object_unique(d)?;

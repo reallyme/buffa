@@ -49,7 +49,9 @@ impl<'de, K: FromStr> DeserializeSeed<'de> for KeySeed<K> {
         if input.is_human_readable() {
             input.deserialize_any(Key::<K>(PhantomData))
         } else {
-            input.deserialize_str(Key::<K>(PhantomData))
+            input
+                .deserialize_str(Key::<K>(PhantomData))
+                .map_err(|_| <D::Error as serde::de::Error>::custom(ErrorReason::Invalid))
         }
     }
 }

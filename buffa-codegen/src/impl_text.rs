@@ -763,7 +763,7 @@ fn repeated_encode_stmt(
         _ => write_call(ty, &quote! { __v }),
     };
     Ok(quote! {
-        for __v in self.#ident.iter() {
+        for __v in &*self.#ident {
             enc.write_field_name(#name_lit)?;
             #body
         }

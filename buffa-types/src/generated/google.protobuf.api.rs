@@ -492,15 +492,15 @@ impl ::buffa::text::TextFormat for Api {
             enc.write_field_name("edition")?;
             enc.write_string(&self.edition)?;
         }
-        for __v in self.methods.iter() {
+        for __v in &*self.methods {
             enc.write_field_name("methods")?;
             enc.write_message(__v)?;
         }
-        for __v in self.options.iter() {
+        for __v in &*self.options {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }
-        for __v in self.mixins.iter() {
+        for __v in &*self.mixins {
             enc.write_field_name("mixins")?;
             enc.write_message(__v)?;
         }
@@ -1012,7 +1012,7 @@ impl ::buffa::text::TextFormat for Method {
             enc.write_field_name("edition")?;
             enc.write_string(&self.edition)?;
         }
-        for __v in self.options.iter() {
+        for __v in &*self.options {
             enc.write_field_name("options")?;
             enc.write_message(__v)?;
         }

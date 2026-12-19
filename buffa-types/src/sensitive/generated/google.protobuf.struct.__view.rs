@@ -524,7 +524,7 @@ impl<'a> ::buffa::MessageView<'a> for ValueView<'a> {
                         ) => {
                             super::super::__buffa::oneof::value::Kind::StringValue(
                                 ::buffa::ProtoString::from_wire(
-                                    ::buffa::WirePayload::borrowed((v).as_bytes()),
+                                    ::buffa::WirePayload::borrowed(v.as_bytes()),
                                 )?,
                             )
                         }

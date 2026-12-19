@@ -2168,19 +2168,19 @@ impl ::buffa::text::TextFormat for NativeAdapters {
         use ::buffa::Enumeration as _;
         enc.write_field_name("version")?;
         enc.write_u32(self.version)?;
-        for __v in self.selectors.iter() {
+        for __v in &*self.selectors {
             enc.write_field_name("selectors")?;
             enc.write_message(__v)?;
         }
-        for __v in self.payloads.iter() {
+        for __v in &*self.payloads {
             enc.write_field_name("payloads")?;
             enc.write_message(__v)?;
         }
-        for __v in self.borrowed.iter() {
+        for __v in &*self.borrowed {
             enc.write_field_name("borrowed")?;
             enc.write_message(__v)?;
         }
-        for __v in self.ports.iter() {
+        for __v in &*self.ports {
             enc.write_field_name("ports")?;
             enc.write_message(__v)?;
         }
@@ -3150,7 +3150,7 @@ impl ::buffa::text::TextFormat for NativeSelectorVariant {
             enc.write_field_name("identifier")?;
             enc.write_i64(*__v)?;
         }
-        for __v in self.aliases.iter() {
+        for __v in &*self.aliases {
             enc.write_field_name("aliases")?;
             enc.write_string(__v)?;
         }
@@ -3797,11 +3797,11 @@ impl ::buffa::text::TextFormat for NativeLegacySelector {
             enc.write_field_name("wire")?;
             enc.write_message(__v)?;
         }
-        for __v in self.normalizations.iter() {
+        for __v in &*self.normalizations {
             enc.write_field_name("normalizations")?;
             enc.write_message(__v)?;
         }
-        for __v in self.rejected.iter() {
+        for __v in &*self.rejected {
             enc.write_field_name("rejected")?;
             enc.write_string(__v)?;
         }
@@ -4453,19 +4453,19 @@ impl ::buffa::text::TextFormat for NativeClosedSelector {
             enc.write_field_name("identifier_error")?;
             enc.write_message(__v)?;
         }
-        for __v in self.variants.iter() {
+        for __v in &*self.variants {
             enc.write_field_name("variants")?;
             enc.write_message(__v)?;
         }
-        for __v in self.normalizations.iter() {
+        for __v in &*self.normalizations {
             enc.write_field_name("normalizations")?;
             enc.write_message(__v)?;
         }
-        for __v in self.rejected.iter() {
+        for __v in &*self.rejected {
             enc.write_field_name("rejected")?;
             enc.write_string(__v)?;
         }
-        for __v in self.legacy.iter() {
+        for __v in &*self.legacy {
             enc.write_field_name("legacy")?;
             enc.write_message(__v)?;
         }
@@ -4803,7 +4803,7 @@ impl ::buffa::text::TextFormat for NativeFieldSource {
         use ::buffa::Enumeration as _;
         enc.write_field_name("message")?;
         enc.write_string(&self.message)?;
-        for __v in self.path.iter() {
+        for __v in &*self.path {
             enc.write_field_name("path")?;
             enc.write_string(__v)?;
         }
@@ -5927,7 +5927,7 @@ impl ::buffa::text::TextFormat for NativePayload {
             enc.write_field_name("port")?;
             enc.write_string(__v)?;
         }
-        for __v in self.fields.iter() {
+        for __v in &*self.fields {
             enc.write_field_name("fields")?;
             enc.write_message(__v)?;
         }
@@ -6280,7 +6280,7 @@ impl ::buffa::text::TextFormat for NativePayloadVariant {
             enc.write_field_name("payload")?;
             enc.write_message(__v)?;
         }
-        for __v in self.cases.iter() {
+        for __v in &*self.cases {
             enc.write_field_name("cases")?;
             enc.write_string(__v)?;
         }
@@ -6635,7 +6635,7 @@ impl ::buffa::text::TextFormat for NativePayloadSelector {
         enc.write_string(&self.name)?;
         enc.write_field_name("source")?;
         enc.write_string(&self.source)?;
-        for __v in self.variants.iter() {
+        for __v in &*self.variants {
             enc.write_field_name("variants")?;
             enc.write_message(__v)?;
         }
@@ -7460,7 +7460,7 @@ impl ::buffa::text::TextFormat for NativeBorrowedAdapter {
             enc.write_field_name("source")?;
             enc.write_message(__v)?;
         }
-        for __v in self.variants.iter() {
+        for __v in &*self.variants {
             enc.write_field_name("variants")?;
             enc.write_message(__v)?;
         }

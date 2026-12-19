@@ -225,9 +225,27 @@ impl<T: BufMut + ?Sized> EncodeSink for T {
                 core::slice::from_raw_parts_mut(chunk.as_mut_ptr().cast::<MaybeUninit<u8>>(), len)
             }
         };
-        let mut cursor = PreSized::new(spare);
-        fill(&mut cursor);
-        let written = cursor.written();
+        #[cfg(feature = "zeroize")]
+        let written = {
+            struct PanicWipeGuard<'a>(&'a mut [MaybeUninit<u8>]);
+            impl Drop for PanicWipeGuard<'_> {
+                fn drop(&mut self) {
+                    zeroize::Zeroize::zeroize(self.0);
+                }
+            }
+            let guard = PanicWipeGuard(spare);
+            let mut cursor = PreSized::new(guard.0);
+            fill(&mut cursor);
+            let written = cursor.written();
+            core::mem::forget(guard);
+            written
+        };
+        #[cfg(not(feature = "zeroize"))]
+        let written = {
+            let mut cursor = PreSized::new(spare);
+            fill(&mut cursor);
+            cursor.written()
+        };
         // SAFETY: the cursor initialised its first `written` bytes, all inside
         // `chunk`, and counts only bytes it wrote itself.
         unsafe { BufMut::advance_mut(self, written) };

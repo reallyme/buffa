@@ -645,15 +645,15 @@ impl ::buffa::text::TextFormat for CodeGeneratorRequest {
             enc.write_field_name("compiler_version")?;
             enc.write_message(__v)?;
         }
-        for __v in self.file_to_generate.iter() {
+        for __v in &*self.file_to_generate {
             enc.write_field_name("file_to_generate")?;
             enc.write_string(__v)?;
         }
-        for __v in self.proto_file.iter() {
+        for __v in &*self.proto_file {
             enc.write_field_name("proto_file")?;
             enc.write_message(__v)?;
         }
-        for __v in self.source_file_descriptors.iter() {
+        for __v in &*self.source_file_descriptors {
             enc.write_field_name("source_file_descriptors")?;
             enc.write_message(__v)?;
         }
@@ -1058,7 +1058,7 @@ impl ::buffa::text::TextFormat for CodeGeneratorResponse {
             enc.write_field_name("maximum_edition")?;
             enc.write_i32(*__v)?;
         }
-        for __v in self.file.iter() {
+        for __v in &*self.file {
             enc.write_field_name("file")?;
             enc.write_message(__v)?;
         }

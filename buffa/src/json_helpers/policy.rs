@@ -627,7 +627,9 @@ impl<'de, K: From<Vec<u8>>> KeyDeserialize<'de, K> for Base64Keys {
         let bytes = if d.is_human_readable() {
             d.deserialize_any(Vis)?
         } else {
-            d.deserialize_str(Vis)?
+            d.deserialize_str(Vis).map_err(|_| {
+                <D::Error as serde::de::Error>::custom(super::JsonValueError::MapKey)
+            })?
         };
         Ok(K::from(bytes))
     }
