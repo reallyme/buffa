@@ -1,0 +1,3 @@
+kind: Added
+body: "Add `try_reserve` and `try_reserve_exact` to `buffa::sensitive::List<T>` (re-exporting `TryReserveError` from `buffa::sensitive`) and forwarding methods on `buffa_types::sensitive::ListValue`, allowing callers to preallocate guarded collections fallibly without invoking the global allocation-failure handler while continuing to wipe outgrown buffers before release."
+time: 2026-12-19T00:38:00.000000+00:00

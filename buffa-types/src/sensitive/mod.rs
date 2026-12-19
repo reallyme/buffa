@@ -101,7 +101,46 @@ impl From<ListValue> for Value {
     }
 }
 impl ListValue {
+    /// Reserve capacity for at least `additional` more values, wiping any
+    /// outgrown allocation before releasing it.
+    ///
+    /// Once `try_reserve(n)` returns `Ok(())`, up to `n` subsequent
+    /// [`Self::push`] calls will neither reallocate nor invoke the global
+    /// allocation-failure handler.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`buffa::sensitive::TryReserveError`] if capacity overflows or
+    /// the allocator cannot satisfy the request.
+    pub fn try_reserve(
+        &mut self,
+        additional: usize,
+    ) -> Result<(), buffa::sensitive::TryReserveError> {
+        self.values.try_reserve(additional)
+    }
+
+    /// Reserve the minimum capacity for at least `additional` more values,
+    /// wiping any outgrown allocation before releasing it.
+    ///
+    /// Once `try_reserve_exact(n)` returns `Ok(())`, up to `n` subsequent
+    /// [`Self::push`] calls will neither reallocate nor invoke the global
+    /// allocation-failure handler.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`buffa::sensitive::TryReserveError`] if capacity overflows or
+    /// the allocator cannot satisfy the request.
+    pub fn try_reserve_exact(
+        &mut self,
+        additional: usize,
+    ) -> Result<(), buffa::sensitive::TryReserveError> {
+        self.values.try_reserve_exact(additional)
+    }
+
     /// Append a value directly into wipe-owning collection storage.
+    ///
+    /// To avoid aborting on allocation failure, call [`Self::try_reserve`] or
+    /// [`Self::try_reserve_exact`] first.
     pub fn push(&mut self, value: impl Into<Value>) {
         self.values.push(value.into());
     }

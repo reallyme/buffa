@@ -1,16 +1,31 @@
 // Modified by ReallyMe Technologies Limited.
 use super::{Zeroize, ZeroizeOnDrop};
-use alloc::vec::Vec;
+use alloc::{collections::TryReserveError, vec::Vec};
 use core::{fmt, ops::Deref};
 
 /// A repeated collection that wipes live elements, spare capacity and outgrown buffers.
 ///
 /// Mutable access is limited to individual elements: mutable slice methods can
 /// allocate temporary copies outside this collection's cleanup owner.
-/// Advisory packed-decode capacity hints are ignored to avoid preallocating
-/// from an attacker-influenced upper bound; growth still wipes prior buffers.
-/// Growth follows the infallible allocation contract of `ProtoList`: capacity
-/// overflow or reservation failure invokes the global allocation-failure handler.
+/// Advisory packed-decode capacity hints via [`ProtoList::reserve`](crate::ProtoList::reserve)
+/// are intentionally a no-op to avoid preallocating from an attacker-influenced
+/// upper bound; growth still wipes prior buffers. [`Self::push`] (and `Clone` /
+/// `FromIterator`) follows the infallible allocation contract of
+/// [`ProtoList`](crate::ProtoList): capacity overflow or reservation failure
+/// invokes the global allocation-failure handler. `List` deliberately omits
+/// inherent `reserve` / `reserve_exact` methods; callers that must preallocate
+/// or avoid aborting on allocation failure should call [`Self::try_reserve`] or
+/// [`Self::try_reserve_exact`] before [`Self::push`].
+///
+/// ```
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// let mut values = buffa::sensitive::List::default();
+/// values.try_reserve(1)?;
+/// values.push(42u64);
+/// assert_eq!(&*values, &[42]);
+/// # Ok(())
+/// # }
+/// ```
 ///
 /// Its serde `Deserialize` asks a human-readable deserializer for any kind, so
 /// a mismatched token is rejected by kind without echoing its value. Formats
@@ -28,32 +43,112 @@ use core::{fmt, ops::Deref};
 /// ```
 pub struct List<T: Zeroize>(Vec<T>);
 impl<T: Zeroize> List<T> {
-    /// Append an element without releasing an unwiped old allocation.
-    pub fn push(&mut self, value: T) {
-        if self.0.len() == self.0.capacity() {
-            // This check also covers zero-sized types: their capacity is
-            // usize::MAX, and Vec::push would otherwise panic at that length.
-            let needed = match self.0.len().checked_add(1) {
-                Some(needed) => needed,
-                None => alloc::alloc::handle_alloc_error(alloc::alloc::Layout::new::<T>()),
-            };
-            let capacity = self
+    /// Reserve capacity for at least `additional` more elements, wiping any
+    /// outgrown allocation before releasing it.
+    ///
+    /// May reserve more space than requested to avoid frequent reallocations
+    /// and buffer wipes on repeated insertions. Does nothing if the current
+    /// capacity is already sufficient. If reservation fails, the list and its
+    /// existing allocation are left unchanged and no elements are copied.
+    ///
+    /// Once `try_reserve(n)` returns `Ok(())`, up to `n` subsequent
+    /// [`Self::push`] calls will neither reallocate nor invoke the global
+    /// allocation-failure handler. Note that `List` intentionally omits an
+    /// inherent `reserve` method, and [`ProtoList::reserve`](crate::ProtoList::reserve)
+    /// is a no-op; use this method or [`Self::try_reserve_exact`] to
+    /// preallocate.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TryReserveError`] if the required capacity overflows or the
+    /// allocator cannot satisfy the request.
+    pub fn try_reserve(&mut self, additional: usize) -> Result<(), TryReserveError> {
+        self.try_grow(additional, true)
+    }
+
+    /// Reserve the minimum capacity for at least `additional` more elements,
+    /// wiping any outgrown allocation before releasing it.
+    ///
+    /// Unlike [`Self::try_reserve`], this does not deliberately over-allocate
+    /// for future growth. Note that the allocator may still give the collection
+    /// more space than requested. Does nothing if the current capacity is
+    /// already sufficient. If reservation fails, the list and its existing
+    /// allocation are left unchanged and no elements are copied.
+    ///
+    /// Once `try_reserve_exact(n)` returns `Ok(())`, up to `n` subsequent
+    /// [`Self::push`] calls will neither reallocate nor invoke the global
+    /// allocation-failure handler. Note that `List` intentionally omits an
+    /// inherent `reserve_exact` method, and
+    /// [`ProtoList::reserve`](crate::ProtoList::reserve) is a no-op.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TryReserveError`] if the required capacity overflows or the
+    /// allocator cannot satisfy the request.
+    pub fn try_reserve_exact(&mut self, additional: usize) -> Result<(), TryReserveError> {
+        self.try_grow(additional, false)
+    }
+
+    fn try_grow(&mut self, additional: usize, amortized: bool) -> Result<(), TryReserveError> {
+        let Some(needed) = self.0.len().checked_add(additional) else {
+            // `len + additional` overflows `usize`, so `additional > capacity - len`
+            // holds for both non-ZST and ZST elements (whose capacity is `usize::MAX`).
+            // Delegating to `Vec::try_reserve_exact` constructs the standard
+            // capacity-overflow error without touching the allocator or mutating `self.0`.
+            return self.0.try_reserve_exact(additional);
+        };
+        if needed <= self.0.capacity() {
+            return Ok(());
+        }
+        let mut next = Vec::new();
+        if amortized {
+            let target = self
                 .0
                 .capacity()
                 .checked_mul(2)
                 .unwrap_or(needed)
                 .max(needed);
-            let mut next = Vec::new();
-            // ProtoList's insertion contract is infallible. Reserve before
-            // copying any secrets and follow the global allocation-failure
-            // handler if the request cannot be satisfied.
-            if next.try_reserve_exact(capacity).is_err() {
-                alloc::alloc::handle_alloc_error(alloc::alloc::Layout::new::<T>());
+            if let Err(err) = next.try_reserve_exact(target) {
+                if target == needed {
+                    return Err(err);
+                }
+                next.try_reserve_exact(needed)?;
             }
-            next.append(&mut self.0);
-            let mut previous = core::mem::replace(&mut self.0, next);
-            // The elements were moved, so only their vacated storage remains.
-            previous.zeroize();
+        } else {
+            next.try_reserve_exact(needed)?;
+        }
+        next.append(&mut self.0);
+        let mut previous = core::mem::replace(&mut self.0, next);
+        // The elements were moved into `next`, leaving every slot in `previous`
+        // as spare capacity; wipe all vacated bytes before releasing it.
+        previous.spare_capacity_mut().zeroize();
+        Ok(())
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn grow_one(&mut self) {
+        if self.try_reserve(1).is_err() {
+            let layout = self
+                .0
+                .len()
+                .checked_add(1)
+                .and_then(|needed| alloc::alloc::Layout::array::<T>(needed).ok())
+                .unwrap_or_else(alloc::alloc::Layout::new::<T>);
+            alloc::alloc::handle_alloc_error(layout);
+        }
+    }
+
+    /// Append an element without releasing an unwiped old allocation.
+    ///
+    /// Follows [`ProtoList`](crate::ProtoList)'s infallible contract: if growth
+    /// is needed and fails, invokes the global allocation-failure handler. To
+    /// handle allocation failure fallibly, call [`Self::try_reserve`] or
+    /// [`Self::try_reserve_exact`] first.
+    #[inline]
+    pub fn push(&mut self, value: T) {
+        if self.0.len() == self.0.capacity() {
+            self.grow_one();
         }
         self.0.push(value);
     }
@@ -95,7 +190,17 @@ impl<T: Zeroize> Drop for List<T> {
 impl<T: Zeroize> ZeroizeOnDrop for List<T> {}
 impl<T: Zeroize + Clone> Clone for List<T> {
     fn clone(&self) -> Self {
-        self.iter().cloned().collect()
+        let mut list = Self::default();
+        if list.try_reserve_exact(self.len()).is_err() {
+            let layout = alloc::alloc::Layout::array::<T>(self.len())
+                .unwrap_or_else(|_| alloc::alloc::Layout::new::<T>());
+            alloc::alloc::handle_alloc_error(layout);
+        }
+        for value in self {
+            // Capacity is already reserved for `self.len()` elements.
+            list.0.push(value.clone());
+        }
+        list
     }
 }
 impl<T: Zeroize + PartialEq> PartialEq for List<T> {
@@ -390,5 +495,103 @@ mod tests {
         drop(values);
         assert_eq!(CLEANUPS.load(Ordering::SeqCst), 3);
         assert_eq!(DROPS.load(Ordering::SeqCst), 3);
+    }
+
+    #[test]
+    fn try_reserve_and_try_reserve_exact_grow_and_preserve_elements() {
+        let mut values = List::<u64>::default();
+        assert_eq!(values.capacity(), 0);
+
+        // Reserving zero is a no-op and does not allocate.
+        values.try_reserve(0).unwrap();
+        values.try_reserve_exact(0).unwrap();
+        assert_eq!(values.capacity(), 0);
+
+        // Exact reservation allocates at least the requested capacity.
+        values.try_reserve_exact(3).unwrap();
+        assert!(values.capacity() >= 3);
+        let ptr = values.as_ptr();
+        let cap = values.capacity();
+        for n in 0..cap {
+            values.push(n as u64);
+        }
+        assert_eq!(values.as_ptr(), ptr);
+        assert_eq!(values.capacity(), cap);
+
+        // Requesting capacity already available does not reallocate.
+        values.try_reserve(0).unwrap();
+        values.try_reserve_exact(0).unwrap();
+        assert_eq!(values.as_ptr(), ptr);
+
+        // Amortized growth doubles existing capacity when `additional` is small.
+        values.try_reserve(1).unwrap();
+        assert!(values.capacity() >= cap.checked_mul(2).unwrap());
+        assert_eq!(values.len(), cap);
+        assert_eq!(values[0], 0);
+        let ptr_after_grow = values.as_ptr();
+        values.push(40);
+        assert_eq!(values.as_ptr(), ptr_after_grow);
+        assert_eq!(values[cap], 40);
+
+        // Exact reservation when growing beyond existing capacity.
+        let need = values.capacity() - values.len() + 5;
+        let expected_min = values.len() + need;
+        values.try_reserve_exact(need).unwrap();
+        assert!(values.capacity() >= expected_min);
+        assert_eq!(values[0], 0);
+        assert_eq!(values[cap], 40);
+    }
+
+    #[test]
+    fn try_reserve_rejects_capacity_overflow_without_mutating_list() {
+        let mut values: List<u64> = [1, 2, 3].into_iter().collect();
+        let ptr = values.as_ptr();
+        let cap = values.capacity();
+
+        // Overflow `len + additional` in `usize`.
+        assert!(values.try_reserve(usize::MAX).is_err());
+        assert!(values.try_reserve_exact(usize::MAX).is_err());
+
+        // Overflow `isize::MAX` byte allocation limit without overflowing `usize`.
+        let too_many = (isize::MAX as usize) / core::mem::size_of::<u64>() + 1;
+        assert!(values.try_reserve(too_many).is_err());
+        assert!(values.try_reserve_exact(too_many).is_err());
+
+        // Original elements and backing allocation must be untouched.
+        assert_eq!(&*values, &[1, 2, 3]);
+        assert_eq!(values.as_ptr(), ptr);
+        assert_eq!(values.capacity(), cap);
+    }
+
+    #[test]
+    fn try_reserve_handles_zero_sized_elements() {
+        struct Zst;
+        impl Zeroize for Zst {
+            fn zeroize(&mut self) {}
+        }
+
+        let mut values = List::<Zst>::default();
+        values.try_reserve(0).unwrap();
+        values.try_reserve_exact(1024).unwrap();
+        values.push(Zst);
+        values.try_reserve(usize::MAX - 1).unwrap();
+        assert!(values.try_reserve(usize::MAX).is_err());
+        assert!(values.try_reserve_exact(usize::MAX).is_err());
+        assert_eq!(values.len(), 1);
+    }
+
+    #[test]
+    fn clone_preallocates_without_oversized_growth() {
+        let empty = List::<u64>::default();
+        let empty_clone = empty.clone();
+        assert_eq!(empty_clone.capacity(), 0);
+
+        let mut values = List::<u64>::default();
+        for n in 0..17u64 {
+            values.push(n);
+        }
+        let cloned = values.clone();
+        assert_eq!(cloned, values);
+        assert!(cloned.capacity() >= 17);
     }
 }

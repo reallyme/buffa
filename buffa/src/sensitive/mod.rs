@@ -11,6 +11,7 @@ pub mod arbitrary;
 mod list;
 mod map;
 mod owned_view;
+pub use alloc::collections::TryReserveError;
 #[cfg(feature = "arbitrary")]
 pub use arbitrary::GuardedArbitrary;
 pub use list::{IterMut, List};

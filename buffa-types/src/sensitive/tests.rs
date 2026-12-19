@@ -255,3 +255,21 @@ fn guarded_json_rejections_never_echo_the_rejected_token() {
     let time: Timestamp = serde_json::from_str(r#""1970-01-01T00:00:01Z""#).unwrap();
     assert_eq!(time.seconds, 1);
 }
+
+#[test]
+fn list_value_try_reserve_forwards_to_guarded_list() {
+    let mut list = ListValue::default();
+    assert_eq!(list.values.capacity(), 0);
+    list.try_reserve_exact(2).unwrap();
+    let cap = list.values.capacity();
+    assert!(cap >= 2);
+    list.push(1.0);
+    list.push("secret");
+    assert_eq!(list.values.len(), 2);
+
+    list.try_reserve(4).unwrap();
+    assert!(list.values.capacity() >= 6);
+    assert!(list.try_reserve(usize::MAX).is_err());
+    assert!(list.try_reserve_exact(usize::MAX).is_err());
+    assert_eq!(list.values.len(), 2);
+}

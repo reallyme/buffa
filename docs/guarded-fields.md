@@ -281,7 +281,8 @@ The configuration fails closed:
   prefix rules such as `.` count as explicit. Add a later, more specific rule
   selecting `::buffa::sensitive::List<*>` or `::buffa::sensitive::Map` for the
   selected messages' fields.
-  The list wipes outgrown allocations. The ordered map requires `Ord` keys
+  The list wipes outgrown allocations and provides fallible `try_reserve` /
+  `try_reserve_exact` reservation before `push`. The ordered map requires `Ord` keys
   and keeps keys and values in stable wipe-owning allocations, so tree
   balancing only moves pointers.
 
