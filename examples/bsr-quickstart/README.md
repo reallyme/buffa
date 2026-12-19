@@ -1,11 +1,11 @@
 # bsr-quickstart
 
-This example uses the published ReallyMe Buffa 0.1.3 runtime and local Buf
+This example uses the published ReallyMe Buffa 0.1.4 runtime and local Buf
 plugins. It requires Rust 1.100.0 and Buf. Generated source is checked in.
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked
+cargo install reallyme-protoc-gen-buffa --version '=0.1.4' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.4' --locked
 ./generate.sh
 cargo run --locked
 ```

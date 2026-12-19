@@ -111,8 +111,8 @@ jobs:
       # This independent consumer verifies the published runtime and tools.
       - name: Install published quickstart generators
         run: |
-          cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked
-          cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked
+          cargo install reallyme-protoc-gen-buffa --version '=0.1.4' --locked
+          cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.4' --locked
       - name: Install Buf for quickstart
         uses: bufbuild/buf-setup-action@a47c93e0b1648d5651a065437926377d060baa99 # v1.50.0
       - name: Check quickstart generator guards
