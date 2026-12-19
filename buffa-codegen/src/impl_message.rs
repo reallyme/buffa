@@ -2545,24 +2545,50 @@ fn repeated_merge_arm(
         quote! { self.#ident.push(#decode_fn(buf)?); }
     };
     // Pre-allocation hint for the packed decode loop: avoids repeated
-    // reallocation. Fixed-size types get the exact element count; variable-
-    // width types use the byte count as an upper bound (≥1 byte/element).
-    // Pre-allocation hint. For bool and varint types the divisor is 1 (each
-    // element takes at least 1 byte); skip the division to avoid the
-    // `clippy::identity_op` lint in generated code.
+    // reallocation without allowing malformed varint payloads (e.g. repeated
+    // `0x80` continuation bytes) to amplify allocation before failing.
+    // Fixed-size types divide the payload length by their exact width; varint
+    // and enum types count completed varints when contiguous, or cap initial
+    // reservation on fragmented buffers.
     let reserve_divisor: usize = match ty {
         Type::TYPE_FIXED32 | Type::TYPE_SFIXED32 | Type::TYPE_FLOAT => 4,
         Type::TYPE_FIXED64 | Type::TYPE_SFIXED64 | Type::TYPE_DOUBLE => 8,
         _ => 1,
     };
-    // The default `Vec` keeps the bare inherent `reserve` (byte-identical). A
-    // custom collection calls the advisory `ProtoList::reserve` via UFCS so an
-    // inherent `reserve` on the type cannot shadow the no-op default and
-    // re-enable eager allocation from an untrusted length prefix.
+    // Fixed-width and plain-varint elements into the default `Vec` decode
+    // in one bulk call when the payload is contiguous in the current chunk
+    // (always true for slice-backed buffers); fragmented buffers, custom
+    // list representations, and enums fall back to the loop.
+    let bulk_call = if !repr.is_default() {
+        None
+    } else if let Some(extend_fn) = extend_packed_fn_token(ty) {
+        Some(quote! { #extend_fn(&buf.chunk()[..len], &mut self.#ident)?; })
+    } else {
+        extend_packed_varint_fn_token(ty)
+            .map(|extend_fn| quote! { #extend_fn(&buf.chunk()[..len], &mut self.#ident, len)?; })
+    };
+    // The default `Vec` keeps the bare inherent `reserve` (byte-identical for
+    // fixed-width). A custom collection calls the advisory `ProtoList::reserve`
+    // via UFCS so an inherent `reserve` on the type cannot shadow the no-op
+    // default and re-enable eager allocation from an untrusted length prefix.
+    //
+    // When `bulk_call` is `Some`, `packed_loop` only runs on fragmented buffers
+    // (`buf.chunk().len() < len`), so varint reservation is capped directly.
+    // When `bulk_call` is `None` (enums and custom `ProtoList` varints), a
+    // contiguous chunk counts completed varints once; fragmented buffers cap
+    // the initial reservation and let the collection grow on demand.
     let amount = if reserve_divisor > 1 {
         quote! { len / #reserve_divisor }
+    } else if bulk_call.is_some() {
+        quote! { len.min(256) }
     } else {
-        quote! { len }
+        quote! {
+            if buf.chunk().len() >= len {
+                ::buffa::encoding::count_varints(&buf.chunk()[..len])
+            } else {
+                len.min(256)
+            }
+        }
     };
     let reserve_stmt = if repr.is_default() {
         quote! { self.#ident.reserve(#amount); }
@@ -2588,19 +2614,6 @@ fn repeated_merge_arm(
         if leftover > 0 {
             limited.advance(leftover);
         }
-    };
-    // Fixed-width and plain-varint elements into the default `Vec` decode
-    // in one bulk call when the payload is contiguous in the current chunk
-    // (always true for slice-backed buffers); fragmented buffers, custom
-    // list representations, and enums fall back to the loop.
-    let bulk_call = if !repr.is_default() {
-        None
-    } else if let Some(extend_fn) = extend_packed_fn_token(ty) {
-        Some(quote! { #extend_fn(&buf.chunk()[..len], &mut self.#ident)?; })
-    } else {
-        // The byte-length reserve policy this path had with the loop.
-        extend_packed_varint_fn_token(ty)
-            .map(|extend_fn| quote! { #extend_fn(&buf.chunk()[..len], &mut self.#ident, len)?; })
     };
     let packed_body = if let Some(bulk_call) = bulk_call {
         quote! {

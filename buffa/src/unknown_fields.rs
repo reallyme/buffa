@@ -104,17 +104,19 @@ impl UnknownFields {
     }
 
     /// Decode freshly self-encoded message bytes without enforcing the
-    /// untrusted-input unknown-field or recursion caps.
+    /// untrusted-input unknown-field count cap, while still enforcing
+    /// [`RECURSION_LIMIT`](crate::message::RECURSION_LIMIT).
     ///
     /// Used by `GroupCodec::try_encode` on bytes just produced by
     /// `Message::try_encode_to_vec`, so valid large in-memory messages (for
-    /// example >1,000,000 unpacked repeated records) do not panic when
-    /// converted into `UnknownFieldData::Group`.
+    /// example >1,000,000 unpacked repeated records) can be converted into
+    /// `UnknownFieldData::Group`, while groups nested too deeply to be
+    /// decoded back safely are rejected instead of stored.
     pub(crate) fn decode_from_slice_unbounded(mut data: &[u8]) -> Result<Self, crate::DecodeError> {
         use crate::encoding::{decode_unknown_field, Tag};
-        use crate::message::DecodeContext;
+        use crate::message::{DecodeContext, RECURSION_LIMIT};
         let limit = core::cell::Cell::new(usize::MAX);
-        let ctx = DecodeContext::new(u32::MAX, &limit);
+        let ctx = DecodeContext::new(RECURSION_LIMIT, &limit);
         let mut out = Self::new();
         while !data.is_empty() {
             let tag = Tag::decode(&mut data)?;

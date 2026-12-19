@@ -39,8 +39,9 @@ fn drain(payload: &mut FieldPayload<impl Buf>) -> Vec<u8> {
     let mut out = Vec::with_capacity(payload.remaining());
     while payload.has_remaining() {
         let chunk = payload.chunk();
-        out.extend_from_slice(chunk);
         let read = chunk.len();
+        assert!(read > 0, "Buf::chunk returned empty slice while remaining > 0");
+        out.extend_from_slice(chunk);
         payload.advance(read);
     }
     out

@@ -2378,6 +2378,20 @@ fn test_repeated_enum_field() {
         content.contains("EnumValue::from"),
         "missing EnumValue::from in packed decode: {content}"
     );
+    // Packed enum decode counts completed varints on contiguous chunks and
+    // caps fragmented pre-allocation instead of reserving the raw byte length.
+    assert!(
+        content.contains("count_varints(&buf.chunk()[..len])"),
+        "packed enum must count completed varints when contiguous: {content}"
+    );
+    assert!(
+        content.contains("len.min(256usize)") || content.contains("len.min(256)"),
+        "packed enum fragmented path must cap pre-allocation: {content}"
+    );
+    assert!(
+        !content.contains("self.statuses.reserve(len);"),
+        "packed enum must not reserve uncapped byte length: {content}"
+    );
 }
 
 #[test]

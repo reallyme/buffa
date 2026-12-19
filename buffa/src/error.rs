@@ -147,4 +147,10 @@ pub enum EncodeError {
         /// The caller-supplied budget that was exceeded.
         max_bytes: u32,
     },
+
+    /// Encoding a group extension failed while converting its encoded bytes
+    /// into wire-level unknown fields (for example, the group exceeds
+    /// [`RECURSION_LIMIT`](crate::RECURSION_LIMIT)).
+    #[error("invalid group extension payload: {0}")]
+    InvalidGroup(#[from] crate::DecodeError),
 }

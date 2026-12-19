@@ -389,11 +389,10 @@ macro_rules! extend_packed_varint_fn {
         /// trailing elements keep their exact error and partial-extension
         /// behavior.
         ///
-        /// `reserve` is the caller's pre-allocation hint: generated view
-        /// code passes the exact count from
-        /// [`crate::encoding::count_varints`], generated owned code passes
-        /// the payload byte length (an upper bound) — each path keeps the
-        /// allocation policy it had with the per-element loop.
+        /// `reserve` is an upper bound on the caller's pre-allocation hint;
+        /// the extender computes [`crate::encoding::count_varints`] once and
+        /// reserves `count_varints(payload).min(reserve)`, so callers may pass
+        /// `payload.len()` directly without pre-scanning the payload.
         #[inline]
         pub fn $name(payload: &[u8], out: &mut Vec<$ty>, reserve: usize) -> Result<(), DecodeError> {
             let Some(&last) = payload.last() else {
@@ -402,8 +401,10 @@ macro_rules! extend_packed_varint_fn {
             // Cap reservation by the actual number of completed varints in
             // `payload` so malformed all-continuation inputs (e.g. repeated
             // `0x80`) cannot amplify allocation before failing on byte 10.
-            let count = crate::encoding::count_varints(payload).min(reserve);
-            out.reserve(count);
+            if reserve > 0 {
+                let count = crate::encoding::count_varints(payload).min(reserve);
+                out.reserve(count);
+            }
             if last < 0x80 {
                 crate::encoding::for_each_packed_varint(payload, |v| out.push($conv(v)))
             } else {
@@ -1980,8 +1981,11 @@ pub trait ProtoBytes:
     ///         let mut out = Vec::with_capacity(payload.remaining());
     ///         while payload.has_remaining() {
     ///             let chunk = payload.chunk();
-    ///             out.extend_from_slice(chunk);
     ///             let read = chunk.len();
+    ///             if read == 0 {
+    ///                 return Err(DecodeError::UnexpectedEof);
+    ///             }
+    ///             out.extend_from_slice(chunk);
     ///             payload.advance(read);
     ///         }
     ///         Ok(Self(out))
@@ -4425,6 +4429,25 @@ mod tests {
         let mut out_u64 = Vec::new();
         extend_packed_uint64(&pm, &mut out_u64, pm.len()).unwrap();
         assert_eq!(out_u64, vec![u64::MAX]);
+    }
+
+    #[test]
+    fn test_extend_packed_varint_does_not_overallocate_malformed_continuation() {
+        let malformed = vec![0x80u8; 64 * 1024];
+        let mut out = Vec::<i32>::new();
+        let err = extend_packed_int32(&malformed, &mut out, malformed.len())
+            .expect_err("all-continuation payload must fail");
+        assert_eq!(err, DecodeError::VarintTooLong);
+        assert_eq!(
+            out.capacity(),
+            0,
+            "malformed all-continuation payload must not pre-allocate"
+        );
+
+        // reserve == 0 skips pre-reservation scan cleanly while still decoding.
+        let mut out_zero = Vec::<u32>::new();
+        extend_packed_uint32(&[0x01, 0x02, 0x03], &mut out_zero, 0).unwrap();
+        assert_eq!(out_zero, vec![1, 2, 3]);
     }
 }
 

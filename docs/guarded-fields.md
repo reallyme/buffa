@@ -97,8 +97,11 @@ fn decode_length_delimited(payload: &mut FieldPayload<impl Buf>) -> Result<Self,
         .map_err(|_| DecodeError::MessageTooLarge)?;
     while payload.has_remaining() {
         let chunk = payload.chunk();
-        bytes.extend_from_slice(chunk);
         let read = chunk.len();
+        if read == 0 {
+            return Err(DecodeError::UnexpectedEof);
+        }
+        bytes.extend_from_slice(chunk);
         payload.advance(read);
     }
     Ok(core::mem::take(&mut *bytes).into())
@@ -630,3 +633,7 @@ Cleanup-enabled messages honor regular-field `serde(default)`, `serde(default = 
 ### Repeated enum nulls
 
 Ordinary repeated enum elements reject JSON null in both strict and lenient modes; whole-field null still means an empty collection. `Enumeration::IS_NULL_VALUE` identifies the explicit `google.protobuf.NullValue` exception. Generation sets this semantic marker only for that exact protobuf name, and the default is false for existing handwritten implementations. Upgrading the canonical well-known-type provider preserves the exception in older generated message and view code without regenerating every consumer. Separately generated or handwritten NullValue providers need regeneration or an explicit marker override; the marker is trusted metadata from their owner, not identity inferred from names or values. Newly generated canonical providers require a runtime defining the marker. Repeated-field serializers render zero-valued NullValue elements as JSON null, while nonzero unknown numbers retain their numeric form. This correction is limited to collection elements: scalar, optional, map and non-human-readable serialization keep their existing behavior.
+
+## Equality and timing side channels
+
+Generated `PartialEq` implementations on guarded messages, guarded views, `buffa::sensitive::List`, `buffa::sensitive::Map`, `buffa::sensitive::RepeatedView`, and `buffa::sensitive::MapView` compare fields and elements sequentially with short-circuiting and are **not** constant-time. Even when a leaf field type (such as `buffa_types::sensitive::SecretString`) implements `PartialEq` with `subtle::ConstantTimeEq`, comparing the enclosing message or collection can still leak field presence, collection lengths, or which field differed via timing. For security-sensitive equality checks (such as MACs, authentication tokens, passwords, or key material), compare the underlying secret byte slices directly using a constant-time comparison primitive such as `subtle::ConstantTimeEq`.

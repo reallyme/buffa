@@ -1814,8 +1814,9 @@ pub(crate) fn repeated_decode_arm(
     } else if let Some(extend_fn) = extend_packed_fn_token(ty) {
         quote! { #extend_fn(payload, view.#ident.as_mut_vec())?; }
     } else if let Some(extend_fn) = extend_packed_varint_fn_token(ty) {
-        // The exact-count reserve policy this path had with the loop.
-        quote! { #extend_fn(payload, view.#ident.as_mut_vec(), ::buffa::encoding::count_varints(payload))?; }
+        // `extend_packed_*` computes `count_varints(payload).min(reserve)`
+        // internally; pass `payload.len()` to avoid scanning the payload twice.
+        quote! { #extend_fn(payload, view.#ident.as_mut_vec(), payload.len())?; }
     } else {
         quote! {
             #reserve_stmt

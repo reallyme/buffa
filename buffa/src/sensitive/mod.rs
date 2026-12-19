@@ -4,6 +4,15 @@
 //! Collections wipe their values before releasing them. A list also wipes
 //! outgrown allocations; a map keeps keys and values in stable wipe-owned
 //! allocations so tree balancing only moves pointers.
+//!
+//! # Timing and equality
+//!
+//! `PartialEq` implementations on [`List`], [`Map`], [`RepeatedView`],
+//! [`MapView`], and generated guarded messages compare fields and elements
+//! sequentially with short-circuiting and are **not** constant-time. For
+//! security-sensitive equality checks (MACs, tokens, secrets), compare the
+//! underlying byte slices directly using a constant-time primitive such as
+//! `subtle::ConstantTimeEq`.
 
 #[cfg(feature = "arbitrary")]
 #[doc(hidden)]

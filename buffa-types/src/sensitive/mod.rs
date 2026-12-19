@@ -5,6 +5,15 @@
 //! `Value`, `Struct` and `ListValue`. The ordinary WKT family is unchanged.
 //! Strings own and wipe their allocations; numeric fields and oneof payloads
 //! are wiped on drop. Dynamic collections also wipe outgrown storage.
+//!
+//! # Timing and equality
+//!
+//! [`SecretString`] implements `PartialEq` using `subtle::ConstantTimeEq`
+//! (though `Ord` and `Hash` are not constant-time). Generated guarded
+//! well-known-type messages and collections (`Timestamp`, `Duration`, `Value`,
+//! `Struct`, `ListValue`) use short-circuiting field-by-field `PartialEq` and
+//! are **not** constant-time; use a constant-time comparison directly on secret
+//! bytes when comparing authentication material.
 
 mod repr;
 pub use repr::SecretString;
