@@ -3265,9 +3265,16 @@ struct CustomElements {
     /// Types needing `ReflectElement` (+ `ProtoElemJson` for bytes): custom
     /// `repeated` elements, custom `map` *values* (`string` or `bytes`).
     elements: std::collections::BTreeMap<String, CustomElemKind>,
+    /// Subset of `elements` used in guarded (`ctx.zeroizes_message`) messages,
+    /// needing `InspectElement` when reflection is enabled.
+    guarded_elements: std::collections::BTreeMap<String, CustomElemKind>,
     /// Custom `string` types used as a `map` *key*: need `ReflectMapKey` (vtable
     /// reflection only — the bridge path keys maps by the borrowed `&str` view).
     map_keys: std::collections::BTreeSet<String>,
+    /// Subset of `map_keys` used in guarded messages, needing `ReflectMapKey`
+    /// even in bridge-mode reflection because guarded messages inspect owned
+    /// map keys directly.
+    guarded_map_keys: std::collections::BTreeSet<String>,
 }
 
 /// Collect the distinct custom owned types that need a codegen-emitted element
@@ -3313,6 +3320,7 @@ fn collect_custom_elements(
                 parent_features,
                 crate::features::message_features(msg),
             );
+            let is_guarded = ctx.zeroizes_message(&fqn);
             for field in &msg.field {
                 if !all_fields && field.label.unwrap_or_default() != Label::LABEL_REPEATED {
                     continue;
@@ -3334,18 +3342,33 @@ fn collect_custom_elements(
                             ctx, key_ty, val_ty, &fqn, field_name,
                         )
                     {
+                        let key = context::rust_type_key(&path);
                         out.elements
-                            .entry(context::rust_type_key(&path))
+                            .entry(key.clone())
                             .or_insert(CustomElemKind::Bytes);
+                        if is_guarded {
+                            out.guarded_elements
+                                .entry(key)
+                                .or_insert(CustomElemKind::Bytes);
+                        }
                     }
                     if let crate::StringRepr::Custom(path) = ctx.string_repr(&field_fqn) {
+                        let key = context::rust_type_key(&path);
                         if key_ty == Some(Type::TYPE_STRING) {
-                            out.map_keys.insert(context::rust_type_key(&path));
+                            out.map_keys.insert(key.clone());
+                            if is_guarded {
+                                out.guarded_map_keys.insert(key.clone());
+                            }
                         }
                         if val_ty == Some(Type::TYPE_STRING) {
                             out.elements
-                                .entry(context::rust_type_key(&path))
+                                .entry(key.clone())
                                 .or_insert(CustomElemKind::String);
+                            if is_guarded {
+                                out.guarded_elements
+                                    .entry(key)
+                                    .or_insert(CustomElemKind::String);
+                            }
                         }
                     }
                     continue;
@@ -3356,16 +3379,28 @@ fn collect_custom_elements(
                 match ty {
                     Type::TYPE_STRING => {
                         if let crate::StringRepr::Custom(path) = ctx.string_repr(&field_fqn) {
+                            let key = context::rust_type_key(&path);
                             out.elements
-                                .entry(context::rust_type_key(&path))
+                                .entry(key.clone())
                                 .or_insert(CustomElemKind::String);
+                            if is_guarded {
+                                out.guarded_elements
+                                    .entry(key)
+                                    .or_insert(CustomElemKind::String);
+                            }
                         }
                     }
                     Type::TYPE_BYTES => {
                         if let crate::BytesRepr::Custom(path) = ctx.bytes_repr(&field_fqn) {
+                            let key = context::rust_type_key(&path);
                             out.elements
-                                .entry(context::rust_type_key(&path))
+                                .entry(key.clone())
                                 .or_insert(CustomElemKind::Bytes);
+                            if is_guarded {
+                                out.guarded_elements
+                                    .entry(key)
+                                    .or_insert(CustomElemKind::Bytes);
+                            }
                         }
                     }
                     _ => {}
@@ -3479,9 +3514,7 @@ fn render_custom_elem_impls(
                 reflect_gate,
             ));
         }
-        if ctx.config.generate_reflection
-            && (ctx.config.generate_zeroize || !ctx.config.zeroize_messages.is_empty())
-        {
+        if ctx.config.generate_reflection && elems.guarded_elements.contains_key(path) {
             let value = match kind {
                 CustomElemKind::String => quote! {
                     ::buffa_descriptor::reflect::InspectValueRef::String(self.as_ref())
@@ -3504,13 +3537,21 @@ fn render_custom_elem_impls(
     }
     // A custom `string` type used as a `map` key needs `ReflectMapKey` for
     // vtable reflection (the bridge path keys maps by the borrowed `&str` view,
-    // which already implements it). Like the element impls above, this compiles
-    // only when the type is local to the generating crate (the orphan rule).
-    if ctx.config.generate_reflection_vtable
-        || (ctx.config.generate_reflection
-            && (ctx.config.generate_zeroize || !ctx.config.zeroize_messages.is_empty()))
-    {
-        for path in &elems.map_keys {
+    // which already implements it) and for guarded messages whose inspection
+    // reads owned map keys directly. Like the element impls above, this
+    // compiles only when the type is local to the generating crate (the orphan
+    // rule), so bridge-mode reflection only emits it for keys used in guarded
+    // messages.
+    let map_keys: Option<&std::collections::BTreeSet<String>> =
+        if ctx.config.generate_reflection_vtable {
+            Some(&elems.map_keys)
+        } else if ctx.config.generate_reflection {
+            Some(&elems.guarded_map_keys)
+        } else {
+            None
+        };
+    if let Some(map_keys) = map_keys {
+        for path in map_keys {
             let ty = parse_custom_type_path(path)?;
             out.extend(feature_gates::cfg_block(
                 quote! {

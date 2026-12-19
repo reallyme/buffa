@@ -61,7 +61,7 @@ impl<'a> ::buffa::MessageView<'a> for DoubleValueView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::DoubleValue, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -387,7 +387,7 @@ impl<'a> ::buffa::MessageView<'a> for FloatValueView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::FloatValue, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -713,7 +713,7 @@ impl<'a> ::buffa::MessageView<'a> for Int64ValueView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::Int64Value, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -1039,7 +1039,7 @@ impl<'a> ::buffa::MessageView<'a> for UInt64ValueView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::UInt64Value, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -1365,7 +1365,7 @@ impl<'a> ::buffa::MessageView<'a> for Int32ValueView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::Int32Value, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -1691,7 +1691,7 @@ impl<'a> ::buffa::MessageView<'a> for UInt32ValueView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::UInt32Value, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -2017,7 +2017,7 @@ impl<'a> ::buffa::MessageView<'a> for BoolValueView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::BoolValue, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -2343,7 +2343,7 @@ impl<'a> ::buffa::MessageView<'a> for StringValueView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::StringValue, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -2669,7 +2669,7 @@ impl<'a> ::buffa::MessageView<'a> for BytesValueView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::BytesValue, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,

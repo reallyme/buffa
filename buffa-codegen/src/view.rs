@@ -499,7 +499,7 @@ pub(crate) fn generate_view_with_nesting(
             fn to_owned_message(
                 &self,
             ) -> ::core::result::Result<#owned_path, ::buffa::DecodeError> {
-                self.to_owned_from_source(None)
+                self.to_owned_from_source(::core::option::Option::None)
             }
 
             // useless_conversion: __buffa_unknown_fields uses `.into()` to
@@ -1591,7 +1591,7 @@ pub(crate) fn scalar_decode_arm(
                     #some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => view.#ident = ::buffa::MessageFieldView::set(
+                    ::core::option::Option::None => view.#ident = ::buffa::MessageFieldView::set(
                         <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
                     ),
                 }
@@ -1606,7 +1606,7 @@ pub(crate) fn scalar_decode_arm(
                     #some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => view.#ident = ::buffa::MessageFieldView::set(
+                    ::core::option::Option::None => view.#ident = ::buffa::MessageFieldView::set(
                         <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
                     ),
                 }
@@ -1810,7 +1810,7 @@ pub(crate) fn repeated_decode_arm(
             } else {
                 // Accepts LengthDelimited (packed) or the element wire type
                 // (unpacked); report the packed wire type as expected.
-                return Err(::buffa::encoding::wire_type_mismatch(
+                return ::core::result::Result::Err(::buffa::encoding::wire_type_mismatch(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 ));
@@ -2330,10 +2330,10 @@ pub(crate) fn singular_to_owned(
                 .some_path(&owned_ty)?;
             quote! {
                 match self.#ident.as_option() {
-                    Some(v) => #some_path::some(
+                    ::core::option::Option::Some(v) => #some_path::some(
                         v.to_owned_from_source(__buffa_src)?,
                     ),
-                    None => ::buffa::MessageField::none(),
+                    ::core::option::Option::None => ::buffa::MessageField::none(),
                 }
             }
         }

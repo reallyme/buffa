@@ -74,7 +74,7 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorSetView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::FileDescriptorSet, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -433,7 +433,7 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.options = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FileOptionsView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -454,7 +454,7 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.source_code_info = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::SourceCodeInfoView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -509,7 +509,7 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                 } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
                     view.public_dependency.push(::buffa::types::decode_int32(&mut cur)?);
                 } else {
-                    return Err(
+                    return ::core::result::Result::Err(
                         ::buffa::encoding::wire_type_mismatch(
                             tag,
                             ::buffa::encoding::WireType::LengthDelimited,
@@ -528,7 +528,7 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                 } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
                     view.weak_dependency.push(::buffa::types::decode_int32(&mut cur)?);
                 } else {
-                    return Err(
+                    return ::core::result::Result::Err(
                         ::buffa::encoding::wire_type_mismatch(
                             tag,
                             ::buffa::encoding::WireType::LengthDelimited,
@@ -641,7 +641,7 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
         super::super::FileDescriptorProto,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -690,22 +690,22 @@ impl<'a> ::buffa::MessageView<'a> for FileDescriptorProtoView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             options: match self.options.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FileOptions,
                         ::buffa::Inline<super::super::FileOptions>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             source_code_info: match self.source_code_info.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::SourceCodeInfo,
                         ::buffa::Inline<super::super::SourceCodeInfo>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             syntax: self.syntax.map(|s| s.to_string()),
             edition: self.edition,
@@ -1314,7 +1314,7 @@ impl<'a> ::buffa::MessageView<'a> for DescriptorProtoView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.options = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::MessageOptionsView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -1502,7 +1502,7 @@ impl<'a> ::buffa::MessageView<'a> for DescriptorProtoView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::DescriptorProto, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -1549,13 +1549,13 @@ impl<'a> ::buffa::MessageView<'a> for DescriptorProtoView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             options: match self.options.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::MessageOptions,
                         ::buffa::Inline<super::super::MessageOptions>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             reserved_range: self
                 .reserved_range
@@ -2098,7 +2098,7 @@ pub mod descriptor_proto {
                                 __sub_ctx,
                             )?
                         }
-                        None => {
+                        ::core::option::Option::None => {
                             view.options = ::buffa::MessageFieldView::set(
                                 <super::super::super::__buffa::view::ExtensionRangeOptionsView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
@@ -2122,7 +2122,7 @@ pub mod descriptor_proto {
             super::super::super::descriptor_proto::ExtensionRange,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -2143,13 +2143,13 @@ pub mod descriptor_proto {
                 start: self.start,
                 end: self.end,
                 options: match self.options.as_option() {
-                    Some(v) => {
+                    ::core::option::Option::Some(v) => {
                         ::buffa::MessageField::<
                             super::super::super::ExtensionRangeOptions,
                             ::buffa::Inline<super::super::super::ExtensionRangeOptions>,
                         >::some(v.to_owned_from_source(__buffa_src)?)
                     }
-                    None => ::buffa::MessageField::none(),
+                    ::core::option::Option::None => ::buffa::MessageField::none(),
                 },
                 __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
                 ..::core::default::Default::default()
@@ -2461,7 +2461,7 @@ pub mod descriptor_proto {
             super::super::super::descriptor_proto::ReservedRange,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -2762,7 +2762,7 @@ impl<'a> ::buffa::MessageView<'a> for ExtensionRangeOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.features = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -2842,7 +2842,7 @@ impl<'a> ::buffa::MessageView<'a> for ExtensionRangeOptionsView<'a> {
         super::super::ExtensionRangeOptions,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -2871,13 +2871,13 @@ impl<'a> ::buffa::MessageView<'a> for ExtensionRangeOptionsView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             features: match self.features.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FeatureSet,
                         ::buffa::Inline<super::super::FeatureSet>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             verification: self.verification,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
@@ -3286,7 +3286,7 @@ pub mod extension_range_options {
             super::super::super::extension_range_options::Declaration,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -3768,7 +3768,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldDescriptorProtoView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.options = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FieldOptionsView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -3799,7 +3799,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldDescriptorProtoView<'a> {
         super::super::FieldDescriptorProto,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -3827,13 +3827,13 @@ impl<'a> ::buffa::MessageView<'a> for FieldDescriptorProtoView<'a> {
             oneof_index: self.oneof_index,
             json_name: self.json_name.map(|s| s.to_string()),
             options: match self.options.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FieldOptions,
                         ::buffa::Inline<super::super::FieldOptions>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             proto3_optional: self.proto3_optional,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
@@ -4288,7 +4288,7 @@ impl<'a> ::buffa::MessageView<'a> for OneofDescriptorProtoView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.options = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::OneofOptionsView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -4312,7 +4312,7 @@ impl<'a> ::buffa::MessageView<'a> for OneofDescriptorProtoView<'a> {
         super::super::OneofDescriptorProto,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -4332,13 +4332,13 @@ impl<'a> ::buffa::MessageView<'a> for OneofDescriptorProtoView<'a> {
         ::core::result::Result::Ok(super::super::OneofDescriptorProto {
             name: self.name.map(|s| s.to_string()),
             options: match self.options.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::OneofOptions,
                         ::buffa::Inline<super::super::OneofOptions>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
@@ -4636,7 +4636,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumDescriptorProtoView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.options = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::EnumOptionsView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -4727,7 +4727,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumDescriptorProtoView<'a> {
         super::super::EnumDescriptorProto,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -4752,13 +4752,13 @@ impl<'a> ::buffa::MessageView<'a> for EnumDescriptorProtoView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             options: match self.options.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::EnumOptions,
                         ::buffa::Inline<super::super::EnumOptions>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             reserved_range: self
                 .reserved_range
@@ -5161,7 +5161,7 @@ pub mod enum_descriptor_proto {
             super::super::super::enum_descriptor_proto::EnumReservedRange,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -5457,7 +5457,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueDescriptorProtoView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.options = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::EnumValueOptionsView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -5481,7 +5481,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueDescriptorProtoView<'a> {
         super::super::EnumValueDescriptorProto,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -5502,13 +5502,13 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueDescriptorProtoView<'a> {
             name: self.name.map(|s| s.to_string()),
             number: self.number,
             options: match self.options.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::EnumValueOptions,
                         ::buffa::Inline<super::super::EnumValueOptions>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
@@ -5804,7 +5804,7 @@ impl<'a> ::buffa::MessageView<'a> for ServiceDescriptorProtoView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.options = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::ServiceOptionsView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -5848,7 +5848,7 @@ impl<'a> ::buffa::MessageView<'a> for ServiceDescriptorProtoView<'a> {
         super::super::ServiceDescriptorProto,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -5873,13 +5873,13 @@ impl<'a> ::buffa::MessageView<'a> for ServiceDescriptorProtoView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             options: match self.options.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::ServiceOptions,
                         ::buffa::Inline<super::super::ServiceOptions>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
@@ -6214,7 +6214,7 @@ impl<'a> ::buffa::MessageView<'a> for MethodDescriptorProtoView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.options = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::MethodOptionsView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -6252,7 +6252,7 @@ impl<'a> ::buffa::MessageView<'a> for MethodDescriptorProtoView<'a> {
         super::super::MethodDescriptorProto,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -6274,13 +6274,13 @@ impl<'a> ::buffa::MessageView<'a> for MethodDescriptorProtoView<'a> {
             input_type: self.input_type.map(|s| s.to_string()),
             output_type: self.output_type.map(|s| s.to_string()),
             options: match self.options.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::MethodOptions,
                         ::buffa::Inline<super::super::MethodOptions>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             client_streaming: self.client_streaming,
             server_streaming: self.server_streaming,
@@ -6925,7 +6925,7 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.features = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -6966,7 +6966,7 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::FileOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -7001,13 +7001,13 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
             php_metadata_namespace: self.php_metadata_namespace.map(|s| s.to_string()),
             ruby_package: self.ruby_package.map(|s| s.to_string()),
             features: match self.features.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FeatureSet,
                         ::buffa::Inline<super::super::FeatureSet>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             uninterpreted_option: self
                 .uninterpreted_option
@@ -7785,7 +7785,7 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.features = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -7826,7 +7826,7 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::MessageOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -7848,13 +7848,13 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
             deprecated_legacy_json_field_conflicts: self
                 .deprecated_legacy_json_field_conflicts,
             features: match self.features.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FeatureSet,
                         ::buffa::Inline<super::super::FeatureSet>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             uninterpreted_option: self
                 .uninterpreted_option
@@ -8491,7 +8491,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.features = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -8512,7 +8512,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.feature_support = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::field_options::FeatureSupportView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -8550,7 +8550,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                             .push_record(before_tag, __span_len, ctx)?;
                     }
                 } else {
-                    return Err(
+                    return ::core::result::Result::Err(
                         ::buffa::encoding::wire_type_mismatch(
                             tag,
                             ::buffa::encoding::WireType::LengthDelimited,
@@ -8609,7 +8609,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::FieldOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -8640,22 +8640,22 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             features: match self.features.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FeatureSet,
                         ::buffa::Inline<super::super::FeatureSet>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             feature_support: match self.feature_support.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::field_options::FeatureSupport,
                         ::buffa::Inline<super::super::field_options::FeatureSupport>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             uninterpreted_option: self
                 .uninterpreted_option
@@ -9262,7 +9262,7 @@ pub mod field_options {
             super::super::super::field_options::EditionDefault,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -9618,7 +9618,7 @@ pub mod field_options {
             super::super::super::field_options::FeatureSupport,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -9962,7 +9962,7 @@ impl<'a> ::buffa::MessageView<'a> for OneofOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.features = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -10003,7 +10003,7 @@ impl<'a> ::buffa::MessageView<'a> for OneofOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::OneofOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -10019,13 +10019,13 @@ impl<'a> ::buffa::MessageView<'a> for OneofOptionsView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::OneofOptions {
             features: match self.features.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FeatureSet,
                         ::buffa::Inline<super::super::FeatureSet>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             uninterpreted_option: self
                 .uninterpreted_option
@@ -10371,7 +10371,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.features = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -10412,7 +10412,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::EnumOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -10432,13 +10432,13 @@ impl<'a> ::buffa::MessageView<'a> for EnumOptionsView<'a> {
             deprecated_legacy_json_field_conflicts: self
                 .deprecated_legacy_json_field_conflicts,
             features: match self.features.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FeatureSet,
                         ::buffa::Inline<super::super::FeatureSet>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             uninterpreted_option: self
                 .uninterpreted_option
@@ -10829,7 +10829,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.features = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -10857,7 +10857,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.feature_support = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::field_options::FeatureSupportView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -10898,7 +10898,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::EnumValueOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -10915,23 +10915,23 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
         ::core::result::Result::Ok(super::super::EnumValueOptions {
             deprecated: self.deprecated,
             features: match self.features.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FeatureSet,
                         ::buffa::Inline<super::super::FeatureSet>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             debug_redact: self.debug_redact,
             feature_support: match self.feature_support.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::field_options::FeatureSupport,
                         ::buffa::Inline<super::super::field_options::FeatureSupport>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             uninterpreted_option: self
                 .uninterpreted_option
@@ -11314,7 +11314,7 @@ impl<'a> ::buffa::MessageView<'a> for ServiceOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.features = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -11362,7 +11362,7 @@ impl<'a> ::buffa::MessageView<'a> for ServiceOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::ServiceOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -11378,13 +11378,13 @@ impl<'a> ::buffa::MessageView<'a> for ServiceOptionsView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::ServiceOptions {
             features: match self.features.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FeatureSet,
                         ::buffa::Inline<super::super::FeatureSet>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             deprecated: self.deprecated,
             uninterpreted_option: self
@@ -11750,7 +11750,7 @@ impl<'a> ::buffa::MessageView<'a> for MethodOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.features = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -11791,7 +11791,7 @@ impl<'a> ::buffa::MessageView<'a> for MethodOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::MethodOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -11809,13 +11809,13 @@ impl<'a> ::buffa::MessageView<'a> for MethodOptionsView<'a> {
             deprecated: self.deprecated,
             idempotency_level: self.idempotency_level,
             features: match self.features.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::FeatureSet,
                         ::buffa::Inline<super::super::FeatureSet>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             uninterpreted_option: self
                 .uninterpreted_option
@@ -12234,7 +12234,7 @@ impl<'a> ::buffa::MessageView<'a> for UninterpretedOptionView<'a> {
         super::super::UninterpretedOption,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -12662,7 +12662,7 @@ Distinguishes a field that was absent from one explicitly encoded with its defau
             super::super::super::uninterpreted_option::NamePart,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -13082,7 +13082,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::FeatureSet, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -13488,7 +13488,7 @@ pub mod feature_set {
             super::super::super::feature_set::VisibilityFeature,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -13800,7 +13800,7 @@ impl<'a> ::buffa::MessageView<'a> for FeatureSetDefaultsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::FeatureSetDefaults, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -14155,7 +14155,7 @@ pub mod feature_set_defaults {
                                 __sub_ctx,
                             )?
                         }
-                        None => {
+                        ::core::option::Option::None => {
                             view.overridable_features = ::buffa::MessageFieldView::set(
                                 <super::super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
@@ -14180,7 +14180,7 @@ pub mod feature_set_defaults {
                                 __sub_ctx,
                             )?
                         }
-                        None => {
+                        ::core::option::Option::None => {
                             view.fixed_features = ::buffa::MessageFieldView::set(
                                 <super::super::super::__buffa::view::FeatureSetView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
@@ -14204,7 +14204,7 @@ pub mod feature_set_defaults {
             super::super::super::feature_set_defaults::FeatureSetEditionDefault,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -14224,22 +14224,22 @@ pub mod feature_set_defaults {
             ::core::result::Result::Ok(super::super::super::feature_set_defaults::FeatureSetEditionDefault {
                 edition: self.edition,
                 overridable_features: match self.overridable_features.as_option() {
-                    Some(v) => {
+                    ::core::option::Option::Some(v) => {
                         ::buffa::MessageField::<
                             super::super::super::FeatureSet,
                             ::buffa::Inline<super::super::super::FeatureSet>,
                         >::some(v.to_owned_from_source(__buffa_src)?)
                     }
-                    None => ::buffa::MessageField::none(),
+                    ::core::option::Option::None => ::buffa::MessageField::none(),
                 },
                 fixed_features: match self.fixed_features.as_option() {
-                    Some(v) => {
+                    ::core::option::Option::Some(v) => {
                         ::buffa::MessageField::<
                             super::super::super::FeatureSet,
                             ::buffa::Inline<super::super::super::FeatureSet>,
                         >::some(v.to_owned_from_source(__buffa_src)?)
                     }
-                    None => ::buffa::MessageField::none(),
+                    ::core::option::Option::None => ::buffa::MessageField::none(),
                 },
                 __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
                 ..::core::default::Default::default()
@@ -14635,7 +14635,7 @@ impl<'a> ::buffa::MessageView<'a> for SourceCodeInfoView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::SourceCodeInfo, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -15058,7 +15058,7 @@ pub mod source_code_info {
                     } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
                         view.path.push(::buffa::types::decode_int32(&mut cur)?);
                     } else {
-                        return Err(
+                        return ::core::result::Result::Err(
                             ::buffa::encoding::wire_type_mismatch(
                                 tag,
                                 ::buffa::encoding::WireType::LengthDelimited,
@@ -15077,7 +15077,7 @@ pub mod source_code_info {
                     } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
                         view.span.push(::buffa::types::decode_int32(&mut cur)?);
                     } else {
-                        return Err(
+                        return ::core::result::Result::Err(
                             ::buffa::encoding::wire_type_mismatch(
                                 tag,
                                 ::buffa::encoding::WireType::LengthDelimited,
@@ -15110,7 +15110,7 @@ pub mod source_code_info {
             super::super::super::source_code_info::Location,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -15576,7 +15576,7 @@ impl<'a> ::buffa::MessageView<'a> for GeneratedCodeInfoView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::GeneratedCodeInfo, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -15911,7 +15911,7 @@ pub mod generated_code_info {
                     } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
                         view.path.push(::buffa::types::decode_int32(&mut cur)?);
                     } else {
-                        return Err(
+                        return ::core::result::Result::Err(
                             ::buffa::encoding::wire_type_mismatch(
                                 tag,
                                 ::buffa::encoding::WireType::LengthDelimited,
@@ -15933,7 +15933,7 @@ pub mod generated_code_info {
             super::super::super::generated_code_info::Annotation,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,

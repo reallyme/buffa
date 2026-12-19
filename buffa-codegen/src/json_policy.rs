@@ -17,7 +17,7 @@ pub(crate) fn denied_view_serialize(name: &proc_macro2::Ident) -> TokenStream {
             fn serialize<__S: ::serde::Serializer>(&self, _serializer: __S)
                 -> ::core::result::Result<__S::Ok, __S::Error>
             {
-                Err(<__S::Error as ::serde::ser::Error>::custom(
+                ::core::result::Result::Err(<__S::Error as ::serde::ser::Error>::custom(
                     ::buffa::json_helpers::ViewJsonErrorReason::Denied
                 ))
             }

@@ -599,3 +599,103 @@ fn cleanup_rejects_disguised_std_vec_and_guards_custom_pointer_repr() {
         "{code}"
     );
 }
+
+#[test]
+fn guarded_inspect_oneofs_use_declared_defaults_and_scope_element_impls() {
+    let mut file = FileDescriptorProto {
+        name: Some("inspect_oneof.proto".into()),
+        package: Some("inspect_oneof".into()),
+        syntax: Some("proto2".into()),
+        ..Default::default()
+    };
+
+    // Guarded message with proto2 oneof members carrying declared defaults,
+    // plus a repeated custom string and map<custom_string, int32>.
+    let mut oneof_str = make_field("label", 1, Label::LABEL_OPTIONAL, Type::TYPE_STRING);
+    oneof_str.default_value = Some("fallback".into());
+    oneof_str.oneof_index = Some(0);
+    let mut oneof_int = make_field("count", 2, Label::LABEL_OPTIONAL, Type::TYPE_INT32);
+    oneof_int.default_value = Some("42".into());
+    oneof_int.oneof_index = Some(0);
+    let guarded_rep = make_field("tags", 3, Label::LABEL_REPEATED, Type::TYPE_STRING);
+
+    // Unguarded sibling message using a foreign custom string type.
+    let unguarded_rep = make_field("foreign_tags", 1, Label::LABEL_REPEATED, Type::TYPE_STRING);
+
+    file.message_type = vec![
+        DescriptorProto {
+            name: Some("Guarded".into()),
+            field: vec![oneof_str, oneof_int, guarded_rep],
+            oneof_decl: vec![OneofDescriptorProto {
+                name: Some("choice".into()),
+                ..Default::default()
+            }],
+            ..Default::default()
+        },
+        DescriptorProto {
+            name: Some("Plain".into()),
+            field: vec![unguarded_rep],
+            ..Default::default()
+        },
+    ];
+
+    let config = CodeGenConfig {
+        preserve_unknown_fields: false,
+        generate_views: true,
+        generate_reflection: true,
+        generate_json: true,
+        zeroize_messages: vec![".inspect_oneof.Guarded".into()],
+        deny_view_json: vec![".inspect_oneof.Guarded".into()],
+        string_fields: vec![
+            (
+                ".inspect_oneof.Guarded".into(),
+                StringRepr::Custom("crate::LocalSecret".into()),
+            ),
+            (
+                ".inspect_oneof.Plain".into(),
+                StringRepr::Custom("::foreign::RemoteStr".into()),
+            ),
+        ],
+        json_policy_types: vec!["crate::LocalSecret".into()],
+        ..Default::default()
+    };
+
+    let code = joined(&generate(&[file], &["inspect_oneof.proto".into()], &config).unwrap());
+    let compact: String = code.split_whitespace().collect();
+    // 8b: Unset oneof arms in InspectMessage and InspectView return declared defaults.
+    assert!(
+        compact
+            .matches("InspectValueRef::String(\"fallback\",)")
+            .count()
+            == 2
+            || compact
+                .matches("InspectValueRef::String(\"fallback\")")
+                .count()
+                == 2,
+        "missing declared string oneof default in owned + view:\n{code}"
+    );
+    assert_eq!(
+        compact.matches("InspectValueRef::I32(42i32)").count(),
+        2,
+        "missing declared i32 oneof default in owned + view:\n{code}"
+    );
+    // 8c: InspectElement is emitted for the guarded message's type only, never
+    // for the unguarded message's foreign type.
+    assert!(
+        code.contains("impl ::buffa_descriptor::reflect::InspectElement for crate::LocalSecret"),
+        "missing InspectElement for guarded type:\n{code}"
+    );
+    assert!(
+        !code.contains("InspectElement for ::foreign::RemoteStr"),
+        "unexpected InspectElement for unguarded foreign type:\n{code}"
+    );
+    // 8a: Denied view serialize and view to_owned_message qualify Err/None.
+    assert!(
+        compact.contains("::core::result::Result::Err(<__S::Erroras::serde::ser::Error>::custom("),
+        "missing qualified Result::Err in denied_view_serialize:\n{code}"
+    );
+    assert!(
+        compact.contains("self.to_owned_from_source(::core::option::Option::None)"),
+        "missing qualified Option::None in to_owned_message:\n{code}"
+    );
+}

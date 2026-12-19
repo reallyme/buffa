@@ -87,7 +87,7 @@ impl<'a> ::buffa::MessageView<'a> for VersionView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::Version, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -434,7 +434,7 @@ impl<'a> ::buffa::MessageView<'a> for CodeGeneratorRequestView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.compiler_version = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::VersionView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -509,7 +509,7 @@ impl<'a> ::buffa::MessageView<'a> for CodeGeneratorRequestView<'a> {
         super::super::CodeGeneratorRequest,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -544,13 +544,13 @@ impl<'a> ::buffa::MessageView<'a> for CodeGeneratorRequestView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             compiler_version: match self.compiler_version.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::Version,
                         ::buffa::Inline<super::super::Version>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
@@ -1007,7 +1007,7 @@ impl<'a> ::buffa::MessageView<'a> for CodeGeneratorResponseView<'a> {
         super::super::CodeGeneratorResponse,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -1467,7 +1467,7 @@ pub mod code_generator_response {
                                 __sub_ctx,
                             )?
                         }
-                        None => {
+                        ::core::option::Option::None => {
                             view.generated_code_info = ::buffa::MessageFieldView::set(
                                 <super::super::super::super::__buffa::view::GeneratedCodeInfoView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
@@ -1491,7 +1491,7 @@ pub mod code_generator_response {
             super::super::super::code_generator_response::File,
             ::buffa::DecodeError,
         > {
-            self.to_owned_from_source(None)
+            self.to_owned_from_source(::core::option::Option::None)
         }
         #[allow(
             clippy::useless_conversion,
@@ -1513,7 +1513,7 @@ pub mod code_generator_response {
                 insertion_point: self.insertion_point.map(|s| s.to_string()),
                 content: self.content.map(|s| s.to_string()),
                 generated_code_info: match self.generated_code_info.as_option() {
-                    Some(v) => {
+                    ::core::option::Option::Some(v) => {
                         ::buffa::MessageField::<
                             super::super::super::super::GeneratedCodeInfo,
                             ::buffa::Inline<
@@ -1521,7 +1521,7 @@ pub mod code_generator_response {
                             >,
                         >::some(v.to_owned_from_source(__buffa_src)?)
                     }
-                    None => ::buffa::MessageField::none(),
+                    ::core::option::Option::None => ::buffa::MessageField::none(),
                 },
                 __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
                 ..::core::default::Default::default()

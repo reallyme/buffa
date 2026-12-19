@@ -55,7 +55,7 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.adapters = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeAdaptersView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -76,7 +76,7 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::FileOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -92,13 +92,13 @@ impl<'a> ::buffa::MessageView<'a> for FileOptionsView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::FileOptions {
             adapters: match self.adapters.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::NativeAdapters,
                         ::buffa::Inline<super::super::NativeAdapters>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
@@ -454,7 +454,7 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::MessageOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -784,7 +784,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::FieldOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -1112,7 +1112,7 @@ impl<'a> ::buffa::MessageView<'a> for OneofOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::OneofOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -1440,7 +1440,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::EnumOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -1768,7 +1768,7 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::EnumValueOptions, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -2220,7 +2220,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeAdaptersView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::NativeAdapters, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -2751,7 +2751,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeErrorMappingView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::NativeErrorMapping, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -3149,7 +3149,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeWireEnumView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::NativeWireEnum, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -3570,7 +3570,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeSelectorVariantView<'a> {
         super::super::NativeSelectorVariant,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -4015,7 +4015,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeNormalizationView<'a> {
         super::super::NativeNormalization,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -4399,7 +4399,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeLegacySelectorView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.wire = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeWireEnumView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -4454,7 +4454,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeLegacySelectorView<'a> {
         super::super::NativeLegacySelector,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -4473,13 +4473,13 @@ impl<'a> ::buffa::MessageView<'a> for NativeLegacySelectorView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::NativeLegacySelector {
             wire: match self.wire.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::NativeWireEnum,
                         ::buffa::Inline<super::super::NativeWireEnum>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             normalizations: self
                 .normalizations
@@ -4976,7 +4976,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.wire = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeWireEnumView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -4997,7 +4997,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.error = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeErrorMappingView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -5025,7 +5025,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.identifier_error = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeErrorMappingView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -5120,7 +5120,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
         super::super::NativeClosedSelector,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -5141,22 +5141,22 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
             file: self.file.to_string(),
             name: self.name.to_string(),
             wire: match self.wire.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::NativeWireEnum,
                         ::buffa::Inline<super::super::NativeWireEnum>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             error: match self.error.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::NativeErrorMapping,
                         ::buffa::Inline<super::super::NativeErrorMapping>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             non_exhaustive: self.non_exhaustive,
             variants: self
@@ -5176,13 +5176,13 @@ impl<'a> ::buffa::MessageView<'a> for NativeClosedSelectorView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             identifier_error: match self.identifier_error.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::NativeErrorMapping,
                         ::buffa::Inline<super::super::NativeErrorMapping>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
@@ -5802,7 +5802,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeFieldSourceView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::NativeFieldSource, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -6214,7 +6214,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadTypeView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::NativePayloadType, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -6656,7 +6656,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadFieldView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.source = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeFieldSourceView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -6677,7 +6677,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadFieldView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.representation = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativePayloadTypeView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -6698,7 +6698,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadFieldView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::NativePayloadField, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -6715,22 +6715,22 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadFieldView<'a> {
         ::core::result::Result::Ok(super::super::NativePayloadField {
             name: self.name.to_string(),
             source: match self.source.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::NativeFieldSource,
                         ::buffa::Inline<super::super::NativeFieldSource>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             representation: match self.representation.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::NativePayloadType,
                         ::buffa::Inline<super::super::NativePayloadType>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
@@ -7201,7 +7201,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::NativePayload, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -7644,7 +7644,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadVariantView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.payload = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativePayloadView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -7679,7 +7679,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadVariantView<'a> {
         super::super::NativePayloadVariant,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -7700,13 +7700,13 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadVariantView<'a> {
             name: self.name.to_string(),
             cases: self.cases.iter().map(|s| s.to_string()).collect(),
             payload: match self.payload.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::NativePayload,
                         ::buffa::Inline<super::super::NativePayload>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
@@ -8175,7 +8175,7 @@ impl<'a> ::buffa::MessageView<'a> for NativePayloadSelectorView<'a> {
         super::super::NativePayloadSelector,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -8648,7 +8648,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeBorrowedSourceView<'a> {
         super::super::NativeBorrowedSource,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -9127,7 +9127,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeBorrowedAdapterView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.source = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::NativeBorrowedSourceView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -9171,7 +9171,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeBorrowedAdapterView<'a> {
         super::super::NativeBorrowedAdapter,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -9192,13 +9192,13 @@ impl<'a> ::buffa::MessageView<'a> for NativeBorrowedAdapterView<'a> {
             file: self.file.to_string(),
             name: self.name.to_string(),
             source: match self.source.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::NativeBorrowedSource,
                         ::buffa::Inline<super::super::NativeBorrowedSource>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             variants: self
                 .variants
@@ -9658,7 +9658,7 @@ impl<'a> ::buffa::MessageView<'a> for NativeCapabilityPortView<'a> {
         super::super::NativeCapabilityPort,
         ::buffa::DecodeError,
     > {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,

@@ -194,7 +194,7 @@ impl<'a> ::buffa::MessageView<'a> for TimestampView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::Timestamp, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,

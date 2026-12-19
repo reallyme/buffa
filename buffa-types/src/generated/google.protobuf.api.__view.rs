@@ -129,7 +129,7 @@ impl<'a> ::buffa::MessageView<'a> for ApiView<'a> {
                     Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
-                    None => {
+                    ::core::option::Option::None => {
                         view.source_context = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::SourceContextView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
@@ -220,7 +220,7 @@ impl<'a> ::buffa::MessageView<'a> for ApiView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::Api, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -248,13 +248,13 @@ impl<'a> ::buffa::MessageView<'a> for ApiView<'a> {
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             version: self.version.to_string(),
             source_context: match self.source_context.as_option() {
-                Some(v) => {
+                ::core::option::Option::Some(v) => {
                     ::buffa::MessageField::<
                         super::super::SourceContext,
                         ::buffa::Inline<super::super::SourceContext>,
                     >::some(v.to_owned_from_source(__buffa_src)?)
                 }
-                None => ::buffa::MessageField::none(),
+                ::core::option::Option::None => ::buffa::MessageField::none(),
             },
             mixins: self
                 .mixins
@@ -857,7 +857,7 @@ impl<'a> ::buffa::MessageView<'a> for MethodView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::Method, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,
@@ -1436,7 +1436,7 @@ impl<'a> ::buffa::MessageView<'a> for MixinView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::Mixin, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,

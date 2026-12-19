@@ -355,10 +355,29 @@ pub(crate) fn reflect_view_impls(
             let number = field.number.unwrap_or(0) as u32;
             let variant = oneof_variant_ident(name);
             let ty = effective_type(ctx, field, features);
+            let f_features = resolve_field(ctx, field, features);
+            let declared = if guarded {
+                inspect_declared_default(
+                    ctx,
+                    field,
+                    ty,
+                    &f_features,
+                    view_scope.current_package,
+                    view_scope.nesting,
+                )?
+            } else {
+                None
+            };
 
             let (active, default) = match ty {
-                Type::TYPE_STRING => (quote! { #vr::String(v) }, quote! { #vr::String("") }),
-                Type::TYPE_BYTES => (quote! { #vr::Bytes(v) }, quote! { #vr::Bytes(&[]) }),
+                Type::TYPE_STRING => {
+                    let default = declared.unwrap_or_else(|| quote! { "" });
+                    (quote! { #vr::String(v) }, quote! { #vr::String(#default) })
+                }
+                Type::TYPE_BYTES => {
+                    let default = declared.unwrap_or_else(|| quote! { &[] });
+                    (quote! { #vr::Bytes(v) }, quote! { #vr::Bytes(#default) })
+                }
                 Type::TYPE_MESSAGE | Type::TYPE_GROUP => {
                     let view_ty = resolve_view_ty_tokens(view_scope, field, &quote! { 'a })?;
                     (
@@ -371,12 +390,15 @@ pub(crate) fn reflect_view_impls(
                     )
                 }
                 Type::TYPE_ENUM => {
-                    let default = enum_default_number(
-                        ctx,
-                        field,
-                        view_scope.current_package,
-                        view_scope.nesting,
-                    )?;
+                    let default = match declared {
+                        Some(default) => default,
+                        None => enum_default_number(
+                            ctx,
+                            field,
+                            view_scope.current_package,
+                            view_scope.nesting,
+                        )?,
+                    };
                     (
                         quote! { #vr::EnumNumber(v.to_i32()) },
                         quote! { #vr::EnumNumber(#default) },
@@ -384,7 +406,7 @@ pub(crate) fn reflect_view_impls(
                 }
                 _ => {
                     let variant_v = scalar_variant(ty);
-                    let def = scalar_default(ty);
+                    let def = declared.unwrap_or_else(|| scalar_default(ty));
                     (
                         quote! { #vr::#variant_v(*v) },
                         quote! { #vr::#variant_v(#def) },

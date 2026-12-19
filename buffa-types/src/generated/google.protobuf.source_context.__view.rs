@@ -61,7 +61,7 @@ impl<'a> ::buffa::MessageView<'a> for SourceContextView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<super::super::SourceContext, ::buffa::DecodeError> {
-        self.to_owned_from_source(None)
+        self.to_owned_from_source(::core::option::Option::None)
     }
     #[allow(
         clippy::useless_conversion,

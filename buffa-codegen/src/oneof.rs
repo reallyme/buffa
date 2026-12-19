@@ -1030,9 +1030,9 @@ pub(crate) fn oneof_variant_deser_arm(
         let set = quote! {
             let __variant = #enum_ident::#variant_ident(#wrapped_v);
             if #result_var.is_some() {
-                return Err(::serde::de::Error::custom(#dup_err_msg));
+                return ::core::result::Result::Err(::serde::de::Error::custom(#dup_err_msg));
             }
-            #result_var = Some(__variant);
+            #result_var = ::core::option::Option::Some(__variant);
         };
         (deser, set)
     } else {
@@ -1088,12 +1088,12 @@ pub(crate) fn oneof_variant_deser_arm(
             }
         };
         let set = quote! {
-            if let Some(v) = v {
+            if let ::core::option::Option::Some(v) = v {
                 let __variant = #enum_ident::#variant_ident(#wrapped_v);
                 if #result_var.is_some() {
-                    return Err(::serde::de::Error::custom(#dup_err_msg));
+                    return ::core::result::Result::Err(::serde::de::Error::custom(#dup_err_msg));
                 }
-                #result_var = Some(__variant);
+                #result_var = ::core::option::Option::Some(__variant);
             }
         };
         (deser, set)
