@@ -1159,19 +1159,34 @@ fn map_merge_arm(
                 dec.read_repeated_with(|(__k,__v)| {
                     ::buffa::map_codec::MapStorage::storage_insert(&mut self.#ident,__k,__v);
                 },|__d| {
-                    let mut __k=::buffa::sensitive::Zeroizing::new(::core::option::Option::None);
-                    let mut __v=::buffa::sensitive::Zeroizing::new(::core::option::Option::None);
+                    let mut __k = ::buffa::sensitive::Slot::new(
+                        ::core::option::Option::None,
+                        ::buffa::sensitive::zeroize_option,
+                    );
+                    let mut __v = ::buffa::sensitive::Slot::new(
+                        ::core::option::Option::None,
+                        ::buffa::sensitive::zeroize_option,
+                    );
                     __d.merge_map_entry(|__d| {
                         while let ::core::option::Option::Some(__n)=__d.read_field_name()? {
                             match __n {
-                                "key"=>{::buffa::sensitive::Zeroize::zeroize(&mut *__k);*__k=::core::option::Option::Some(#key_read);},
-                                "value"=>{::buffa::sensitive::Zeroize::zeroize(&mut *__v);*__v=::core::option::Option::Some(#val_read);},
+                                "key"=>{
+                                    ::buffa::sensitive::zeroize_option(&mut *__k);
+                                    *__k=::core::option::Option::Some(#key_read);
+                                },
+                                "value"=>{
+                                    ::buffa::sensitive::zeroize_option(&mut *__v);
+                                    *__v=::core::option::Option::Some(#val_read);
+                                },
                                 _=>return ::core::result::Result::Err(__d.unknown_field()),
                             }
                         }
                         ::core::result::Result::Ok(())
                     })?;
-                    ::core::result::Result::Ok((__k.take().unwrap_or_default(),__v.take().unwrap_or_default()))
+                    ::core::result::Result::Ok((
+                        __k.into_inner().unwrap_or_default(),
+                        __v.into_inner().unwrap_or_default(),
+                    ))
                 })?;
             }
         });

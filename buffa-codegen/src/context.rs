@@ -1317,7 +1317,14 @@ impl<'a> CodeGenContext<'a> {
             .map_or(crate::BytesRepr::default(), |(_, repr)| repr.clone())
     }
 
-    pub(crate) fn zeroizes_message(&self, msg_fqn: &str) -> bool {
+    /// Whether `msg_fqn` is selected for recursive owned-message cleanup
+    /// (`generate_zeroize` or `zeroize_messages`).
+    ///
+    /// Accepts either leading-dot (`".pkg.Msg"`) or bare (`"pkg.Msg"`) form.
+    /// Downstream generators (such as `connectrpc-codegen`) can call this on a
+    /// [`CodeGenContext::for_generate`] context to match buffa's exact cleanup
+    /// selection.
+    pub fn zeroizes_message(&self, msg_fqn: &str) -> bool {
         let dotted = if msg_fqn.starts_with('.') {
             Cow::Borrowed(msg_fqn)
         } else {
@@ -1397,7 +1404,13 @@ impl<'a> CodeGenContext<'a> {
     /// would encode the guarded owner into ordinary, clonable `Bytes`.
     /// Containers of a selected message are selected too, so their handles
     /// do not retain the same wire bytes.
-    pub(crate) fn borrowed_views_only(&self, msg_fqn: &str) -> bool {
+    ///
+    /// Accepts either leading-dot (`".pkg.Msg"`) or bare (`"pkg.Msg"`) form.
+    /// Downstream service generators (such as `connectrpc-codegen`) can query
+    /// this to select a guarded view path (`GuardedOwnedView`) or emit an
+    /// incompatibility error instead of referencing a missing `HasMessageView`
+    /// impl.
+    pub fn borrowed_views_only(&self, msg_fqn: &str) -> bool {
         if self.config.borrowed_views_only_in.is_empty()
             && !self.config.generate_zeroize
             && self.config.zeroize_messages.is_empty()
@@ -1421,7 +1434,11 @@ impl<'a> CodeGenContext<'a> {
         }
     }
 
-    pub(crate) fn denies_view_json(&self, msg_fqn: &str) -> bool {
+    /// Whether JSON serialization of the generated view for `msg_fqn` is
+    /// denied (`deny_view_json`, including transitive parents).
+    ///
+    /// Accepts either leading-dot (`".pkg.Msg"`) or bare (`"pkg.Msg"`) form.
+    pub fn denies_view_json(&self, msg_fqn: &str) -> bool {
         if self.config.deny_view_json.is_empty() {
             return false;
         }

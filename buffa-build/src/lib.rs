@@ -2839,21 +2839,38 @@ impl Config {
                     },
                     self.codegen_config.reflect_feature_gate(),
                 );
-                // Keep the tree's `// @generated` marker on line 1 —
-                // first-line generated-file detection (rustfmt's five-line
-                // window, diff-collapse heuristics) misses a mid-file marker —
-                // and put the shared root module between the header and the
-                // `include!` items. This relies on `generate_include_file`
-                // passing `emit_inner_allow = false`: an inner `#![allow]` on
-                // the tree's second line would be illegal after an outer item.
-                let (header, items) = tree
-                    .split_once('\n')
-                    .expect("generate_module_tree output starts with a header line");
+                // Keep the tree's leading `//` generated header lines together
+                // at the top of the file — first-line generated-file detection
+                // (rustfmt's five-line window, diff-collapse heuristics) misses
+                // a mid-file marker, and splitting on the first `\n` alone
+                // would separate a multi-line header (e.g. `// @generated` +
+                // `// Modified by ...`). Put the shared root module right after
+                // the header comment block and before the `include!` items.
+                // This relies on `generate_include_file` passing
+                // `emit_inner_allow = false`: an inner `#![allow]` after an
+                // outer item would be illegal.
+                let mut split_at = 0;
+                for line in tree.split_inclusive('\n') {
+                    if line.starts_with("//") {
+                        split_at += line.len();
+                    } else {
+                        break;
+                    }
+                }
+                let (header, items) = if split_at > 0 {
+                    tree.split_at(split_at)
+                } else {
+                    let (first, rest) = tree
+                        .split_once('\n')
+                        .expect("generate_module_tree output starts with a header line");
+                    (first, rest)
+                };
                 debug_assert!(
                     !items.trim_start().starts_with("#!["),
                     "shared root module cannot precede an inner attribute"
                 );
-                format!("{header}\n{root}{items}")
+                let sep = if header.ends_with('\n') { "" } else { "\n" };
+                format!("{header}{sep}{root}{items}")
             } else {
                 tree
             };

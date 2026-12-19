@@ -485,18 +485,18 @@ impl<'de> serde::de::DeserializeSeed<'de> for StringKeySeed {
     }
 }
 
-/// `DeserializeSeed` that classifies a JSON object key string via `F` directly
-/// from a borrowed `&str`, avoiding per-key `String` heap allocations while
-/// redacting non-string keys and wiping owned tokens under `zeroize`.
+/// `DeserializeSeed` that classifies a JSON object key string via a stateless
+/// classifier `fn(&str) -> T`, avoiding per-key `String` heap allocations
+/// while redacting non-string keys and wiping owned tokens under `zeroize`.
 #[doc(hidden)]
-pub struct FieldKeySeed<F>(pub F);
+pub struct FieldKeySeed<T>(pub fn(&str) -> T);
 
-impl<'de, T, F: FnOnce(&str) -> T> serde::de::DeserializeSeed<'de> for FieldKeySeed<F> {
+impl<'de, T> serde::de::DeserializeSeed<'de> for FieldKeySeed<T> {
     type Value = T;
 
     fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<T, D::Error> {
-        struct Vis<F>(F);
-        impl<'de, T, F: FnOnce(&str) -> T> serde::de::Visitor<'de> for Vis<F> {
+        struct Vis<T>(fn(&str) -> T);
+        impl<'de, T> serde::de::Visitor<'de> for Vis<T> {
             type Value = T;
 
             fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {

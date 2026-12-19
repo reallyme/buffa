@@ -380,7 +380,7 @@ fn collect_variant_info(
             // Encode/size/JSON-serialize all take &[u8] so Bytes deref-coerces
             // without codegen changes; only decode and JSON-deser need an
             // explicit Vec<u8>→Bytes conversion (see oneof_merge_arm and
-            // oneof_variant_deser_arm).
+            // oneof_variant_deser_body).
             // Oneof enums live at `__buffa::oneof::<msg_path>::`, which is
             // `2 + (msg_nesting + 1)` levels below the package root
             // (sentinel + `oneof` + one snake-case segment per message in
@@ -641,6 +641,13 @@ pub fn generate_oneof_enum(
     } else {
         quote! {}
     };
+    let oneof_fields: Vec<&FieldDescriptorProto> = msg
+        .field
+        .iter()
+        .filter(|f| f.oneof_index == Some(idx as i32) && !f.proto3_optional.unwrap_or(false))
+        .collect();
+    let deprecated_allow =
+        crate::sensitive::oneof_deprecated_allow(ctx, msg, proto_fqn, oneof_name, &oneof_fields);
     let guarded_arbitrary = if ctx.config.generate_arbitrary && ctx.zeroizes_message(proto_fqn) {
         let last = variants_info
             .len()
@@ -669,7 +676,7 @@ pub fn generate_oneof_enum(
                     _ => ::core::result::Result::Err(::arbitrary::Error::IncorrectFormat),
                 }
             },
-            &quote! {},
+            &deprecated_allow,
         )
     } else {
         quote! {}
@@ -769,6 +776,7 @@ pub fn generate_oneof_enum(
                 variant.is_boxed && matches!(variant.pointer_repr, crate::PointerRepr::Box),
             )
         }),
+        &deprecated_allow,
     );
     Ok(quote! {
         #oneof_doc
@@ -841,7 +849,7 @@ fn generate_oneof_serialize(
             // serialize(&self, ..) { match self { .. } } }`, so `Self`
             // resolves to the oneof enum and is the idiomatic spelling
             // (rustc's `clippy::use_self` flags the qualified form).
-            // Contrast `oneof_variant_deser_arm` below, whose constructor
+            // Contrast `oneof_variant_deser_body` below, whose constructor
             // calls run inside the *message*'s Deserialize impl where
             // `Self` would be wrong.
             if v.is_null_value {
@@ -953,7 +961,7 @@ impl OneofVariantDeserInput<'_> {
     /// Read by the caller assembling a strict terminal arm under
     /// [`CodeGenConfig::deny_unknown_json_fields`](crate::CodeGenConfig::deny_unknown_json_fields),
     /// so the diagnostic names exactly the set the arms accept. Kept next to
-    /// [`oneof_variant_deser_arm`], which decides one pattern or two from the
+    /// [`oneof_variant_deser_body`] callers, which decide one pattern or two from the
     /// same comparison, so the two cannot disagree.
     pub(crate) fn accepted_keys(&self) -> Vec<String> {
         if self.json_name == self.proto_name {
@@ -974,7 +982,7 @@ impl OneofVariantDeserInput<'_> {
 /// - Helper path dispatch (for types needing serde helpers like int64)
 /// - NullableDeserializeSeed wrapping (null -> variant not set)
 /// - Duplicate oneof field detection
-pub(crate) fn oneof_variant_deser_arm(
+pub(crate) fn oneof_variant_deser_body(
     input: &OneofVariantDeserInput<'_>,
 ) -> Result<TokenStream, CodeGenError> {
     let OneofVariantDeserInput {
@@ -1099,13 +1107,9 @@ pub(crate) fn oneof_variant_deser_arm(
         (deser, set)
     };
 
-    // Accept both json_name and proto_name.
-    let patterns = input.accepted_keys();
     Ok(quote! {
-        #(#patterns)|* => {
-            #deser
-            #set_result
-        }
+        #deser
+        #set_result
     })
 }
 

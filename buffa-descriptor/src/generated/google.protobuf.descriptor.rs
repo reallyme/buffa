@@ -501,7 +501,7 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
             ) -> ::core::result::Result<FileDescriptorSet, __A::Error> {
                 let mut __f_file: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<FileDescriptorProto>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -516,7 +516,7 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorSet {
                     }
                     match key.as_str() {
                         "file" => {
-                            __f_file = Some({
+                            __f_file = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<FileDescriptorProto>;
@@ -3187,16 +3187,16 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
             ) -> ::core::result::Result<ExtensionRangeOptions, __A::Error> {
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_declaration: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<extension_range_options::Declaration>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_features: ::core::option::Option<
                     ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_verification: ::core::option::Option<
                     ::core::option::Option<extension_range_options::VerificationState>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -3211,7 +3211,7 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                     }
                     match key.as_str() {
                         "uninterpretedOption" | "uninterpreted_option" => {
-                            __f_uninterpreted_option = Some({
+                            __f_uninterpreted_option = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
@@ -3229,7 +3229,7 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                             });
                         }
                         "declaration" => {
-                            __f_declaration = Some({
+                            __f_declaration = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<
@@ -3251,7 +3251,7 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                             });
                         }
                         "features" => {
-                            __f_features = Some(
+                            __f_features = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -3262,7 +3262,7 @@ impl<'de> ::serde::Deserialize<'de> for ExtensionRangeOptions {
                             );
                         }
                         "verification" => {
-                            __f_verification = Some({
+                            __f_verification = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8164,67 +8164,67 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
             ) -> ::core::result::Result<FileOptions, __A::Error> {
                 let mut __f_java_package: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_java_outer_classname: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_java_multiple_files: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_java_generate_equals_and_hash: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_java_string_check_utf8: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_optimize_for: ::core::option::Option<
                     ::core::option::Option<file_options::OptimizeMode>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_go_package: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_cc_generic_services: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_java_generic_services: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_py_generic_services: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_deprecated: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_cc_enable_arenas: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_objc_class_prefix: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_csharp_namespace: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_swift_prefix: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_php_class_prefix: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_php_namespace: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_php_metadata_namespace: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_ruby_package: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_features: ::core::option::Option<
                     ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -8239,7 +8239,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                     }
                     match key.as_str() {
                         "javaPackage" | "java_package" => {
-                            __f_java_package = Some({
+                            __f_java_package = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8259,7 +8259,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "javaOuterClassname" | "java_outer_classname" => {
-                            __f_java_outer_classname = Some({
+                            __f_java_outer_classname = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8279,7 +8279,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "javaMultipleFiles" | "java_multiple_files" => {
-                            __f_java_multiple_files = Some({
+                            __f_java_multiple_files = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -8298,7 +8298,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                         }
                         "javaGenerateEqualsAndHash"
                         | "java_generate_equals_and_hash" => {
-                            __f_java_generate_equals_and_hash = Some({
+                            __f_java_generate_equals_and_hash = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -8316,7 +8316,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "javaStringCheckUtf8" | "java_string_check_utf8" => {
-                            __f_java_string_check_utf8 = Some({
+                            __f_java_string_check_utf8 = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -8334,7 +8334,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "optimizeFor" | "optimize_for" => {
-                            __f_optimize_for = Some({
+                            __f_optimize_for = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8354,7 +8354,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "goPackage" | "go_package" => {
-                            __f_go_package = Some({
+                            __f_go_package = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8374,7 +8374,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "ccGenericServices" | "cc_generic_services" => {
-                            __f_cc_generic_services = Some({
+                            __f_cc_generic_services = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -8392,7 +8392,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "javaGenericServices" | "java_generic_services" => {
-                            __f_java_generic_services = Some({
+                            __f_java_generic_services = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -8410,7 +8410,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "pyGenericServices" | "py_generic_services" => {
-                            __f_py_generic_services = Some({
+                            __f_py_generic_services = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -8428,7 +8428,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "deprecated" => {
-                            __f_deprecated = Some({
+                            __f_deprecated = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -8446,7 +8446,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "ccEnableArenas" | "cc_enable_arenas" => {
-                            __f_cc_enable_arenas = Some({
+                            __f_cc_enable_arenas = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -8464,7 +8464,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "objcClassPrefix" | "objc_class_prefix" => {
-                            __f_objc_class_prefix = Some({
+                            __f_objc_class_prefix = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8484,7 +8484,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "csharpNamespace" | "csharp_namespace" => {
-                            __f_csharp_namespace = Some({
+                            __f_csharp_namespace = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8504,7 +8504,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "swiftPrefix" | "swift_prefix" => {
-                            __f_swift_prefix = Some({
+                            __f_swift_prefix = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8524,7 +8524,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "phpClassPrefix" | "php_class_prefix" => {
-                            __f_php_class_prefix = Some({
+                            __f_php_class_prefix = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8544,7 +8544,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "phpNamespace" | "php_namespace" => {
-                            __f_php_namespace = Some({
+                            __f_php_namespace = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8564,7 +8564,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "phpMetadataNamespace" | "php_metadata_namespace" => {
-                            __f_php_metadata_namespace = Some({
+                            __f_php_metadata_namespace = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8584,7 +8584,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "rubyPackage" | "ruby_package" => {
-                            __f_ruby_package = Some({
+                            __f_ruby_package = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -8604,7 +8604,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             });
                         }
                         "features" => {
-                            __f_features = Some(
+                            __f_features = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -8615,7 +8615,7 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
                             );
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
-                            __f_uninterpreted_option = Some({
+                            __f_uninterpreted_option = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
@@ -9477,25 +9477,25 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
             ) -> ::core::result::Result<MessageOptions, __A::Error> {
                 let mut __f_message_set_wire_format: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_no_standard_descriptor_accessor: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_deprecated: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_map_entry: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_deprecated_legacy_json_field_conflicts: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_features: ::core::option::Option<
                     ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -9510,7 +9510,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                     }
                     match key.as_str() {
                         "messageSetWireFormat" | "message_set_wire_format" => {
-                            __f_message_set_wire_format = Some({
+                            __f_message_set_wire_format = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -9529,7 +9529,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                         }
                         "noStandardDescriptorAccessor"
                         | "no_standard_descriptor_accessor" => {
-                            __f_no_standard_descriptor_accessor = Some({
+                            __f_no_standard_descriptor_accessor = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -9547,7 +9547,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                             });
                         }
                         "deprecated" => {
-                            __f_deprecated = Some({
+                            __f_deprecated = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -9565,7 +9565,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                             });
                         }
                         "mapEntry" | "map_entry" => {
-                            __f_map_entry = Some({
+                            __f_map_entry = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -9584,7 +9584,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                         }
                         "deprecatedLegacyJsonFieldConflicts"
                         | "deprecated_legacy_json_field_conflicts" => {
-                            __f_deprecated_legacy_json_field_conflicts = Some({
+                            __f_deprecated_legacy_json_field_conflicts = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -9602,7 +9602,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                             });
                         }
                         "features" => {
-                            __f_features = Some(
+                            __f_features = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -9613,7 +9613,7 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
                             );
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
-                            __f_uninterpreted_option = Some({
+                            __f_uninterpreted_option = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
@@ -10718,45 +10718,45 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
             ) -> ::core::result::Result<FieldOptions, __A::Error> {
                 let mut __f_ctype: ::core::option::Option<
                     ::core::option::Option<field_options::CType>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_packed: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_jstype: ::core::option::Option<
                     ::core::option::Option<field_options::JSType>,
-                > = None;
-                let mut __f_lazy: ::core::option::Option<::core::option::Option<bool>> = None;
+                > = ::core::option::Option::None;
+                let mut __f_lazy: ::core::option::Option<::core::option::Option<bool>> = ::core::option::Option::None;
                 let mut __f_unverified_lazy: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_deprecated: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
-                let mut __f_weak: ::core::option::Option<::core::option::Option<bool>> = None;
+                > = ::core::option::Option::None;
+                let mut __f_weak: ::core::option::Option<::core::option::Option<bool>> = ::core::option::Option::None;
                 let mut __f_debug_redact: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_retention: ::core::option::Option<
                     ::core::option::Option<field_options::OptionRetention>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_targets: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<field_options::OptionTargetType>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_edition_defaults: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<field_options::EditionDefault>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_features: ::core::option::Option<
                     ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_feature_support: ::core::option::Option<
                     ::buffa::MessageField<
                         field_options::FeatureSupport,
                         ::buffa::Inline<field_options::FeatureSupport>,
                     >,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -10771,7 +10771,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                     }
                     match key.as_str() {
                         "ctype" => {
-                            __f_ctype = Some({
+                            __f_ctype = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<field_options::CType>;
@@ -10789,7 +10789,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "packed" => {
-                            __f_packed = Some({
+                            __f_packed = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -10807,7 +10807,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "jstype" => {
-                            __f_jstype = Some({
+                            __f_jstype = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<field_options::JSType>;
@@ -10825,7 +10825,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "lazy" => {
-                            __f_lazy = Some({
+                            __f_lazy = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -10843,7 +10843,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "unverifiedLazy" | "unverified_lazy" => {
-                            __f_unverified_lazy = Some({
+                            __f_unverified_lazy = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -10861,7 +10861,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "deprecated" => {
-                            __f_deprecated = Some({
+                            __f_deprecated = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -10879,7 +10879,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "weak" => {
-                            __f_weak = Some({
+                            __f_weak = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -10897,7 +10897,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "debugRedact" | "debug_redact" => {
-                            __f_debug_redact = Some({
+                            __f_debug_redact = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -10915,7 +10915,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "retention" => {
-                            __f_retention = Some({
+                            __f_retention = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -10935,7 +10935,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "targets" => {
-                            __f_targets = Some({
+                            __f_targets = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<
@@ -10955,7 +10955,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "editionDefaults" | "edition_defaults" => {
-                            __f_edition_defaults = Some({
+                            __f_edition_defaults = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<
@@ -10975,7 +10975,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             });
                         }
                         "features" => {
-                            __f_features = Some(
+                            __f_features = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -10986,7 +10986,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             );
                         }
                         "featureSupport" | "feature_support" => {
-                            __f_feature_support = Some(
+                            __f_feature_support = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -10997,7 +10997,7 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
                             );
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
-                            __f_uninterpreted_option = Some({
+                            __f_uninterpreted_option = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
@@ -12528,10 +12528,10 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
             ) -> ::core::result::Result<OneofOptions, __A::Error> {
                 let mut __f_features: ::core::option::Option<
                     ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -12546,7 +12546,7 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
                     }
                     match key.as_str() {
                         "features" => {
-                            __f_features = Some(
+                            __f_features = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -12557,7 +12557,7 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
                             );
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
-                            __f_uninterpreted_option = Some({
+                            __f_uninterpreted_option = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
@@ -13117,19 +13117,19 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
             ) -> ::core::result::Result<EnumOptions, __A::Error> {
                 let mut __f_allow_alias: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_deprecated: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_deprecated_legacy_json_field_conflicts: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_features: ::core::option::Option<
                     ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -13144,7 +13144,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                     }
                     match key.as_str() {
                         "allowAlias" | "allow_alias" => {
-                            __f_allow_alias = Some({
+                            __f_allow_alias = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -13162,7 +13162,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                             });
                         }
                         "deprecated" => {
-                            __f_deprecated = Some({
+                            __f_deprecated = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -13181,7 +13181,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                         }
                         "deprecatedLegacyJsonFieldConflicts"
                         | "deprecated_legacy_json_field_conflicts" => {
-                            __f_deprecated_legacy_json_field_conflicts = Some({
+                            __f_deprecated_legacy_json_field_conflicts = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -13199,7 +13199,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                             });
                         }
                         "features" => {
-                            __f_features = Some(
+                            __f_features = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -13210,7 +13210,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
                             );
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
-                            __f_uninterpreted_option = Some({
+                            __f_uninterpreted_option = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
@@ -13769,22 +13769,22 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
             ) -> ::core::result::Result<EnumValueOptions, __A::Error> {
                 let mut __f_deprecated: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_features: ::core::option::Option<
                     ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_debug_redact: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_feature_support: ::core::option::Option<
                     ::buffa::MessageField<
                         field_options::FeatureSupport,
                         ::buffa::Inline<field_options::FeatureSupport>,
                     >,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -13799,7 +13799,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                     }
                     match key.as_str() {
                         "deprecated" => {
-                            __f_deprecated = Some({
+                            __f_deprecated = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -13817,7 +13817,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                             });
                         }
                         "features" => {
-                            __f_features = Some(
+                            __f_features = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -13828,7 +13828,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                             );
                         }
                         "debugRedact" | "debug_redact" => {
-                            __f_debug_redact = Some({
+                            __f_debug_redact = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -13846,7 +13846,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                             });
                         }
                         "featureSupport" | "feature_support" => {
-                            __f_feature_support = Some(
+                            __f_feature_support = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -13857,7 +13857,7 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
                             );
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
-                            __f_uninterpreted_option = Some({
+                            __f_uninterpreted_option = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
@@ -14322,13 +14322,13 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
             ) -> ::core::result::Result<ServiceOptions, __A::Error> {
                 let mut __f_features: ::core::option::Option<
                     ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_deprecated: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -14343,7 +14343,7 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                     }
                     match key.as_str() {
                         "features" => {
-                            __f_features = Some(
+                            __f_features = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -14354,7 +14354,7 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                             );
                         }
                         "deprecated" => {
-                            __f_deprecated = Some({
+                            __f_deprecated = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -14372,7 +14372,7 @@ impl<'de> ::serde::Deserialize<'de> for ServiceOptions {
                             });
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
-                            __f_uninterpreted_option = Some({
+                            __f_uninterpreted_option = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
@@ -14892,16 +14892,16 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
             ) -> ::core::result::Result<MethodOptions, __A::Error> {
                 let mut __f_deprecated: ::core::option::Option<
                     ::core::option::Option<bool>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_idempotency_level: ::core::option::Option<
                     ::core::option::Option<method_options::IdempotencyLevel>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_features: ::core::option::Option<
                     ::buffa::MessageField<FeatureSet, ::buffa::Inline<FeatureSet>>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_uninterpreted_option: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<UninterpretedOption>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -14916,7 +14916,7 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                     }
                     match key.as_str() {
                         "deprecated" => {
-                            __f_deprecated = Some({
+                            __f_deprecated = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<bool>;
@@ -14934,7 +14934,7 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                             });
                         }
                         "idempotencyLevel" | "idempotency_level" => {
-                            __f_idempotency_level = Some({
+                            __f_idempotency_level = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -14954,7 +14954,7 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                             });
                         }
                         "features" => {
-                            __f_features = Some(
+                            __f_features = ::core::option::Option::Some(
                                 map
                                     .next_value::<
                                         ::buffa::MessageField<
@@ -14965,7 +14965,7 @@ impl<'de> ::serde::Deserialize<'de> for MethodOptions {
                             );
                         }
                         "uninterpretedOption" | "uninterpreted_option" => {
-                            __f_uninterpreted_option = Some({
+                            __f_uninterpreted_option = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<UninterpretedOption>;
@@ -16542,30 +16542,30 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
             ) -> ::core::result::Result<FeatureSet, __A::Error> {
                 let mut __f_field_presence: ::core::option::Option<
                     ::core::option::Option<feature_set::FieldPresence>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_enum_type: ::core::option::Option<
                     ::core::option::Option<feature_set::EnumType>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_repeated_field_encoding: ::core::option::Option<
                     ::core::option::Option<feature_set::RepeatedFieldEncoding>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_utf8_validation: ::core::option::Option<
                     ::core::option::Option<feature_set::Utf8Validation>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_message_encoding: ::core::option::Option<
                     ::core::option::Option<feature_set::MessageEncoding>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_json_format: ::core::option::Option<
                     ::core::option::Option<feature_set::JsonFormat>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_enforce_naming_style: ::core::option::Option<
                     ::core::option::Option<feature_set::EnforceNamingStyle>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __f_default_symbol_visibility: ::core::option::Option<
                     ::core::option::Option<
                         feature_set::visibility_feature::DefaultSymbolVisibility,
                     >,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -16580,7 +16580,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                     }
                     match key.as_str() {
                         "fieldPresence" | "field_presence" => {
-                            __f_field_presence = Some({
+                            __f_field_presence = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -16600,7 +16600,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                             });
                         }
                         "enumType" | "enum_type" => {
-                            __f_enum_type = Some({
+                            __f_enum_type = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<feature_set::EnumType>;
@@ -16618,7 +16618,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                             });
                         }
                         "repeatedFieldEncoding" | "repeated_field_encoding" => {
-                            __f_repeated_field_encoding = Some({
+                            __f_repeated_field_encoding = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -16638,7 +16638,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                             });
                         }
                         "utf8Validation" | "utf8_validation" => {
-                            __f_utf8_validation = Some({
+                            __f_utf8_validation = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -16658,7 +16658,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                             });
                         }
                         "messageEncoding" | "message_encoding" => {
-                            __f_message_encoding = Some({
+                            __f_message_encoding = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -16678,7 +16678,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                             });
                         }
                         "jsonFormat" | "json_format" => {
-                            __f_json_format = Some({
+                            __f_json_format = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -16698,7 +16698,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                             });
                         }
                         "enforceNamingStyle" | "enforce_naming_style" => {
-                            __f_enforce_naming_style = Some({
+                            __f_enforce_naming_style = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -16718,7 +16718,7 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSet {
                             });
                         }
                         "defaultSymbolVisibility" | "default_symbol_visibility" => {
-                            __f_default_symbol_visibility = Some({
+                            __f_default_symbol_visibility = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::core::option::Option<
@@ -18704,7 +18704,7 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
             ) -> ::core::result::Result<SourceCodeInfo, __A::Error> {
                 let mut __f_location: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<source_code_info::Location>,
-                > = None;
+                > = ::core::option::Option::None;
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField> = ::buffa::alloc::vec::Vec::new();
                 while let ::core::option::Option::Some(key) = map
                     .next_key_seed(::buffa::json_helpers::StringKeySeed)?
@@ -18719,7 +18719,7 @@ impl<'de> ::serde::Deserialize<'de> for SourceCodeInfo {
                     }
                     match key.as_str() {
                         "location" => {
-                            __f_location = Some({
+                            __f_location = ::core::option::Option::Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<

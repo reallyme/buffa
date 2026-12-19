@@ -178,11 +178,35 @@ pub(crate) fn message_impl(
     })
 }
 
+/// `#[allow(deprecated)]` when a oneof enum or any of its variants (or their
+/// referenced types) is deprecated.
+pub(crate) fn oneof_deprecated_allow(
+    ctx: &CodeGenContext<'_>,
+    msg: &DescriptorProto,
+    proto_fqn: &str,
+    oneof_name: &str,
+    fields: &[&crate::generated::descriptor::FieldDescriptorProto],
+) -> TokenStream {
+    let any_deprecated = fields.iter().any(|field| {
+        let name = field.name.as_deref().unwrap_or_default();
+        let variant_fqn = format!("{proto_fqn}.{oneof_name}.{name}");
+        let field_fqn = format!("{proto_fqn}.{name}");
+        crate::message::field_is_deprecated(ctx, field, &variant_fqn)
+            || crate::message::field_is_deprecated(ctx, field, &field_fqn)
+    });
+    if any_deprecated {
+        quote! { #[allow(deprecated)] }
+    } else {
+        crate::message::deprecated_field_allow(ctx, msg, proto_fqn)
+    }
+}
+
 pub(crate) fn oneof_impl(
     ctx: &CodeGenContext<'_>,
     proto_fqn: &str,
     name: &Ident,
     variants: impl Iterator<Item = (Ident, bool)>,
+    allow: &TokenStream,
 ) -> TokenStream {
     if !ctx.zeroizes_message(proto_fqn) {
         return quote! {};
@@ -197,6 +221,7 @@ pub(crate) fn oneof_impl(
         })
         .collect();
     quote! {
+        #allow
         impl ::buffa::sensitive::Zeroize for #name {
             fn zeroize(&mut self) { match self { #(#arms)* } }
         }
@@ -276,6 +301,11 @@ pub(crate) fn view_impl(
             clear_stmts.push(quote! { ::buffa::sensitive::zeroize_option(&mut self.#ident); });
         }
     }
+    // Clear hidden proto2/editions required-field presence bitmasks so
+    // `has_<required>()` returns `false` after `view.zeroize()`.
+    for word in crate::view::required_seen_word_idents(scope, msg) {
+        clear_stmts.push(quote! { ::buffa::sensitive::Zeroize::zeroize(&mut self.#word); });
+    }
     let checks = if child_checks.is_empty() {
         quote! {}
     } else {
@@ -299,6 +329,8 @@ pub(crate) fn view_impl(
 
 pub(crate) fn view_oneof_impl(
     scope: MessageScope<'_>,
+    msg: &DescriptorProto,
+    oneof_name: &str,
     fields: &[&crate::generated::descriptor::FieldDescriptorProto],
     name: &Ident,
     generics: &TokenStream,
@@ -317,7 +349,9 @@ pub(crate) fn view_oneof_impl(
             _ => quote! { Self::#variant(value) => ::buffa::sensitive::Zeroize::zeroize(value), },
         })
     }).collect::<Result<Vec<TokenStream>, CodeGenError>>()?;
+    let allow = oneof_deprecated_allow(scope.ctx, msg, scope.proto_fqn, oneof_name, fields);
     Ok(quote! {
+        #allow
         impl #generics ::buffa::sensitive::Zeroize for #name #generics {
             fn zeroize(&mut self) { match self { #(#arms)* } }
         }

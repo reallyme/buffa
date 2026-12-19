@@ -700,3 +700,82 @@ fn guarded_inspect_oneofs_use_declared_defaults_and_scope_element_impls() {
         "missing qualified Option::None in to_owned_message:\n{code}"
     );
 }
+
+#[test]
+fn guarded_views_zeroize_required_bits_and_guarded_json_uses_field_key_seed() {
+    use crate::generated::descriptor::FieldOptions;
+
+    let mut file = FileDescriptorProto {
+        name: Some("guarded_extras.proto".into()),
+        package: Some("guarded_extras".into()),
+        syntax: Some("proto2".into()),
+        ..Default::default()
+    };
+    let req = make_field("token", 1, Label::LABEL_REQUIRED, Type::TYPE_INT32);
+    let mut dep_oneof = make_field("legacy", 2, Label::LABEL_OPTIONAL, Type::TYPE_INT32);
+    dep_oneof.oneof_index = Some(0);
+    dep_oneof.options = buffa::MessageField::some(FieldOptions {
+        deprecated: Some(true),
+        ..Default::default()
+    });
+    file.message_type.push(DescriptorProto {
+        name: Some("Envelope".into()),
+        field: vec![req, dep_oneof],
+        oneof_decl: vec![OneofDescriptorProto {
+            name: Some("choice".into()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+
+    let config = CodeGenConfig {
+        preserve_unknown_fields: false,
+        generate_views: true,
+        generate_json: true,
+        generate_text: true,
+        generate_arbitrary: true,
+        zeroize_messages: vec![".guarded_extras.Envelope".into()],
+        ..Default::default()
+    };
+
+    // Public CodeGenContext queries work for downstream service generators.
+    let ctx = crate::context::CodeGenContext::for_generate(
+        core::slice::from_ref(&file),
+        &["guarded_extras.proto".into()],
+        &config,
+    );
+    assert!(ctx.zeroizes_message("guarded_extras.Envelope"));
+    assert!(ctx.borrowed_views_only(".guarded_extras.Envelope"));
+    assert!(!ctx.denies_view_json("guarded_extras.Envelope"));
+
+    let code = joined(&generate(&[file], &["guarded_extras.proto".into()], &config).unwrap());
+    // Low 3: Hidden required-seen bitmask is zeroized on guarded views.
+    assert!(
+        code.contains("::buffa::sensitive::Zeroize::zeroize(&mut self.__buffa_required_seen_0)"),
+        "missing __buffa_required_seen_0 zeroize:\n{code}"
+    );
+    // Low 4: Guarded JSON Deserialize classifies keys via FieldKeySeed (no StringKeySeed).
+    assert!(
+        code.contains("::buffa::json_helpers::FieldKeySeed("),
+        "missing FieldKeySeed in guarded Deserialize:\n{code}"
+    );
+    assert!(
+        !code.contains("StringKeySeed"),
+        "unexpected StringKeySeed in guarded message:\n{code}"
+    );
+    // Low 6b: Deprecated oneof variants get #[allow(deprecated)] on owned + view Zeroize and GuardedArbitrary.
+    let compact: String = code.split_whitespace().collect();
+    assert_eq!(
+        compact
+            .matches("#[allow(deprecated)]impl::buffa::sensitive::ZeroizeforChoice")
+            .count(),
+        2,
+        "missing #[allow(deprecated)] on owned and view oneof Zeroize:\n{code}"
+    );
+    assert!(
+        compact.contains(
+            "#[cfg(feature=\"arbitrary\")]#[allow(deprecated)]impl<'a>::buffa::sensitive::GuardedArbitrary<'a>forChoice"
+        ),
+        "missing #[allow(deprecated)] on GuardedArbitrary:\n{code}"
+    );
+}

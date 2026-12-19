@@ -1240,7 +1240,7 @@ fn generate_custom_deserialize(
         ..
     } = scope;
     let mut field_vars = Vec::new();
-    let mut match_arms = Vec::new();
+    let mut match_arms: Vec<DeserArm> = Vec::new();
     let mut field_inits = Vec::new();
     // Every JSON key the arms below accept, in arm order.
     let mut accepted_keys: Vec<String> = Vec::new();
@@ -1372,14 +1372,6 @@ fn generate_custom_deserialize(
         quote! { _ => { map.next_value::<::serde::de::IgnoredAny>()?; } }
     };
 
-    // Unknown field names are untrusted data too. Keep the visitor's owned
-    // copy under cleanup even when strict rejection returns immediately.
-    let guard_key = if guarded {
-        quote! { let key = ::buffa::sensitive::Zeroizing::new(key); }
-    } else {
-        quote! {}
-    };
-
     // `serde_json`'s `arbitrary_precision` feature hands a number to
     // `deserialize_any` as a map under this key. Reject it as a number, as
     // `deserialize_map` does. A field name derived from a `.proto`
@@ -1387,45 +1379,116 @@ fn generate_custom_deserialize(
     let has_number_key = accepted_keys
         .iter()
         .any(|key| key == "$serde_json::private::Number");
+    let number_err = quote! {
+        ::core::result::Result::Err(
+            <__A::Error as ::serde::de::Error>::invalid_type(
+                ::serde::de::Unexpected::Other("number"),
+                &self,
+            ),
+        )
+    };
     let number_key = if has_number_key {
         quote! {}
     } else {
         quote! {
             if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
-                return ::core::result::Result::Err(
-                    <__A::Error as ::serde::de::Error>::invalid_type(
-                        ::serde::de::Unexpected::Other("number"),
-                        &self,
-                    ),
-                );
+                return #number_err;
             }
         }
     };
 
-    let read_fields = if match_arms.is_empty() && ext_arm.is_empty() {
-        if scope.deny_unknown_json_fields() {
-            // An empty strict message can only accept an empty object. A loop
-            // whose sole branch returns would trigger clippy::never_loop.
-            if guarded {
+    let read_fields = if guarded && ext_arm.is_empty() {
+        // Guarded messages classify field names directly from borrowed `&str`
+        // via `FieldKeySeed`, avoiding per-key `String` heap allocations while
+        // still wiping owned tokens and redacting non-string keys.
+        if match_arms.is_empty() {
+            if scope.deny_unknown_json_fields() {
                 quote! {
-                    if let ::core::option::Option::Some(key) = map.next_key_seed(::buffa::json_helpers::StringKeySeed)? {
-                        #guard_key
-                        #number_key
+                    if let ::core::option::Option::Some(__is_num) = map.next_key_seed(
+                        ::buffa::json_helpers::FieldKeySeed(|__k: &str| __k == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY)
+                    )? {
+                        if __is_num {
+                            return #number_err;
+                        }
                         return ::core::result::Result::Err(#unknown_error);
                     }
                 }
             } else {
                 quote! {
-                    if let ::core::option::Option::Some(key) = map.next_key_seed(::buffa::json_helpers::StringKeySeed)? {
-                        #number_key
-                        return ::core::result::Result::Err(<__A::Error as ::serde::de::Error>::unknown_field(&key,&[]));
+                    while let ::core::option::Option::Some(__is_num) = map.next_key_seed(
+                        ::buffa::json_helpers::FieldKeySeed(|__k: &str| __k == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY)
+                    )? {
+                        if __is_num {
+                            return #number_err;
+                        }
+                        map.next_value::<::serde::de::IgnoredAny>()?;
                     }
+                }
+            }
+        } else {
+            let num_idx = match_arms.len();
+            let unk_idx = num_idx + 1;
+            let key_arms: Vec<TokenStream> = match_arms
+                .iter()
+                .enumerate()
+                .map(|(idx, arm)| {
+                    let keys = &arm.keys;
+                    crate::serde_input::gate(arm.cfg.clone(), quote! { #(#keys)|* => #idx, })
+                })
+                .collect();
+            let num_key_arm = if has_number_key {
+                quote! {}
+            } else {
+                quote! { ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY => #num_idx, }
+            };
+            let body_arms: Vec<TokenStream> = match_arms
+                .iter()
+                .enumerate()
+                .map(|(idx, arm)| {
+                    let body = &arm.body;
+                    crate::serde_input::gate(arm.cfg.clone(), quote! { #idx => { #body } })
+                })
+                .collect();
+            let num_body_arm = if has_number_key {
+                quote! {}
+            } else {
+                quote! { #num_idx => return #number_err, }
+            };
+            let guarded_terminal = if scope.deny_unknown_json_fields() {
+                quote! { _ => return ::core::result::Result::Err(#unknown_error), }
+            } else {
+                quote! { _ => { map.next_value::<::serde::de::IgnoredAny>()?; } }
+            };
+            quote! {
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(__key) = map.next_key_seed(
+                    ::buffa::json_helpers::FieldKeySeed(|__k: &str| match __k {
+                        #(#key_arms)*
+                        #num_key_arm
+                        _ => #unk_idx,
+                    })
+                )? {
+                    match __key {
+                        #(#body_arms)*
+                        #num_body_arm
+                        #guarded_terminal
+                    }
+                }
+            }
+        }
+    } else if match_arms.is_empty() && ext_arm.is_empty() {
+        if scope.deny_unknown_json_fields() {
+            // An empty strict message can only accept an empty object. A loop
+            // whose sole branch returns would trigger clippy::never_loop.
+            quote! {
+                if let ::core::option::Option::Some(key) = map.next_key_seed(::buffa::json_helpers::StringKeySeed)? {
+                    #number_key
+                    return ::core::result::Result::Err(<__A::Error as ::serde::de::Error>::unknown_field(&key,&[]));
                 }
             }
         } else {
             quote! {
                 while let ::core::option::Option::Some(key) = map.next_key_seed(::buffa::json_helpers::StringKeySeed)? {
-                    #guard_key
                     #number_key
                     let _ = key;
                     map.next_value::<::serde::de::IgnoredAny>()?;
@@ -1433,16 +1496,19 @@ fn generate_custom_deserialize(
             }
         }
     } else {
-        // All accepting arms can be disabled by caller cfg_attr skips. In
-        // that configuration a strict visitor correctly rejects its first key.
-        let allow_never_loop = guarded.then(|| quote! { #[allow(clippy::never_loop)] });
+        let str_arms: Vec<TokenStream> = match_arms
+            .iter()
+            .map(|arm| {
+                let keys = &arm.keys;
+                let body = &arm.body;
+                crate::serde_input::gate(arm.cfg.clone(), quote! { #(#keys)|* => { #body } })
+            })
+            .collect();
         quote! {
-            #allow_never_loop
             while let ::core::option::Option::Some(key) = map.next_key_seed(::buffa::json_helpers::StringKeySeed)? {
-                #guard_key
                 #number_key
                 match key.as_str() {
-                    #(#match_arms)*
+                    #(#str_arms)*
                     #ext_arm
                     #terminal_arm
                 }
@@ -1595,6 +1661,13 @@ fn deser_seed_expr(rust_type: &TokenStream, inner: TokenStream) -> TokenStream {
     }}
 }
 
+/// One structured match arm in a custom `Deserialize` visitor.
+struct DeserArm {
+    cfg: Option<TokenStream>,
+    keys: Vec<String>,
+    body: TokenStream,
+}
+
 /// The variable declaration, match arm and field initializer for one regular
 /// (non-oneof) field in a custom `Deserialize` impl.
 ///
@@ -1604,7 +1677,7 @@ fn deser_seed_expr(rust_type: &TokenStream, inner: TokenStream) -> TokenStream {
 /// can report the same set serde's derive would.
 struct CustomDeserField {
     var_decl: TokenStream,
-    arm: TokenStream,
+    arm: DeserArm,
     field_init: TokenStream,
     accepted_keys: Vec<String>,
 }
@@ -1613,7 +1686,7 @@ struct CustomDeserField {
 /// arm per variant, and the keys those arms accept (see [`CustomDeserField`]).
 struct CustomDeserOneof {
     var_decl: TokenStream,
-    arms: Vec<TokenStream>,
+    arms: Vec<DeserArm>,
     field_init: TokenStream,
     accepted_keys: Vec<String>,
 }
@@ -1725,14 +1798,15 @@ fn custom_deser_regular_field(
             field_init.extend(default.gate(quote! { { #apply } }));
         }
         let replace = assign(deser_expr);
-        let arm = crate::serde_input::gate(
-            acceptance,
-            quote! { #(#keys)|* => {
+        let arm = DeserArm {
+            cfg: acceptance,
+            keys: keys.clone(),
+            body: quote! {
                 #duplicate_check
                 #record_presence
                 #replace
-            } },
-        );
+            },
+        };
         return Ok(CustomDeserField {
             var_decl,
             field_init,
@@ -1742,19 +1816,18 @@ fn custom_deser_regular_field(
     }
     // Match arm accepting both json_name and proto_name. `accepted_keys`
     // lists the same two names.
-    let (arm, accepted_keys) = if json_name != field_name {
-        (
-            quote! { #json_name | #field_name => { #var_ident = Some(#deser_expr); } },
-            vec![json_name.to_string(), field_name.to_string()],
-        )
+    let accepted_keys = if json_name != field_name {
+        vec![json_name.to_string(), field_name.to_string()]
     } else {
-        (
-            quote! { #json_name => { #var_ident = Some(#deser_expr); } },
-            vec![json_name.to_string()],
-        )
+        vec![json_name.to_string()]
+    };
+    let arm = DeserArm {
+        cfg: None,
+        keys: accepted_keys.clone(),
+        body: quote! { #var_ident = ::core::option::Option::Some(#deser_expr); },
     };
 
-    let var_decl = quote! { let mut #var_ident: ::core::option::Option<#rust_type> = None; };
+    let var_decl = quote! { let mut #var_ident: ::core::option::Option<#rust_type> = ::core::option::Option::None; };
     // Overwrite only if present — missing fields keep the struct's Default
     // (which honours proto2 [default = X], unlike <T>::default()).
     let field_init = quote! {
@@ -1869,8 +1942,13 @@ fn custom_deser_oneof_group(
             result_var: &result_target,
             oneof_name,
         };
-        accepted_keys.extend(deser_input.accepted_keys());
-        arms.push(crate::oneof::oneof_variant_deser_arm(&deser_input)?);
+        let variant_keys = deser_input.accepted_keys();
+        accepted_keys.extend(variant_keys.iter().cloned());
+        arms.push(DeserArm {
+            cfg: None,
+            keys: variant_keys,
+            body: crate::oneof::oneof_variant_deser_body(&deser_input)?,
+        });
     }
 
     let field_init = if ctx.zeroizes_message(proto_fqn) {

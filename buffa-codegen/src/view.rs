@@ -1102,7 +1102,7 @@ fn generate_oneof_view_enum(
     scope: MessageScope<'_>,
     msg: &DescriptorProto,
     idx: usize,
-    _oneof: &OneofDescriptorProto,
+    oneof: &OneofDescriptorProto,
     oneof_idents: &std::collections::HashMap<usize, proc_macro2::Ident>,
 ) -> Result<TokenStream, CodeGenError> {
     let MessageScope {
@@ -1222,7 +1222,9 @@ fn generate_oneof_view_enum(
         (quote! { #[derive(Clone, Debug)] }, quote! {})
     };
 
-    let cleanup_impl = crate::sensitive::view_oneof_impl(scope, &fields, base_ident, &generics)?;
+    let oneof_name = oneof.name.as_deref().unwrap_or_default();
+    let cleanup_impl =
+        crate::sensitive::view_oneof_impl(scope, msg, oneof_name, &fields, base_ident, &generics)?;
     Ok(quote! {
         #cleanup_impl
         #debug_derive
@@ -1260,6 +1262,22 @@ pub(crate) struct RequiredPresence {
     /// Field number → statement setting the field's seen bit
     /// (`view.__buffa_required_seen_N |= mask;`), bit-tracked fields only.
     pub(crate) bit_stmts: std::collections::HashMap<u32, TokenStream>,
+}
+
+/// Identifiers of the hidden `__buffa_required_seen_N` bitmask words emitted
+/// on the view struct for `msg` (empty when `msg` has no bit-tracked required
+/// fields).
+pub(crate) fn required_seen_word_idents(
+    scope: MessageScope<'_>,
+    msg: &DescriptorProto,
+) -> Vec<proc_macro2::Ident> {
+    let bit_count = required_view_fields(scope, msg)
+        .into_iter()
+        .filter(|r| r.bit.is_some())
+        .count();
+    (0..bit_count.div_ceil(64))
+        .map(required_seen_word_ident)
+        .collect()
 }
 
 /// Compute the [`RequiredPresence`] parts for `msg`.

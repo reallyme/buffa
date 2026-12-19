@@ -381,11 +381,13 @@ impl ::buffa::text::TextFormat for Struct {
                             );
                         },
                         |__d| {
-                            let mut __k = ::buffa::sensitive::Zeroizing::new(
+                            let mut __k = ::buffa::sensitive::Slot::new(
                                 ::core::option::Option::None,
+                                ::buffa::sensitive::zeroize_option,
                             );
-                            let mut __v = ::buffa::sensitive::Zeroizing::new(
+                            let mut __v = ::buffa::sensitive::Slot::new(
                                 ::core::option::Option::None,
+                                ::buffa::sensitive::zeroize_option,
                             );
                             __d.merge_map_entry(|__d| {
                                 while let ::core::option::Option::Some(__n) = __d
@@ -393,13 +395,13 @@ impl ::buffa::text::TextFormat for Struct {
                                 {
                                     match __n {
                                         "key" => {
-                                            ::buffa::sensitive::Zeroize::zeroize(&mut *__k);
+                                            ::buffa::sensitive::zeroize_option(&mut *__k);
                                             *__k = ::core::option::Option::Some(
                                                 ::core::convert::Into::into(__d.read_string()?.into_owned()),
                                             );
                                         }
                                         "value" => {
-                                            ::buffa::sensitive::Zeroize::zeroize(&mut *__v);
+                                            ::buffa::sensitive::zeroize_option(&mut *__v);
                                             *__v = ::core::option::Option::Some({
                                                 let mut __m = ::core::default::Default::default();
                                                 __d.merge_message(&mut __m)?;
@@ -412,8 +414,8 @@ impl ::buffa::text::TextFormat for Struct {
                                 ::core::result::Result::Ok(())
                             })?;
                             ::core::result::Result::Ok((
-                                __k.take().unwrap_or_default(),
-                                __v.take().unwrap_or_default(),
+                                __k.into_inner().unwrap_or_default(),
+                                __v.into_inner().unwrap_or_default(),
                             ))
                         },
                     )?;
