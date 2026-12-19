@@ -31,6 +31,7 @@ struct Counts {
 thread_local! {
     static COUNTING: Cell<bool> = const { Cell::new(false) };
     static COUNTS: Cell<Counts> = const { Cell::new(Counts { allocations: 0, bytes: 0, live_bytes: 0, peak_bytes: 0, accounting_error: false }) };
+    static FAIL_NEXT_ALLOC: Cell<bool> = const { Cell::new(false) };
 }
 
 fn record(size: usize) {
@@ -84,6 +85,12 @@ struct CountingAllocator;
 // contents, private layout, or released bytes are inspected.
 unsafe impl GlobalAlloc for CountingAllocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        if matches!(
+            FAIL_NEXT_ALLOC.try_with(|flag| flag.replace(false)),
+            Ok(true)
+        ) {
+            return core::ptr::null_mut();
+        }
         // SAFETY: GlobalAlloc's caller supplied the allocation layout.
         let pointer = unsafe { System.alloc(layout) };
         if !pointer.is_null() {
@@ -647,4 +654,23 @@ fn lazy_lists_bound_temporary_views_even_with_many_duplicate_map_entries() {
     }
     assert!(peaks[0] > 0);
     assert!(peaks[1] <= peaks[0].checked_mul(2).unwrap(), "{peaks:?}");
+}
+
+#[test]
+fn struct_view_serialization_returns_error_instead_of_aborting_on_oom() {
+    let mut s = Struct::default();
+    s.fields.insert(SecretString::from("b"), Value::number(2.0));
+    s.fields.insert(SecretString::from("a"), Value::number(1.0));
+    let wire = s.encode_to_vec();
+    let view = StructView::decode_view(&wire).unwrap();
+    let mut sink = Sink::new(SINK_CAPACITY);
+    FAIL_NEXT_ALLOC.with(|flag| flag.set(true));
+    let result = serde_json::to_writer(&mut sink, &view);
+    FAIL_NEXT_ALLOC.with(|flag| flag.set(false));
+    let err = result.unwrap_err().to_string();
+    assert_eq!(err, "invalid guarded WKT JSON representation (Allocation)");
+    assert!(
+        sink.bytes.is_empty(),
+        "no partial JSON should be written on OOM"
+    );
 }

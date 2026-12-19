@@ -14,6 +14,7 @@ enum ErrorReason {
     NonFinite,
     Temporal,
     View,
+    Allocation,
 }
 
 macro_rules! temporal {
@@ -288,15 +289,13 @@ struct FieldRef<'view, 'wire> {
 struct OrderedFields<'view, 'wire>(Vec<FieldRef<'view, 'wire>>);
 
 impl<'view, 'wire> OrderedFields<'view, 'wire> {
-    fn new(
+    fn try_new(
         fields: &'view buffa::sensitive::MapView<'wire, &'wire str, super::ValueView<'wire>>,
-    ) -> Self {
+    ) -> Result<Self, ErrorReason> {
         let mut entries = Vec::new();
-        if entries.try_reserve_exact(fields.len()).is_err() {
-            // Match the collections' infallible allocation contract, including
-            // capacity overflow, without a new panic or input-bearing error.
-            alloc::alloc::handle_alloc_error(alloc::alloc::Layout::new::<FieldRef<'view, 'wire>>());
-        }
+        entries
+            .try_reserve_exact(fields.len())
+            .map_err(|_| ErrorReason::Allocation)?;
         entries.extend(
             fields
                 .iter()
@@ -312,7 +311,7 @@ impl<'view, 'wire> OrderedFields<'view, 'wire> {
         // Descending occurrence puts the last wire value first in each run.
         // Keep it without exporting an overwritten invalid JSON value.
         entries.dedup_by(|later, earlier| later.entry.0 == earlier.entry.0);
-        Self(entries)
+        Ok(Self(entries))
     }
 }
 
@@ -346,7 +345,7 @@ fn serialize_fields<S: Serializer>(
         }
         return map.end();
     }
-    let ordered = OrderedFields::new(fields);
+    let ordered = OrderedFields::try_new(fields).map_err(serde::ser::Error::custom)?;
     let mut map = serializer.serialize_map(Some(ordered.0.len()))?;
     for field in &ordered.0 {
         map.serialize_entry(&StringRef(field.entry.0), &field.entry.1)?;
