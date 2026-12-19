@@ -38,6 +38,20 @@ fn numeric_helpers_wipe_owned_tokens_on_success_and_failure() {
     check!(uint64, "18446744073709551615", "-1");
     check!(float, "1.25", "1e100");
     check!(double, "1.25", "1e1000");
+    for (token, expected) in [("c2VjcmV0LXBheWxvYWQ=", true), ("c2VjcmV0!!!", false)] {
+        observe(token, expected, |text| {
+            buffa::json_helpers::bytes::deserialize::<Vec<u8>, _>(
+                serde::de::value::StringDeserializer::<serde::de::value::Error>::new(text),
+            )
+            .is_ok()
+        });
+        observe(token, expected, |text| {
+            buffa::json_helpers::bytes::deserialize::<Vec<u8>, _>(
+                serde_json::Value::String(text).into_deserializer(),
+            )
+            .is_ok()
+        });
+    }
     for token in ["GREEN", "PRIVATE-ENUM-NAME"] {
         for route in 0..3 {
             observe(token, token == "GREEN", |text| {

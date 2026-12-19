@@ -2126,6 +2126,15 @@ pub mod bytes {
             fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<alloc::vec::Vec<u8>, E> {
                 super::decode_base64(v).map_err(serde::de::Error::custom)
             }
+
+            #[cfg(feature = "zeroize")]
+            fn visit_string<E: serde::de::Error>(
+                self,
+                v: alloc::string::String,
+            ) -> Result<alloc::vec::Vec<u8>, E> {
+                let v = zeroize::Zeroizing::new(v);
+                self.visit_str(&v)
+            }
         }
         // Use deserialize_any (not deserialize_str) so null reaches visit_unit.
         d.deserialize_any(V).map(T::from)

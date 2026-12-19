@@ -86,8 +86,9 @@ pub enum ViewJsonErrorReason {
 /// - [`bytes::deserialize`](super::bytes::deserialize) is the convenience
 ///   path: it decodes into a `Vec<u8>` that buffa allocates and passes it to
 ///   `From<Vec<u8>>`, so the implementation does not choose where the decoded
-///   bytes first land, and a partly decoded buffer is dropped without wiping
-///   on invalid input. Both helpers report fixed error reasons without
+///   bytes first land (with buffa's `zeroize` feature, owned string tokens and
+///   partly decoded buffers are wiped on error, though without it they are
+///   dropped unwiped). Both helpers report fixed error reasons without
 ///   quoting invalid input bytes or offsets.
 ///
 /// # Copies outside the policy
