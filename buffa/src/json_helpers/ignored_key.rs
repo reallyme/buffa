@@ -72,27 +72,13 @@ impl<'de> Deserialize<'de> for IgnoredObjectKey {
                 Ok(IgnoredObjectKey::Other)
             }
             fn visit_some<D2: Deserializer<'de>>(self, d: D2) -> Result<Self::Value, D2::Error> {
-                #[cfg(feature = "zeroize")]
-                {
-                    d.deserialize_any(self)
-                }
-                #[cfg(not(feature = "zeroize"))]
-                {
-                    d.deserialize_ignored_any(self)
-                }
+                d.deserialize_ignored_any(self)
             }
             fn visit_newtype_struct<D2: Deserializer<'de>>(
                 self,
                 d: D2,
             ) -> Result<Self::Value, D2::Error> {
-                #[cfg(feature = "zeroize")]
-                {
-                    d.deserialize_any(self)
-                }
-                #[cfg(not(feature = "zeroize"))]
-                {
-                    d.deserialize_ignored_any(self)
-                }
+                d.deserialize_ignored_any(self)
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
                 while seq.next_element::<IgnoredObjectKey>()?.is_some() {}
@@ -111,18 +97,14 @@ impl<'de> Deserialize<'de> for IgnoredObjectKey {
                 Ok(IgnoredObjectKey::Other)
             }
         }
-        // Under `zeroize`, drive `deserialize_any` rather than
-        // `deserialize_ignored_any`: owning deserializers like
-        // `serde_json::Value` implement `deserialize_ignored_any` by dropping
-        // `self` directly without invoking `visit_string`/`visit_byte_buf`.
-        #[cfg(feature = "zeroize")]
-        {
-            d.deserialize_any(Key)
-        }
-        #[cfg(not(feature = "zeroize"))]
-        {
-            d.deserialize_ignored_any(Key)
-        }
+        // Always drive `deserialize_ignored_any` regardless of `zeroize` so
+        // enabling `zeroize` stays strictly additive: `serde_json` skips
+        // unknown values in place without allocating strings/bytes and accepts
+        // the exact same grammar (`1e999`, lone surrogates, deep nesting),
+        // while deserializers that forward `deserialize_ignored_any` to
+        // `deserialize_any` (such as YAML) still hit `visit_string` /
+        // `visit_byte_buf` and wipe owned buffers under `zeroize`.
+        d.deserialize_ignored_any(Key)
     }
 }
 
@@ -184,27 +166,13 @@ impl<'de> Deserialize<'de> for IgnoredValue {
                 Ok(IgnoredValue)
             }
             fn visit_some<D2: Deserializer<'de>>(self, d: D2) -> Result<Self::Value, D2::Error> {
-                #[cfg(feature = "zeroize")]
-                {
-                    d.deserialize_any(self)
-                }
-                #[cfg(not(feature = "zeroize"))]
-                {
-                    d.deserialize_ignored_any(self)
-                }
+                d.deserialize_ignored_any(self)
             }
             fn visit_newtype_struct<D2: Deserializer<'de>>(
                 self,
                 d: D2,
             ) -> Result<Self::Value, D2::Error> {
-                #[cfg(feature = "zeroize")]
-                {
-                    d.deserialize_any(self)
-                }
-                #[cfg(not(feature = "zeroize"))]
-                {
-                    d.deserialize_ignored_any(self)
-                }
+                d.deserialize_ignored_any(self)
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
                 while seq.next_element::<IgnoredValue>()?.is_some() {}
@@ -220,17 +188,36 @@ impl<'de> Deserialize<'de> for IgnoredValue {
                 Ok(IgnoredValue)
             }
         }
-        // Under `zeroize`, drive `deserialize_any` rather than
-        // `deserialize_ignored_any`: owning deserializers like
-        // `serde_json::Value` implement `deserialize_ignored_any` by dropping
-        // `self` directly without invoking `visit_string`/`visit_byte_buf`.
-        #[cfg(feature = "zeroize")]
-        {
-            d.deserialize_any(Vis)
-        }
-        #[cfg(not(feature = "zeroize"))]
-        {
-            d.deserialize_ignored_any(Vis)
+        // Always drive `deserialize_ignored_any` regardless of `zeroize` so
+        // enabling `zeroize` stays strictly additive and never changes which
+        // unknown JSON fields are accepted (e.g. `1e999`, lone surrogates,
+        // deep nesting) while still wiping any owned `String`/`Vec<u8>`
+        // delivered by forwarding deserializers (e.g. YAML).
+        d.deserialize_ignored_any(Vis)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::IgnoredValue;
+    use serde::de::IgnoredAny;
+
+    #[test]
+    fn ignored_value_matches_ignored_any_grammar_under_zeroize() {
+        let deep_array = alloc::format!("{}1{}", "[".repeat(200), "]".repeat(200));
+        let cases = [
+            "1e999",
+            r#""\uD800""#,
+            deep_array.as_str(),
+            r#"{"a":1,"b":[true,null,"ok"]}"#,
+        ];
+        for json in cases {
+            let expected = serde_json::from_str::<IgnoredAny>(json).is_ok();
+            let actual = serde_json::from_str::<IgnoredValue>(json).is_ok();
+            assert_eq!(
+                actual, expected,
+                "IgnoredValue diverged from IgnoredAny on {json}"
+            );
         }
     }
 }

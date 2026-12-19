@@ -153,4 +153,26 @@ fn growth_iteration_and_lazy_cleanup_wipe_the_storage_they_release() {
     released(true);
     assert!(singular.is_unset());
     assert_eq!(bytes, [0x57; 5]);
+
+    // Verify boxed MessageField unboxing (`take`, `into_option`, `unwrap`,
+    // `expect`, `ok_or`, `ok_or_else`, `map`) wipes the freed Box allocation.
+    #[derive(Default, PartialEq, Debug)]
+    struct Secret([u8; 32]);
+
+    let check_unbox = |extract: fn(buffa::MessageField<Secret, Box<Secret>>) -> Secret| {
+        let field: buffa::MessageField<Secret, Box<Secret>> =
+            buffa::MessageField::some(Secret([0xA5; 32]));
+        let ptr = field.as_option().unwrap() as *const Secret as *mut u8;
+        watch(ptr, 0, std::mem::size_of::<Secret>());
+        let out = extract(field);
+        released(true);
+        assert_eq!(out, Secret([0xA5; 32]));
+    };
+    check_unbox(|mut f| f.take().unwrap());
+    check_unbox(|f| f.into_option().unwrap());
+    check_unbox(|f| f.unwrap());
+    check_unbox(|f| f.expect("set"));
+    check_unbox(|f| f.ok_or(()).unwrap());
+    check_unbox(|f| f.ok_or_else(|| ()).unwrap());
+    check_unbox(|f| f.map(|s| s).unwrap());
 }

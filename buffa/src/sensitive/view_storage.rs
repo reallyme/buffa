@@ -14,13 +14,16 @@ pub(crate) fn clear<T>(values: &mut Vec<T>) {
     values.spare_capacity_mut().zeroize();
 }
 
-pub(crate) fn reserve<T>(values: &mut Vec<T>, additional: usize) {
-    let needed = match values.len().checked_add(additional) {
-        Some(needed) => needed,
-        None => alloc::alloc::handle_alloc_error(alloc::alloc::Layout::new::<T>()),
+pub(crate) fn try_reserve<T>(
+    values: &mut Vec<T>,
+    additional: usize,
+) -> Result<(), alloc::collections::TryReserveError> {
+    let Some(needed) = values.len().checked_add(additional) else {
+        // Delegate to `Vec::try_reserve` to construct a standard `TryReserveError`.
+        return values.try_reserve(additional);
     };
     if needed <= values.capacity() {
-        return;
+        return Ok(());
     }
     let capacity = values
         .capacity()
@@ -28,16 +31,25 @@ pub(crate) fn reserve<T>(values: &mut Vec<T>, additional: usize) {
         .unwrap_or(needed)
         .max(needed);
     let mut next = Vec::new();
-    if next.try_reserve_exact(capacity).is_err()
-        && (capacity == needed || next.try_reserve_exact(needed).is_err())
-    {
-        let layout = alloc::alloc::Layout::array::<T>(needed)
-            .unwrap_or_else(|_| alloc::alloc::Layout::new::<T>());
-        alloc::alloc::handle_alloc_error(layout);
+    if let Err(err) = next.try_reserve_exact(capacity) {
+        if capacity == needed {
+            return Err(err);
+        }
+        next.try_reserve_exact(needed)?;
     }
     next.append(values);
     let mut previous = core::mem::replace(values, next);
     previous.spare_capacity_mut().zeroize();
+    Ok(())
+}
+
+pub(crate) fn reserve<T>(values: &mut Vec<T>, additional: usize) {
+    if try_reserve(values, additional).is_err() {
+        let needed = values.len().saturating_add(additional);
+        let layout = alloc::alloc::Layout::array::<T>(needed)
+            .unwrap_or_else(|_| alloc::alloc::Layout::new::<T>());
+        alloc::alloc::handle_alloc_error(layout);
+    }
 }
 
 /// An owning view iterator that wipes consumed slots and its released buffer.

@@ -1899,14 +1899,57 @@ fn read_to_end_guarded(
 ) -> Result<GuardedReadBuf, std::io::Error> {
     #[cfg(feature = "zeroize")]
     {
-        let mut buf = zeroize::Zeroizing::new(alloc::vec::Vec::with_capacity(initial_capacity));
-        let mut chunk = zeroize::Zeroizing::new([0u8; 8192]);
+        struct GuardedChunk<const N: usize> {
+            buf: [u8; N],
+            touched: usize,
+        }
+        impl<const N: usize> Drop for GuardedChunk<N> {
+            fn drop(&mut self) {
+                zeroize::Zeroize::zeroize(&mut self.buf[..self.touched]);
+            }
+        }
+
+        let oom = |_| std::io::Error::new(std::io::ErrorKind::OutOfMemory, "allocation failed");
+        let mut buf = zeroize::Zeroizing::new(alloc::vec::Vec::new());
+        if initial_capacity > 0 {
+            buf.try_reserve_exact(initial_capacity).map_err(oom)?;
+        }
+
+        // Fast path for small messages: avoid zero-initializing and wiping an
+        // 8 KiB stack buffer on every short decode. Step up to 8 KiB only if
+        // the stream fills the 256-byte chunk.
+        let mut small = GuardedChunk {
+            buf: [0u8; 256],
+            touched: 0,
+        };
         loop {
-            match reader.read(&mut *chunk) {
+            match reader.read(&mut small.buf) {
                 Ok(0) => return Ok(buf),
                 Ok(n) => {
-                    crate::sensitive::view_storage::reserve(&mut buf, n);
-                    buf.extend_from_slice(&chunk[..n]);
+                    small.touched = small.touched.max(n);
+                    crate::sensitive::view_storage::try_reserve(&mut buf, n).map_err(oom)?;
+                    buf.extend_from_slice(&small.buf[..n]);
+                    if n == small.buf.len() {
+                        break;
+                    }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        drop(small);
+
+        let mut large = GuardedChunk {
+            buf: [0u8; 8192],
+            touched: 0,
+        };
+        loop {
+            match reader.read(&mut large.buf) {
+                Ok(0) => return Ok(buf),
+                Ok(n) => {
+                    large.touched = large.touched.max(n);
+                    crate::sensitive::view_storage::try_reserve(&mut buf, n).map_err(oom)?;
+                    buf.extend_from_slice(&large.buf[..n]);
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
                 Err(e) => return Err(e),
@@ -1915,7 +1958,12 @@ fn read_to_end_guarded(
     }
     #[cfg(not(feature = "zeroize"))]
     {
-        let mut buf = alloc::vec::Vec::with_capacity(initial_capacity);
+        let mut buf = alloc::vec::Vec::new();
+        if initial_capacity > 0 {
+            buf.try_reserve_exact(initial_capacity).map_err(|_| {
+                std::io::Error::new(std::io::ErrorKind::OutOfMemory, "allocation failed")
+            })?;
+        }
         reader.read_to_end(&mut buf)?;
         Ok(buf)
     }
@@ -3500,5 +3548,22 @@ mod tests {
         let mut buf = alloc::vec::Vec::new();
         msg.encode(&mut buf);
         assert_eq!(buf, [0x55, 0x55]);
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn read_to_end_guarded_handles_all_sizes_and_oom() {
+        for len in [0usize, 1, 17, 255, 256, 257, 8192, 20_000] {
+            let input: alloc::vec::Vec<u8> = (0..len).map(|i| (i % 251) as u8).collect();
+            let mut cursor = std::io::Cursor::new(&input);
+            let out = super::read_to_end_guarded(&mut cursor, 0).expect("read succeeds");
+            assert_eq!(&out[..], &input[..], "len={len}");
+        }
+
+        // Impossible initial capacity must return OutOfMemory instead of aborting.
+        let mut empty = std::io::Cursor::new(&[][..]);
+        let err = super::read_to_end_guarded(&mut empty, usize::MAX / 2)
+            .expect_err("huge capacity must fail with OutOfMemory");
+        assert_eq!(err.kind(), std::io::ErrorKind::OutOfMemory);
     }
 }

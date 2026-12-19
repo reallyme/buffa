@@ -193,7 +193,27 @@ impl<T> ProtoBox<T> for Box<T> {
 
     #[inline]
     fn into_inner(self) -> T {
-        *self
+        #[cfg(feature = "zeroize")]
+        {
+            // Move `T` out of the `Box` and wipe the vacated heap bytes with
+            // volatile zeros before freeing the allocation, so unboxing a
+            // guarded message never leaves a plaintext copy in freed memory.
+            let ptr = Box::into_raw(self).cast::<core::mem::MaybeUninit<T>>();
+            // SAFETY: `ptr` came from `Box::into_raw` on an initialized
+            // `Box<T>`. `MaybeUninit<T>` has identical size and alignment to
+            // `T`, so re-wrapping transfers heap ownership and frees the
+            // allocation on drop without running `T::drop` after
+            // `assume_init_read` moves `T` out.
+            let mut uninit = unsafe { Box::from_raw(ptr) };
+            let value = unsafe { uninit.assume_init_read() };
+            zeroize::Zeroize::zeroize(&mut *uninit);
+            drop(uninit);
+            value
+        }
+        #[cfg(not(feature = "zeroize"))]
+        {
+            *self
+        }
     }
 }
 
@@ -478,8 +498,8 @@ impl<T: Default, P: ProtoBox<T>> MessageField<T, P> {
     /// This unboxes the inner value. For in-place extraction that leaves the
     /// field unset without consuming the enclosing struct, see [`take`](Self::take).
     #[inline]
-    pub fn into_option(self) -> Option<T> {
-        self.inner.map(<P as ProtoBox<T>>::into_inner)
+    pub fn into_option(mut self) -> Option<T> {
+        self.take()
     }
 
     /// Consume the field, applying `f` to the inner value if set.
@@ -517,8 +537,8 @@ impl<T: Default, P: ProtoBox<T>> MessageField<T, P> {
     #[inline]
     #[track_caller]
     pub fn unwrap(self) -> T {
-        match self.inner {
-            Some(b) => <P as ProtoBox<T>>::into_inner(b),
+        match self.into_option() {
+            Some(v) => v,
             None => panic!("called `MessageField::unwrap()` on an unset field"),
         }
     }
@@ -536,8 +556,8 @@ impl<T: Default, P: ProtoBox<T>> MessageField<T, P> {
     #[inline]
     #[track_caller]
     pub fn expect(self, msg: &str) -> T {
-        match self.inner {
-            Some(b) => <P as ProtoBox<T>>::into_inner(b),
+        match self.into_option() {
+            Some(v) => v,
             None => panic!("{msg}"),
         }
     }
@@ -552,8 +572,8 @@ impl<T: Default, P: ProtoBox<T>> MessageField<T, P> {
     /// ```
     #[inline]
     pub fn ok_or<E>(self, err: E) -> Result<T, E> {
-        match self.inner {
-            Some(b) => Ok(<P as ProtoBox<T>>::into_inner(b)),
+        match self.into_option() {
+            Some(v) => Ok(v),
             None => Err(err),
         }
     }
@@ -571,8 +591,8 @@ impl<T: Default, P: ProtoBox<T>> MessageField<T, P> {
     /// ```
     #[inline]
     pub fn ok_or_else<E, F: FnOnce() -> E>(self, err: F) -> Result<T, E> {
-        match self.inner {
-            Some(b) => Ok(<P as ProtoBox<T>>::into_inner(b)),
+        match self.into_option() {
+            Some(v) => Ok(v),
             None => Err(err()),
         }
     }
