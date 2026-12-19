@@ -89,11 +89,15 @@ fn generate_one(
     };
 
     // Extensions are stored inside the extendee's `UnknownFields` (plain
-    // unwiped `Vec<u8>`), so a guarded message or a message containing a
-    // guarded message cannot be used as an extension type.
+    // unwiped `Vec<u8>`), so a guarded message, a message containing a guarded
+    // message, or a type mapped via `extern_path` into `buffa_types::sensitive`
+    // cannot be used as an extension type.
     if matches!(ty, Type::TYPE_MESSAGE | Type::TYPE_GROUP) {
         if let Some(type_name) = field.type_name.as_deref() {
-            if ctx.zeroizes_message(type_name) || ctx.contains_guarded_message(type_name) {
+            if ctx.zeroizes_message(type_name)
+                || ctx.contains_guarded_message(type_name)
+                || ctx.is_extern_sensitive_type(type_name)
+            {
                 return Err(CodeGenError::InvalidZeroizeConfiguration {
                     message: full_name,
                     reason: crate::ZeroizeConfigurationErrorReason::GuardedExtension,

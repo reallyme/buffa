@@ -5007,11 +5007,8 @@ fn validate_enum<'a>(
     };
     validate_proto_ident(name, "enum", &loc)?;
     for val in &enum_type.value {
-        if let Some(vname) = val.name.as_deref() {
-            if !vname.is_empty() {
-                validate_proto_ident(vname, "enum value", &loc)?;
-            }
-        }
+        let vname = val.name.as_deref().unwrap_or("");
+        validate_proto_ident(vname, "enum value", &loc)?;
     }
     Ok(name)
 }
@@ -5066,24 +5063,15 @@ fn validate_file(file: &FileDescriptorProto, type_name_prefix: &str) -> Result<(
         }
     }
     for ext in &file.extension {
-        if let Some(ename) = ext.name.as_deref() {
-            if !ename.is_empty() {
-                validate_proto_ident(ename, "extension", file_name)?;
-            }
-        }
+        let ename = ext.name.as_deref().unwrap_or("");
+        validate_proto_ident(ename, "extension", file_name)?;
     }
     for svc in &file.service {
-        if let Some(sname) = svc.name.as_deref() {
-            if !sname.is_empty() {
-                validate_proto_ident(sname, "service", file_name)?;
-            }
-            for method in &svc.method {
-                if let Some(mname) = method.name.as_deref() {
-                    if !mname.is_empty() {
-                        validate_proto_ident(mname, "method", sname)?;
-                    }
-                }
-            }
+        let sname = svc.name.as_deref().unwrap_or("");
+        validate_proto_ident(sname, "service", file_name)?;
+        for method in &svc.method {
+            let mname = method.name.as_deref().unwrap_or("");
+            validate_proto_ident(mname, "method", sname)?;
         }
     }
 
@@ -5118,31 +5106,22 @@ fn validate_file(file: &FileDescriptorProto, type_name_prefix: &str) -> Result<(
             )?;
 
             for field in &msg.field {
-                if let Some(fname) = &field.name {
-                    if !fname.is_empty() {
-                        validate_proto_ident(fname, "field", &fqn)?;
-                    }
-                    if fname.starts_with("__buffa_") {
-                        return Err(CodeGenError::ReservedFieldName {
-                            message_name: fqn,
-                            field_name: fname.clone(),
-                        });
-                    }
+                let fname = field.name.as_deref().unwrap_or("");
+                validate_proto_ident(fname, "field", &fqn)?;
+                if fname.starts_with("__buffa_") {
+                    return Err(CodeGenError::ReservedFieldName {
+                        message_name: fqn,
+                        field_name: fname.to_string(),
+                    });
                 }
             }
             for oneof in &msg.oneof_decl {
-                if let Some(oname) = oneof.name.as_deref() {
-                    if !oname.is_empty() {
-                        validate_proto_ident(oname, "oneof", &fqn)?;
-                    }
-                }
+                let oname = oneof.name.as_deref().unwrap_or("");
+                validate_proto_ident(oname, "oneof", &fqn)?;
             }
             for ext in &msg.extension {
-                if let Some(ename) = ext.name.as_deref() {
-                    if !ename.is_empty() {
-                        validate_proto_ident(ename, "extension", &fqn)?;
-                    }
-                }
+                let ename = ext.name.as_deref().unwrap_or("");
+                validate_proto_ident(ename, "extension", &fqn)?;
             }
 
             let module_name = crate::oneof::to_snake_case(name);

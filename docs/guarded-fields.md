@@ -240,13 +240,28 @@ borrowed input remains the caller's responsibility. All their fields are redacte
 `Debug`, including borrowed views.
 Oneof presence and selected cases are redacted as well as their payloads.
 Strict JSON unknown-field errors use a fixed diagnostic, and the generated
-visitor wipes its owned field-name strings, including rejected names. A token
+visitor wipes its owned field-name strings, including rejected names. When
+lenient parsing skips unknown fields via `IgnoredValue`, streaming
+`serde_json` (`from_str`/`from_slice`/`from_reader`) skips unknown values in
+place without heap-allocating strings, and forwarding deserializers (such as
+`buffa-yaml` or CBOR) deliver owned strings/bytes to `IgnoredValue` where they
+are wiped under `zeroize`. Note that deserializing from an already-materialized
+`serde_json::Value` DOM does **not** wipe unknown string fields inside that
+DOM: `serde_json::Value::deserialize_ignored_any` drops the `Value` directly
+without invoking `visit_string`, and the DOM itself was already allocated in
+unguarded memory. Prefer streaming `serde_json::from_str`/`from_slice` when
+decoding untrusted or sensitive JSON.
+
+A token
 of the wrong JSON kind is reported by kind only, never by value, by the
 generated visitor and by Buffa's guarded collections, enums, `SecretString` and
-temporal types. To see such a token, these types request any kind from a
-human-readable deserializer, so a format that coerces scalars only on a typed
-request, such as YAML, no longer reads an unquoted number as text; other
-deserializers keep the typed request. Scalar fields (numbers, booleans and
+temporal types. For field values, these types request any kind from a
+human-readable deserializer so a format that coerces scalars only on a typed
+request, such as YAML, does not read an unquoted number as text; object keys
+use Buffa's key-redacting wrapper (`deserialize_str` / `deserialize_string`) so
+unquoted YAML scalar keys remain accepted while non-string keys from both
+forwarding and non-forwarding deserializers are still redacted without echoing
+values. Scalar fields (numbers, booleans and
 quoted 64-bit integers) still use the ordinary protobuf JSON helpers, whose
 diagnostics can include the rejected token. Other parser and custom-policy
 diagnostics remain the caller's error-handling boundary.
@@ -488,6 +503,15 @@ descriptor options as unknown fields too, so this rejects them. In contrast,
 dynamic messages recognize extensions registered in their descriptor pool.
 Do not use a rejecting static descriptor decoder when custom options must be
 retained.
+
+Because protobuf extensions are stored in the extendee's unwiped
+`UnknownFields` bytes, codegen rejects extension declarations whose type is a
+guarded message, a message containing a guarded message (directly or
+transitively), or a well-known type mapped via `extern_path` into
+`buffa_types::sensitive::*`
+(`ZeroizeConfigurationErrorReason::GuardedExtension`). If you map a custom
+foreign guarded message via `extern_path` outside `buffa_types::sensitive::*`,
+do not declare protobuf extensions of that type either.
 
 Positive allowances retain their storage-budget semantics: discarded fields do
 not consume record slots. The default decoder therefore continues accepting

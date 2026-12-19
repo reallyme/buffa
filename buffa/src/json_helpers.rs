@@ -491,11 +491,16 @@ impl<'de> serde::de::DeserializeSeed<'de> for StringKeySeed {
                 bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
             );
         }
-        if d.is_human_readable() {
-            d.deserialize_any(Vis)
-        } else {
-            d.deserialize_string(Vis)
-        }
+        // Drive `deserialize_string` through `KeyDeserializer` so:
+        // - YAML unquoted scalar keys (`{1: a}`, `{true: a}`, `404: x`) are
+        //   stringified by `serde_norway` just as `map.next_key::<String>()` did;
+        // - non-string keys from both forwarding (`MapDeserializer`) and
+        //   non-forwarding (`serde_norway::Value`, CBOR, TOML, etc.)
+        //   deserializers are redacted without echoing the rejected key value;
+        // - syntax and I/O errors from the underlying carrier pass through.
+        map_key::deserialize_with_redacted_key_error(d, |kd| {
+            serde::Deserializer::deserialize_string(kd, Vis)
+        })
     }
 }
 
@@ -535,11 +540,13 @@ impl<'de, T> serde::de::DeserializeSeed<'de> for FieldKeySeed<T> {
                 bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
             );
         }
-        if d.is_human_readable() {
-            d.deserialize_any(Vis(self.0))
-        } else {
-            d.deserialize_str(Vis(self.0))
-        }
+        // Drive `deserialize_str` through `KeyDeserializer` so YAML unquoted
+        // scalar keys (`404: x`) stringify for `Vis`, non-string keys from both
+        // forwarding and non-forwarding deserializers are redacted without
+        // echoing values, and owned key strings are wiped under `zeroize`.
+        map_key::deserialize_with_redacted_key_error(d, |kd| {
+            serde::Deserializer::deserialize_str(kd, Vis(self.0))
+        })
     }
 }
 

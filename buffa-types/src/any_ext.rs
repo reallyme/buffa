@@ -2289,8 +2289,15 @@ mod tests {
                 }
                 fn merge_text(
                     &mut self,
-                    _dec: &mut buffa::text::TextDecoder<'_>,
+                    dec: &mut buffa::text::TextDecoder<'_>,
                 ) -> Result<(), buffa::text::ParseError> {
+                    while let Some(name) = dec.read_field_name()? {
+                        match name {
+                            "child" => dec.merge_message(self.child.get_or_insert_default())?,
+                            "any" => dec.merge_message(self.any.get_or_insert_default())?,
+                            _ => dec.skip_value()?,
+                        }
+                    }
                     Ok(())
                 }
             }
@@ -2327,6 +2334,25 @@ mod tests {
                 any = Any::pack_message(&node);
             }
 
+            // Also build 2 Any hops each wrapping a 50-deep Chain (total depth > 100
+            // across hops) to verify textproto falls back losslessly to `type_url`/`value`
+            // instead of silently printing `{}` and dropping the inner hop.
+            let mut two_hop = Any::default();
+            for _ in 0..2 {
+                let mut node = Chain {
+                    child: MessageField::none(),
+                    any: MessageField::some(two_hop),
+                };
+                for _ in 0..50 {
+                    node = Chain {
+                        child: MessageField::some(node),
+                        any: MessageField::none(),
+                    };
+                }
+                two_hop = Any::pack_message(&node);
+            }
+            let two_hop_expected = two_hop.clone();
+
             let handle = std::thread::Builder::new()
                 .stack_size(2 * 1024 * 1024)
                 .spawn(move || {
@@ -2338,13 +2364,43 @@ mod tests {
                         "{err}"
                     );
 
-                    // Textproto must also terminate cleanly with balanced braces.
+                    // Textproto must terminate cleanly with balanced braces AND fall
+                    // back losslessly to `type_url`/`value` so data is never dropped.
                     let text = buffa::text::encode_to_string(&any);
                     assert_eq!(
                         text.matches('{').count(),
                         text.matches('}').count(),
                         "textproto braces must be balanced"
                     );
+                    assert!(
+                        text.contains("type_url:"),
+                        "over-deep Any hop must fall back to raw type_url/value"
+                    );
+                    let decoded_any: Any = buffa::text::decode_from_str(&text)
+                        .expect("textproto with raw Any fallback must decode cleanly");
+                    assert_eq!(
+                        decoded_any, any,
+                        "40-hop Any textproto must round-trip losslessly"
+                    );
+
+                    // Two 50-deep hops: single-line and pretty must both round-trip losslessly.
+                    for pretty in [false, true] {
+                        let t = if pretty {
+                            buffa::text::encode_to_string_pretty(&two_hop)
+                        } else {
+                            buffa::text::encode_to_string(&two_hop)
+                        };
+                        assert!(
+                            t.contains("type_url:"),
+                            "second 50-deep hop must fall back to type_url/value (pretty={pretty}): {t}"
+                        );
+                        let roundtripped: Any = buffa::text::decode_from_str(&t)
+                            .expect("two-hop textproto must parse back");
+                        assert_eq!(
+                            roundtripped, two_hop_expected,
+                            "two-hop Any textproto must not lose data (pretty={pretty})"
+                        );
+                    }
 
                     // JSON deserialize of 120 nested Any values must fail cleanly, not overflow.
                     let mut val = serde_json::json!({});

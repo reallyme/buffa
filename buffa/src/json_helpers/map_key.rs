@@ -12,7 +12,7 @@ use serde::de::{
 /// Errors raised by a key representation differ from errors raised while
 /// reading its source. Never format consumer-provided conversion context.
 #[derive(Debug, thiserror::Error)]
-enum KeyErrorReason<E> {
+pub(super) enum KeyErrorReason<E> {
     #[error(transparent)]
     Source(E),
     #[error("{0}")]
@@ -51,16 +51,29 @@ impl<K> Default for KeySeed<K> {
 impl<'de, K: Deserialize<'de>> DeserializeSeed<'de> for KeySeed<K> {
     type Value = K;
     fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<K, D::Error> {
-        let expected_error = Cell::new(false);
-        K::deserialize(KeyDeserializer {
-            inner: d,
-            expected_error: &expected_error,
-        })
-        .map_err(KeyErrorReason::into_source)
+        deserialize_with_redacted_key_error(d, |kd| K::deserialize(kd))
     }
 }
 
-struct KeyDeserializer<'a, D> {
+/// Drive a key deserializer callback while replacing wrong-type / conversion
+/// errors (including direct `invalid_type` rejections from non-forwarding
+/// deserializers such as `serde_norway::Value`, `toml::Value`, or CBOR) with
+/// [`JsonValueError::MapKey`], while preserving source I/O and syntax errors
+/// and wiping owned key buffers under `zeroize`.
+pub(super) fn deserialize_with_redacted_key_error<'de, D, T, F>(d: D, f: F) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    F: FnOnce(KeyDeserializer<'_, D>) -> Result<T, KeyErrorReason<D::Error>>,
+{
+    let expected_error = Cell::new(false);
+    f(KeyDeserializer {
+        inner: d,
+        expected_error: &expected_error,
+    })
+    .map_err(KeyErrorReason::into_source)
+}
+
+pub(super) struct KeyDeserializer<'a, D> {
     inner: D,
     expected_error: &'a Cell<bool>,
 }

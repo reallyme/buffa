@@ -369,8 +369,11 @@ impl DynamicMessage {
     /// parsing (a transcoding gateway accepting input from a newer schema
     /// revision), use [`Self::from_json_ignoring_unknown`].
     ///
-    /// The repeated elements and map entries the parse builds are bounded by
-    /// [`buffa::DEFAULT_ELEMENT_MEMORY_LIMIT`] (32 MiB). To parse with
+    /// The repeated elements, map entries, singular sub-messages, and nested
+    /// field-map leaves the parse builds are bounded by
+    /// [`buffa::DEFAULT_ELEMENT_MEMORY_LIMIT`] (32 MiB — roughly 524,000
+    /// repeated scalars / empty messages, or ~41,000 non-empty nested
+    /// [`DynamicMessage`] rows on a 64-bit target). To parse with
     /// another limit, call [`Self::from_json_with_element_memory_limit`]. For
     /// both a limit and lenient unknown fields, use a [`DynamicMessageSeed`].
     /// The limit also covers the buffer that a `google.protobuf.Any` payload
@@ -407,17 +410,20 @@ impl DynamicMessage {
     /// limit, in bytes.
     ///
     /// `element_memory_limit` is the memory the parse may spend on repeated
-    /// elements and map entries. Each repeated element is charged
-    /// `size_of::<Value>()` bytes, and each map entry the size of a
-    /// [`MapKey`] plus a [`Value`]. It is a memory budget, so it differs
-    /// from an element count and from a bound on the input length.
+    /// elements, map entries, singular sub-messages, and nested field-map
+    /// leaves. Each repeated element or singular sub-message is charged
+    /// `size_of::<Value>()` bytes, each map entry the size of a [`MapKey`]
+    /// plus a [`Value`], and each non-empty nested [`DynamicMessage`] the
+    /// estimated leaf allocation of its `BTreeMap`. It is a memory budget, so
+    /// it differs from an element count and from a bound on the input length.
     /// [`DynamicMessageSeed::with_element_memory_limit`] lists every charge.
     ///
     /// [`Self::from_json`] applies [`buffa::DEFAULT_ELEMENT_MEMORY_LIMIT`]
     /// (32 MiB). Lower it for a tighter bound on untrusted input, or raise
-    /// it for trusted input with very many elements. With `0`, the parse
-    /// fails at the first repeated element or map entry, and input that
-    /// holds only singular fields still parses. `usize::MAX` means no limit.
+    /// it for trusted input with very many elements or nested messages. With
+    /// `0`, the parse fails at the first repeated element, map entry, or
+    /// singular sub-message, and input that holds only singular scalar or enum
+    /// fields still parses. `usize::MAX` means no limit.
     ///
     /// Unknown fields are an error, as in `from_json`. To ignore them under
     /// a limit, call
@@ -623,8 +629,14 @@ impl DynamicMessageSeed {
     /// nested [`DynamicMessage`] is charged the estimated leaf allocation of
     /// its field map (`11 * (size_of::<u32>() + size_of::<Value>())`). These
     /// match the charges the reflective binary decoder applies. With the
-    /// default, that is about half a million empty repeated elements on a
-    /// 64-bit target. One budget covers the whole parse: nested messages and
+    /// default 32 MiB limit on a 64-bit target, that admits roughly 524,000
+    /// empty repeated sub-messages or repeated scalars, or roughly 41,000
+    /// non-empty nested [`DynamicMessage`] rows (including `ListValue`
+    /// elements, each of which allocates a `BTreeMap` leaf for its `Value`).
+    /// Callers decoding larger reflective payloads from trusted sources should
+    /// raise the budget with this method or
+    /// [`DynamicMessage::from_json_with_element_memory_limit`]. One budget
+    /// covers the whole parse: nested messages and
     /// `Any` payloads draw on it. Exceeding it is an error, which
     /// [`is_element_memory_limit_error`](Self::is_element_memory_limit_error)
     /// identifies. Pass `usize::MAX` for no limit.
@@ -785,14 +797,18 @@ impl<'de> DeserializeSeed<'de> for NestedSeed<'_> {
     fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
         let md = self.pool.message(self.msg_idx);
         if let Some(wkt) = WktKind::from_full_name(&md.full_name) {
-            return wkt.deserialize_message(
+            let msg = wkt.deserialize_message(
                 self.pool,
                 self.msg_idx,
                 d,
                 self.flags,
                 self.budget,
                 self.depth,
-            );
+            )?;
+            if self.depth < RECURSION_LIMIT && !msg.has_no_fields() {
+                charge(self.budget, super::dynamic::DYNAMIC_BTREE_LEAF_BYTES)?;
+            }
+            return Ok(msg);
         }
         // `deserialize_any` so a non-object reaches the visitor, whose
         // rejections name the JSON kind but not the value.

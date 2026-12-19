@@ -781,7 +781,9 @@ impl<'a> CodeGenContext<'a> {
     /// option off gets the same scoped allows, keeping consumer crates
     /// warning-free either way.
     pub(crate) fn message_non_snake_attr(&self, msg: &DescriptorProto) -> proc_macro2::TokenStream {
-        let non_snake = |s: &str| s.contains(|c: char| c.is_ascii_uppercase());
+        let non_snake = |s: &str| {
+            s.contains(|c: char| c.is_ascii_uppercase()) || s.starts_with('_') || s.contains("__")
+        };
         let mut real_oneofs: HashSet<i32> = HashSet::new();
         let mut found = false;
         for field in &msg.field {
@@ -1486,16 +1488,47 @@ impl<'a> CodeGenContext<'a> {
         denied.contains(name.as_ref())
     }
 
-    /// Whether a message reaches a cleanup-selected message through its
-    /// message fields, directly or transitively. A selected message reports
-    /// itself, so callers check selection first.
-    pub(crate) fn contains_guarded_message(&self, msg_fqn: &str) -> bool {
-        if !self.config.generate_zeroize && self.config.zeroize_messages.is_empty() {
+    /// Whether `msg_fqn` is mapped via `extern_path` into `buffa-types`'s
+    /// guarded `sensitive` module.
+    pub(crate) fn is_extern_sensitive_type(&self, msg_fqn: &str) -> bool {
+        if self.config.extern_paths.is_empty() {
             return false;
         }
-        let guarded = self
-            .guarded_containing_messages
-            .get_or_init(|| self.containing_messages(|name| self.zeroizes_message(name)));
+        let fqn = if msg_fqn.starts_with('.') {
+            Cow::Borrowed(msg_fqn)
+        } else {
+            Cow::Owned(format!(".{msg_fqn}"))
+        };
+        resolve_extern_type(&fqn, &self.config.extern_paths).is_some_and(|p| {
+            p.starts_with("::buffa_types::sensitive::")
+                || p.starts_with("buffa_types::sensitive::")
+                || p.starts_with("::reallyme_buffa_types::sensitive::")
+                || p.starts_with("reallyme_buffa_types::sensitive::")
+        })
+    }
+
+    /// Whether a message reaches a cleanup-selected or `extern_path`-mapped
+    /// `buffa_types::sensitive::*` message through its message fields, directly
+    /// or transitively. A selected message reports itself, so callers check
+    /// selection first.
+    pub(crate) fn contains_guarded_message(&self, msg_fqn: &str) -> bool {
+        let has_extern_sensitive = self.config.extern_paths.iter().any(|(_, rust)| {
+            rust.starts_with("::buffa_types::sensitive")
+                || rust.starts_with("buffa_types::sensitive")
+                || rust.starts_with("::reallyme_buffa_types::sensitive")
+                || rust.starts_with("reallyme_buffa_types::sensitive")
+        });
+        if !self.config.generate_zeroize
+            && self.config.zeroize_messages.is_empty()
+            && !has_extern_sensitive
+        {
+            return false;
+        }
+        let guarded = self.guarded_containing_messages.get_or_init(|| {
+            self.containing_messages(|name| {
+                self.zeroizes_message(name) || self.is_extern_sensitive_type(name)
+            })
+        });
         let name = if msg_fqn.starts_with('.') {
             Cow::Borrowed(msg_fqn)
         } else {

@@ -71,6 +71,11 @@ pub struct TextEncoder<'a> {
     /// [`write_repeated_extension`](Self::write_repeated_extension) writes it
     /// again before each element after the first.
     ext_name: Option<&'static str>,
+    /// Set by [`mark_any_expansion_aborted`](Self::mark_any_expansion_aborted)
+    /// when an `Any` payload decode exceeds the remaining depth budget, so
+    /// [`try_write_any_expanded`](Self::try_write_any_expanded) discards the
+    /// staged expansion and falls back losslessly to `type_url`/`value`.
+    any_expansion_aborted: bool,
 }
 
 impl<'a> TextEncoder<'a> {
@@ -85,6 +90,7 @@ impl<'a> TextEncoder<'a> {
             emit_unknown: false,
             last: Last::Open,
             ext_name: None,
+            any_expansion_aborted: false,
         }
     }
 
@@ -100,6 +106,7 @@ impl<'a> TextEncoder<'a> {
             emit_unknown: false,
             last: Last::Open,
             ext_name: None,
+            any_expansion_aborted: false,
         }
     }
 
@@ -294,13 +301,24 @@ impl<'a> TextEncoder<'a> {
             .saturating_sub(1)
     }
 
+    /// Signal that the current `Any` payload could not be decoded within the
+    /// remaining depth budget, instructing
+    /// [`try_write_any_expanded`](Self::try_write_any_expanded) to fall back
+    /// losslessly to the raw `type_url`/`value` form.
+    #[inline]
+    pub(crate) fn mark_any_expansion_aborted(&mut self) {
+        self.any_expansion_aborted = true;
+    }
+
     /// Write `[type_url] { fields }` when the registry has an entry for
     /// `type_url` or for its message full name; otherwise write nothing and
     /// return `false`.
     ///
     /// `true` means the expanded form was written — the caller skips its
     /// vanilla `type_url: "..." value: "..."` fallback. `false` means
-    /// nothing was written — the caller should fall through.
+    /// nothing was written — the caller should fall through. Returns
+    /// `Ok(false)` when `type_url` is unregistered, contains unsafe bracket
+    /// bytes, or expanding it would exceed [`MAX_ANY_EXPANSION_DEPTH`].
     ///
     /// The URL is written between the brackets as given, with no escaping,
     /// so it is expanded only when it is made of ASCII letters, digits and
@@ -337,11 +355,100 @@ impl<'a> TextEncoder<'a> {
         if self.depth >= MAX_ANY_EXPANSION_DEPTH || self.any_depth >= MAX_ANY_EXPANSION_DEPTH {
             return Ok(false);
         }
-        self.write_extension_name(type_url)?;
-        self.any_depth += 1;
-        let r = (entry.text_encode)(value, self);
-        self.any_depth -= 1;
-        r?;
+        // Defer emitting the separator and `[type_url]` header until the entry
+        // actually writes its first byte. `any_encode_text` decodes the inner
+        // payload *before* writing anything and calls `mark_any_expansion_aborted`
+        // if decoding exceeds `remaining_decode_depth()`, so this adapter keeps
+        // streaming with O(1) memory and zero intermediate allocations (no
+        // unzeroized `String` reallocations under `zeroize`).
+        struct LazyAnyHeader<'w, 'u> {
+            inner: &'w mut dyn Write,
+            type_url: &'u str,
+            pretty: bool,
+            depth: u32,
+            prev_last: Last,
+            header_written: bool,
+        }
+        impl LazyAnyHeader<'_, '_> {
+            fn flush_header(&mut self) -> core::fmt::Result {
+                if self.header_written {
+                    return Ok(());
+                }
+                self.header_written = true;
+                if !self.pretty {
+                    if self.prev_last == Last::Value {
+                        self.inner.write_char(' ')?;
+                    }
+                } else {
+                    match self.prev_last {
+                        Last::Name => {}
+                        Last::Open => {
+                            if self.depth > 0 {
+                                self.inner.write_char('\n')?;
+                                for _ in 0..self.depth {
+                                    self.inner.write_str("  ")?;
+                                }
+                            }
+                        }
+                        Last::Value => {
+                            self.inner.write_char('\n')?;
+                            for _ in 0..self.depth {
+                                self.inner.write_str("  ")?;
+                            }
+                        }
+                    }
+                }
+                self.inner.write_char('[')?;
+                self.inner.write_str(self.type_url)?;
+                self.inner.write_char(']')
+            }
+        }
+        impl Write for LazyAnyHeader<'_, '_> {
+            fn write_str(&mut self, s: &str) -> core::fmt::Result {
+                if s.is_empty() {
+                    return Ok(());
+                }
+                self.flush_header()?;
+                self.inner.write_str(s)
+            }
+        }
+        let mut lazy = LazyAnyHeader {
+            inner: self.w,
+            type_url,
+            pretty: self.pretty,
+            depth: self.depth,
+            prev_last: self.last,
+            header_written: false,
+        };
+        let (res, aborted, child_last) = {
+            let mut child = TextEncoder {
+                w: &mut lazy,
+                depth: self.depth,
+                any_depth: self.any_depth + 1,
+                ext_depth: self.ext_depth,
+                pretty: self.pretty,
+                emit_unknown: self.emit_unknown,
+                last: Last::Name,
+                ext_name: None,
+                any_expansion_aborted: false,
+            };
+            let res = (entry.text_encode)(value, &mut child);
+            (res, child.any_expansion_aborted, child.last)
+        };
+        let header_written = lazy.header_written;
+        res?;
+        if aborted && !header_written {
+            return Ok(false);
+        }
+        if !header_written {
+            // Defensive: a custom `text_encode` that wrote nothing without
+            // aborting still leaves `[type_url]` emitted consistently.
+            lazy.flush_header()?;
+            self.last = Last::Name;
+        } else {
+            self.last = child_last;
+        }
+        self.ext_name = None;
         Ok(true)
     }
 

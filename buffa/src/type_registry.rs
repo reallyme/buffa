@@ -48,15 +48,17 @@ fn any_type_name(type_url: &str) -> Option<&str> {
     (!type_name.is_empty()).then_some(type_name)
 }
 
-/// Maximum nesting depth of `google.protobuf.Any` expansions in one
-/// serialization.
+/// Maximum cumulative nesting depth of `google.protobuf.Any` and extension
+/// expansions across JSON serialization, JSON deserialization, and textproto
+/// formatting.
 ///
 /// `Any` is a flat two-field message (`string type_url`, `bytes value`) whose
-/// nesting lives entirely inside the opaque `value` bytes. A decoder therefore
-/// spends a single [`RECURSION_LIMIT`](crate::RECURSION_LIMIT) level on a chain
-/// of any length — the recursion happens later, when a serializer expands each
-/// level in turn by decoding it and serializing the result. That expansion is
-/// what this bounds.
+/// nesting lives entirely inside the opaque `value` bytes. A binary decoder
+/// therefore spends a single [`RECURSION_LIMIT`](crate::RECURSION_LIMIT) level
+/// on a chain of any length — the recursion happens later, when JSON or
+/// textproto expands each level in turn by decoding and encoding it (or when
+/// JSON deserialization expands nested `@type` / extension objects). That
+/// cumulative expansion is what this bounds.
 ///
 /// Set to the same value as [`RECURSION_LIMIT`](crate::RECURSION_LIMIT): both
 /// bound how deeply one message may nest inside another, and one number is
@@ -65,7 +67,18 @@ fn any_type_name(type_url: &str) -> Option<&str> {
 ///
 /// This cap is a constant.
 /// [`DecodeOptions::with_recursion_limit`](crate::DecodeOptions::with_recursion_limit)
-/// does not move it, since it bounds serialization rather than decoding.
+/// does not move it, since it bounds JSON/text expansion rather than wire
+/// decoding.
+///
+/// # Multi-threaded `no_std` caveat
+///
+/// Under `std`, JSON `Any`/extension expansion depth is tracked per-thread in
+/// thread-local storage. Under `no_std` (without `std`), no thread-local
+/// storage is available, so the depth counter is a single process-wide atomic;
+/// concurrent threads expanding deep JSON `Any` payloads on a multi-threaded
+/// `no_std` host share this budget and may hit the cap earlier than
+/// `MAX_ANY_EXPANSION_DEPTH` individually, though it can never admit unbounded
+/// recursion.
 pub const MAX_ANY_EXPANSION_DEPTH: u32 = crate::RECURSION_LIMIT;
 
 // ── Any-expansion depth tracking ───────────────────────────────────────────
@@ -722,20 +735,24 @@ pub fn any_encode_text<M>(bytes: &[u8], enc: &mut crate::text::TextEncoder<'_>) 
 where
     M: crate::Message + crate::text::TextFormat + Default,
 {
-    // If the stored bytes don't decode (corrupt Any or deeper than the
-    // remaining text-encoder budget), emit an empty `{}` — best effort in the
-    // fmt::Result error model. Round-trip won't be perfect but the output is
-    // still syntactically valid textproto and total nesting stays bounded.
+    // If the payload exceeds the remaining text-encoder nesting budget, signal
+    // `TextEncoder::try_write_any_expanded` to discard the staged expansion and
+    // emit the lossless raw `type_url`/`value` form instead of printing `{}`.
     //
-    // Deliberately not a `debug_assert!`. `Any.value` is a raw `bytes` field
-    // that decode never validates, so undecodable content is an ordinary
-    // property of untrusted input, not an invariant this library maintains;
-    // asserting on it makes a single malformed byte a panic wherever debug
-    // assertions are on.
-    let m = crate::DecodeOptions::new()
+    // If the stored bytes are simply malformed (non-depth decode failure), emit
+    // an empty `{}` — best effort in the `fmt::Result` error model, matching
+    // prior behavior without panicking on untrusted `Any.value` bytes.
+    let m = match crate::DecodeOptions::new()
         .with_recursion_limit(enc.remaining_decode_depth())
         .decode_from_slice::<M>(bytes)
-        .unwrap_or_default();
+    {
+        Ok(m) => m,
+        Err(crate::DecodeError::RecursionLimitExceeded) => {
+            enc.mark_any_expansion_aborted();
+            return Ok(());
+        }
+        Err(_) => M::default(),
+    };
     enc.write_map_entry(|enc| m.encode_text(enc))
 }
 

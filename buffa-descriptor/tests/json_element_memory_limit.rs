@@ -195,8 +195,8 @@ fn map_entries_are_charged_a_key_slot_plus_a_value_slot() {
 #[test]
 fn field_mask_paths_are_charged() {
     let p = pool(FDS_BYTES);
-    // Singular FieldMask sub-message slot + 4 paths.
-    let budget = ELEMENT + 4 * ELEMENT;
+    // Singular FieldMask sub-message slot + its BTreeMap leaf + 4 paths.
+    let budget = ELEMENT + NESTED_FIELDS + 4 * ELEMENT;
 
     let fits = r#"{"fFieldMask":"a,b,c,d"}"#;
     parse_with_limit(&p, "reflect.test.Scalars", fits, budget).expect("4 paths fit");
@@ -220,17 +220,23 @@ fn field_mask_paths_are_charged() {
 fn struct_members_and_list_value_elements_are_charged() {
     let p = pool(STRUCT_FDS_BYTES);
 
+    // Top-level `Struct` has 3 members; each member is a `MapKey`+`Value` entry
+    // plus its nested non-empty `google.protobuf.Value` BTreeMap leaf.
     let fits = r#"{"a":1,"b":2,"c":3}"#;
-    parse_with_limit(&p, "google.protobuf.Struct", fits, 3 * MAP_ENTRY)
+    let struct_exact = 3 * (MAP_ENTRY + NESTED_FIELDS);
+    parse_with_limit(&p, "google.protobuf.Struct", fits, struct_exact)
         .expect("3 Struct members fit");
-    let err = parse_with_limit(&p, "google.protobuf.Struct", fits, 3 * MAP_ENTRY - 1)
+    let err = parse_with_limit(&p, "google.protobuf.Struct", fits, struct_exact - 1)
         .expect_err("3 Struct members do not fit in less");
     assert_over_budget(&err);
 
+    // Top-level `ListValue` has 4 elements; each element is a `Value` slot plus
+    // its nested non-empty `google.protobuf.Value` BTreeMap leaf.
     let list = r#"[1,2,3,4]"#;
-    parse_with_limit(&p, "google.protobuf.ListValue", list, 4 * ELEMENT)
+    let list_exact = 4 * (ELEMENT + NESTED_FIELDS);
+    parse_with_limit(&p, "google.protobuf.ListValue", list, list_exact)
         .expect("4 ListValue elements fit");
-    let err = parse_with_limit(&p, "google.protobuf.ListValue", list, 4 * ELEMENT - 1)
+    let err = parse_with_limit(&p, "google.protobuf.ListValue", list, list_exact - 1)
         .expect_err("4 ListValue elements do not fit in less");
     assert_over_budget(&err);
 }
@@ -242,28 +248,21 @@ fn struct_members_and_list_value_elements_are_charged() {
 fn value_typed_fields_are_charged_on_the_parse_budget() {
     let p = pool(STRUCT_FDS_BYTES);
 
-    // Singular `Value` holding an object: singular sub-message slot + 2 `Struct` members.
+    // Singular `Value` holding an object: singular `Payload.value` slot +
+    // `Value` leaf + singular `Value.struct_value` slot + nested `Struct` leaf
+    // + 2 `Struct` members (each with its `Value` leaf).
     let singular = r#"{"value":{"a":1,"b":2}}"#;
-    parse_with_limit(
-        &p,
-        "reflect.json.Payload",
-        singular,
-        ELEMENT + 2 * MAP_ENTRY,
-    )
-    .expect("2 members fit");
-    let err = parse_with_limit(
-        &p,
-        "reflect.json.Payload",
-        singular,
-        ELEMENT + 2 * MAP_ENTRY - 1,
-    )
-    .expect_err("2 members do not fit in less");
+    let singular_exact = 2 * ELEMENT + 2 * NESTED_FIELDS + 2 * (MAP_ENTRY + NESTED_FIELDS);
+    parse_with_limit(&p, "reflect.json.Payload", singular, singular_exact).expect("2 members fit");
+    let err = parse_with_limit(&p, "reflect.json.Payload", singular, singular_exact - 1)
+        .expect_err("2 members do not fit in less");
     assert_over_budget(&err);
 
-    // `repeated Value`: charged by the ordinary repeated path, one slot each.
+    // `repeated Value`: one slot + one `Value` leaf each.
     let repeated = r#"{"items":[1,2,3]}"#;
-    parse_with_limit(&p, "reflect.json.Payload", repeated, 3 * ELEMENT).expect("3 elements fit");
-    let err = parse_with_limit(&p, "reflect.json.Payload", repeated, 3 * ELEMENT - 1)
+    let rep_exact = 3 * (ELEMENT + NESTED_FIELDS);
+    parse_with_limit(&p, "reflect.json.Payload", repeated, rep_exact).expect("3 elements fit");
+    let err = parse_with_limit(&p, "reflect.json.Payload", repeated, rep_exact - 1)
         .expect_err("3 elements do not fit in less");
     assert_over_budget(&err);
 }
@@ -277,8 +276,10 @@ fn nested_messages_draw_on_one_shared_budget() {
     // Two sibling subtrees, three levels down, three elements each.
     let json = r#"{"x":{"y":[1,2,3]},"z":{"w":[1,2,3]}}"#;
 
-    // 4 `Struct` members (x, y, z, w) + 6 `ListValue` elements.
-    let exact = 4 * MAP_ENTRY + 6 * ELEMENT;
+    // 4 `Struct` members (x, y, z, w) + 6 `ListValue` elements + 4 singular
+    // `Value.{struct_value,list_value}` slots (x->Struct, y->ListValue,
+    // z->Struct, w->ListValue) + 14 nested `DynamicMessage` leaves.
+    let exact = 4 * MAP_ENTRY + 10 * ELEMENT + 14 * NESTED_FIELDS;
     parse_with_limit(&p, "google.protobuf.Struct", json, exact).expect("the whole tree fits");
 
     let err = parse_with_limit(&p, "google.protobuf.Struct", json, exact - 1)
@@ -306,9 +307,12 @@ fn any_payloads_continue_the_outer_budget() {
     );
     let json = format!(r#"{{"payload":{inner}}}"#);
 
-    // Singular `payload` (`ELEMENT`), buffer (2 members + 8 elements), inner
-    // `DescriptorProto`'s non-empty field map (`NESTED_FIELDS`), and 8 elements.
-    let peak = ELEMENT + 2 * BUFFERED_MEMBER + 8 * BUFFERED_ELEMENT + NESTED_FIELDS + 8 * ELEMENT;
+    // Singular `payload` (`ELEMENT`), inner `DescriptorProto`'s non-empty field
+    // map (`NESTED_FIELDS`) + 8 elements, plus the larger of (a) the buffer
+    // held while decoding or (b) the `Any` wrapper's own `NESTED_FIELDS` leaf
+    // charged right after the buffer is refunded.
+    let buffer = 2 * BUFFERED_MEMBER + 8 * BUFFERED_ELEMENT;
+    let peak = ELEMENT + NESTED_FIELDS + 8 * ELEMENT + buffer.max(NESTED_FIELDS);
     parse_with_limit(&p, "reflect.opt.Envelope", &json, peak)
         .expect("the buffer and the 8 elements fit");
 
@@ -341,13 +345,19 @@ fn the_budget_error_is_identifiable_through_nested_any_layers() {
 
     // Two singular `payload` slots (`2 * ELEMENT`), outer buffer (held until
     // the inner `Envelope` finishes), plus the larger of (a) `inner_buffer`
-    // while `DescriptorProto` decodes or (b) `Envelope`'s `NESTED_FIELDS`
-    // charged right after `inner_buffer` is refunded, plus `DescriptorProto`'s
-    // `NESTED_FIELDS` and its 2 `nestedType` elements.
+    // while `DescriptorProto` decodes or (b) `Envelope`'s + inner `Any`'s
+    // `NESTED_FIELDS` leaves charged after `inner_buffer` is refunded (and
+    // outer `Any`'s `NESTED_FIELDS` leaf charged after `outer_buffer` is
+    // refunded), plus `DescriptorProto`'s `NESTED_FIELDS` and its 2 elements.
     let outer_buffer = 4 * BUFFERED_MEMBER + 2 * BUFFERED_ELEMENT;
     let inner_buffer = 2 * BUFFERED_MEMBER + 2 * BUFFERED_ELEMENT;
-    let peak =
-        2 * ELEMENT + outer_buffer + inner_buffer.max(NESTED_FIELDS) + NESTED_FIELDS + 2 * ELEMENT;
+    let kept_inner = 2 * ELEMENT + NESTED_FIELDS + 2 * ELEMENT;
+    let peak_during_inner = kept_inner + outer_buffer + inner_buffer;
+    let peak_after_inner = kept_inner + outer_buffer + 2 * NESTED_FIELDS;
+    let peak_after_outer = kept_inner + 3 * NESTED_FIELDS;
+    let peak = peak_during_inner
+        .max(peak_after_inner)
+        .max(peak_after_outer);
     parse_with_limit(&p, "reflect.opt.Envelope", &json, peak)
         .expect("both buffers and the 2 elements fit");
     let err = parse_with_limit(&p, "reflect.opt.Envelope", &json, peak - 1)
@@ -380,8 +390,10 @@ fn an_any_buffer_is_charged_even_when_the_decode_is_not() {
     let json =
         r#"{"payload":{"@type":"type.googleapis.com/google.protobuf.DescriptorProto","name":"X"}}"#;
 
-    // Singular `payload` slot + 2-member buffer + inner `DescriptorProto` field-map leaf.
-    let exact = ELEMENT + 2 * BUFFERED_MEMBER + NESTED_FIELDS;
+    // Singular `payload` slot + inner `DescriptorProto` field-map leaf + the
+    // larger of the 2-member buffer (while held) or `Any`'s own field-map leaf
+    // (charged right after the buffer is refunded).
+    let exact = ELEMENT + NESTED_FIELDS + (2 * BUFFERED_MEMBER).max(NESTED_FIELDS);
     parse_with_limit(&p, "reflect.opt.Envelope", json, exact).expect("the two-member buffer fits");
     let err = parse_with_limit(&p, "reflect.opt.Envelope", json, exact - 1)
         .expect_err("the buffer's second member does not fit");
@@ -491,7 +503,13 @@ fn a_value_wrapped_any_payload_is_charged_at_each_layer() {
 
     let outer_buffer = 4 * BUFFERED_MEMBER + BUFFERED_ELEMENT;
     let inner_buffer = 2 * BUFFERED_MEMBER + BUFFERED_ELEMENT;
-    let peak = ELEMENT + outer_buffer + inner_buffer + NESTED_FIELDS + ELEMENT;
+    let kept_inner = ELEMENT + NESTED_FIELDS + ELEMENT;
+    let peak_during_inner = kept_inner + outer_buffer + inner_buffer;
+    let peak_after_inner = kept_inner + outer_buffer + NESTED_FIELDS;
+    let peak_after_outer = kept_inner + 2 * NESTED_FIELDS;
+    let peak = peak_during_inner
+        .max(peak_after_inner)
+        .max(peak_after_outer);
     parse_with_limit(&p, "reflect.json.Batch", json, peak).expect("both buffers fit");
     let err =
         parse_with_limit(&p, "reflect.json.Batch", json, peak - 1).expect_err("one byte short");
@@ -515,12 +533,14 @@ fn an_ignored_unknown_member_of_an_any_is_charged_while_it_is_buffered() {
             ))
     };
 
-    // Singular `payload` slot + buffer (3 members + 3 elements). After refund,
-    // `ELEMENT + 2 * ELEMENT` remains.
-    let buffer = ELEMENT + 3 * BUFFERED_MEMBER + 3 * BUFFERED_ELEMENT;
-    assert!(buffer > 3 * ELEMENT);
-    parse(buffer).expect("the buffer fits");
-    let err = parse(buffer - 1).expect_err("one byte short");
+    // Singular `payload` slot + the larger of (a) buffer (3 members + 3 elements)
+    // while held, or (b) `Any`'s own `NESTED_FIELDS` leaf + 2 `xs` elements after
+    // refund.
+    let buffer_peak = ELEMENT + 3 * BUFFERED_MEMBER + 3 * BUFFERED_ELEMENT;
+    let post_refund = ELEMENT + NESTED_FIELDS + 2 * ELEMENT;
+    let peak = buffer_peak.max(post_refund);
+    parse(peak).expect("the buffer and kept state fit");
+    let err = parse(peak - 1).expect_err("one byte short");
     assert_over_budget(&err);
 }
 
@@ -537,13 +557,13 @@ fn an_any_buffer_charge_is_returned_after_its_payload_is_decoded() {
     );
 
     // Each payload buffers 2 members (`@type`, `xs`) and three elements, and
-    // keeps `NESTED_FIELDS + 4 * ELEMENT`: its inner `Batch` field map, its
-    // three `xs` elements, and its own slot in `payloads`. The third payload
-    // peaks at the two prior payloads kept before it, its buffer, its inner
-    // field map, and its 3 elements.
+    // keeps `2 * NESTED_FIELDS + 4 * ELEMENT`: its inner `Batch` field map,
+    // its `Any` wrapper's field map, its three `xs` elements, and its own slot
+    // in `payloads`. The third payload peaks after the two prior payloads at
+    // `inner_batch + 3 * ELEMENT + max(buffer, Any leaf + slot)`.
     let buffer = 2 * BUFFERED_MEMBER + 3 * BUFFERED_ELEMENT;
-    let per_kept = NESTED_FIELDS + 4 * ELEMENT;
-    let peak = 2 * per_kept + buffer + NESTED_FIELDS + 3 * ELEMENT;
+    let per_kept = 2 * NESTED_FIELDS + 4 * ELEMENT;
+    let peak = 2 * per_kept + NESTED_FIELDS + 3 * ELEMENT + buffer.max(NESTED_FIELDS + ELEMENT);
     parse_with_limit(&p, "reflect.json.Batch", &json, peak).expect("one buffer at a time fits");
     let err = parse_with_limit(&p, "reflect.json.Batch", &json, peak - 1)
         .expect_err("one byte short at the third payload");
@@ -562,18 +582,20 @@ fn an_any_buffer_is_charged_on_top_of_the_elements_kept_before_it() {
     let payload = r#""payload":{"@type":"type.googleapis.com/reflect.json.Batch","xs":[1]}"#;
     let xs = r#""xs":[1,2]"#;
 
-    // `Any` first: singular `payload` slot + buffer (2 members + 1 element) +
-    // inner `Batch` field map + 1 element. The buffer's charge is returned
-    // before `xs` adds 2.
-    let any_alone = ELEMENT + 2 * BUFFERED_MEMBER + BUFFERED_ELEMENT + NESTED_FIELDS + ELEMENT;
+    // `Any` first: singular `payload` slot + inner `Batch` field map + 1 element,
+    // plus the larger of the buffer (while held) or `Any`'s own field map + 2 `xs`
+    // elements after the buffer is refunded.
+    let buffer = 2 * BUFFERED_MEMBER + BUFFERED_ELEMENT;
+    let any_first_peak =
+        ELEMENT + NESTED_FIELDS + ELEMENT + buffer.max(NESTED_FIELDS + 2 * ELEMENT);
     let any_first = format!("{{{payload},{xs}}}");
-    parse_with_limit(&p, "reflect.json.Batch", &any_first, any_alone).expect("the Any fits");
-    let err = parse_with_limit(&p, "reflect.json.Batch", &any_first, any_alone - 1)
+    parse_with_limit(&p, "reflect.json.Batch", &any_first, any_first_peak).expect("the Any fits");
+    let err = parse_with_limit(&p, "reflect.json.Batch", &any_first, any_first_peak - 1)
         .expect_err("one byte short");
     assert_over_budget(&err);
 
-    // `Any` last: the 2 `xs` elements are kept while the same charge is made.
-    let after_xs = 2 * ELEMENT + any_alone;
+    // `Any` last: the 2 `xs` elements are kept while the same `Any` peak runs.
+    let after_xs = 2 * ELEMENT + ELEMENT + NESTED_FIELDS + ELEMENT + buffer.max(NESTED_FIELDS);
     let any_last = format!("{{{xs},{payload}}}");
     parse_with_limit(&p, "reflect.json.Batch", &any_last, after_xs)
         .expect("the Any fits on top of xs");
@@ -589,13 +611,45 @@ fn nested_list_values_draw_on_one_shared_budget() {
     let p = pool(STRUCT_FDS_BYTES);
     let json = "[[1,2],[3,4]]";
 
-    // 2 outer elements + 4 inner ones.
-    let exact = 6 * ELEMENT;
+    // 2 outer elements + 4 inner ones + 2 singular `Value.list_value` slots +
+    // 8 nested `DynamicMessage` leaves (2 outer `Value`s + 2 inner `ListValue`s
+    // + 4 inner scalar `Value`s).
+    let exact = 8 * ELEMENT + 8 * NESTED_FIELDS;
     parse_with_limit(&p, "google.protobuf.ListValue", json, exact).expect("the whole tree fits");
 
     let err = parse_with_limit(&p, "google.protobuf.ListValue", json, exact - 1)
         .expect_err("the inner lists share the outer budget");
     assert_over_budget(&err);
+}
+
+/// A 976 KB `ListValue` of zeros must hit the default 32 MiB budget (rather
+/// than expanding to ~394 MB), and any `ListValue` accepted under the default
+/// JSON budget must decode back from its own wire bytes under the default
+/// wire budget.
+#[test]
+fn large_list_value_is_bounded_and_accepted_roundtrips_wire() {
+    let p = pool(STRUCT_FDS_BYTES);
+    let idx = p.message_index("google.protobuf.ListValue").unwrap();
+
+    // 488,000 zeros ≈ 976 KB of JSON; each element allocates a `Value` slot
+    // plus a `DynamicMessage` BTreeMap leaf (~812 B on 64-bit), so this must
+    // be rejected well before 488,000 elements.
+    let huge = repeat_json("[", "0", 488_000, "]");
+    let err = DynamicMessage::from_json(Arc::clone(&p), idx, &huge)
+        .expect_err("976 KB ListValue must exceed the default 32 MiB budget");
+    assert_over_budget(&err);
+
+    // Near the default limit, an accepted `ListValue` encodes to wire bytes
+    // and decodes cleanly with `DynamicMessage::decode_from_slice` under the
+    // same default 32 MiB budget.
+    let max_fit = buffa::DEFAULT_ELEMENT_MEMORY_LIMIT / (ELEMENT + NESTED_FIELDS);
+    let fit_json = repeat_json("[", "0", max_fit, "]");
+    let msg = DynamicMessage::from_json(Arc::clone(&p), idx, &fit_json)
+        .expect("max_fit ListValue must fit the default JSON budget");
+    let wire = msg.encode_to_vec();
+    let wire_decoded = DynamicMessage::decode(Arc::clone(&p), idx, &wire)
+        .expect("accepted ListValue must decode back from its own wire bytes");
+    assert_eq!(wire_decoded, msg);
 }
 
 /// `is_element_memory_limit_error` is true for the budget error only.

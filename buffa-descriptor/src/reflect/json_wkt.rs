@@ -441,6 +441,13 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
         buffa::json_helpers::reject_other_json_kinds!(i128, u128, bytes, byte_buf);
         fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
             let inner_depth = descend_de(self.depth)?;
+            // Charge both `Value.list_value`'s singular sub-message slot and
+            // `ListValue`'s `BTreeMap` leaf (materialized even when empty) to
+            // match the binary reflective decoder exactly.
+            charge(
+                self.budget,
+                core::mem::size_of::<Value>() + super::dynamic::DYNAMIC_BTREE_LEAF_BYTES,
+            )?;
             let lv_idx = self
                 .pool
                 .message_index("google.protobuf.ListValue")
@@ -458,6 +465,13 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
         }
         fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
             let inner_depth = descend_de(self.depth)?;
+            // Charge both `Value.struct_value`'s singular sub-message slot and
+            // `Struct`'s `BTreeMap` leaf (materialized even when empty) to
+            // match the binary reflective decoder exactly.
+            charge(
+                self.budget,
+                core::mem::size_of::<Value>() + super::dynamic::DYNAMIC_BTREE_LEAF_BYTES,
+            )?;
             let s_idx = self
                 .pool
                 .message_index("google.protobuf.Struct")

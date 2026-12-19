@@ -344,23 +344,30 @@ pub trait MessageView<'a>: Sized {
     /// [`to_owned_from_source(None)`](Self::to_owned_from_source).
     ///
     /// For views produced by [`decode_view`](Self::decode_view) (or the
-    /// other wire-decoding entry points), this cannot fail: decoding
+    /// other wire-decoding entry points) using built-in representations or
+    /// infallible custom [`ProtoBytes`](crate::ProtoBytes) /
+    /// [`ProtoString`](crate::ProtoString) types, this cannot fail: decoding
     /// charged the unknown-field allowance with exactly the slots that
     /// re-materializing preserved unknown fields consumes, every span was
     /// parsed off the wire, and re-materialization replays under the field
     /// budget and group-nesting depth recorded at decode time. The `Result`
-    /// remains for hand-written view impls and for views holding manually
-    /// pushed ([`UnknownFieldsView::push_raw`]) unknown-field spans.
-    /// [`OwnedView`], which always holds a wire-decoded view, exposes this
-    /// conversion infallibly — see
+    /// remains for hand-written view impls, views holding manually pushed
+    /// ([`UnknownFieldsView::push_raw`]) unknown-field spans, and views whose
+    /// owned conversion invokes a fallible custom
+    /// [`ProtoBytes::from_wire`](crate::ProtoBytes::from_wire) or
+    /// [`ProtoString::from_wire`](crate::ProtoString::from_wire).
+    /// [`OwnedView`], which always holds a wire-decoded view, exposes an
+    /// unwrapping convenience method — see
     /// [`OwnedView::to_owned_message`](OwnedView::to_owned_message) (and the
     /// generated `FooOwnedView` wrappers likewise).
     ///
     /// # Errors
     ///
-    /// Returns an error if re-materializing preserved unknown fields fails —
-    /// possible only for views not produced by wire decoding, as described
-    /// above.
+    /// Returns an error if re-materializing preserved unknown fields fails
+    /// (for views not produced by wire decoding) or if a custom
+    /// [`ProtoBytes::from_wire`](crate::ProtoBytes::from_wire) /
+    /// [`ProtoString::from_wire`](crate::ProtoString::from_wire) rejects the
+    /// borrowed wire bytes.
     fn to_owned_message(&self) -> Result<Self::Owned, DecodeError>;
 
     /// Convert this view to the owned message type, optionally slicing
@@ -3160,20 +3167,29 @@ where
     /// into the retained buffer (zero-copy); other borrowed fields are
     /// allocated and copied.
     ///
-    /// Infallible: every `OwnedView` constructor wire-decodes its view
+    /// Infallible for built-in representations and infallible custom
+    /// [`ProtoBytes`](crate::ProtoBytes) / [`ProtoString`](crate::ProtoString)
+    /// implementations: every `OwnedView` constructor wire-decodes its view
     /// ([`decode`](Self::decode), [`decode_with_options`](Self::decode_with_options),
     /// [`from_owned`](Self::from_owned), [`try_from_owned`](Self::try_from_owned)) or requires wire-decode provenance
     /// as part of its safety contract ([`from_parts`](Self::from_parts)),
-    /// and a view produced by wire decoding always converts (see
-    /// [`MessageView::to_owned_message`]).
+    /// and a wire-decoded view with infallible field conversions always
+    /// converts (see [`MessageView::to_owned_message`]).
     ///
     /// # Panics
     ///
-    /// Panics if `V`'s [`MessageView`] implementation violates the
-    /// wire-decode ⇒ convert contract. Generated view types cannot trigger
-    /// this; only a buggy hand-written impl (or a
-    /// [`from_parts`](Self::from_parts) view that breaches its safety
-    /// contract) can.
+    /// Panics if `V`'s [`MessageView`] conversion returns `Err` — for example,
+    /// a buggy hand-written impl, a [`from_parts`](Self::from_parts) view that
+    /// breaches its safety contract, or a view whose owned conversion invokes
+    /// a fallible custom
+    /// [`ProtoBytes::from_wire`](crate::ProtoBytes::from_wire) /
+    /// [`ProtoString::from_wire`](crate::ProtoString::from_wire) that rejects
+    /// wire bytes. For guarded views or views with fallible custom conversions,
+    /// use `buffa::sensitive::GuardedOwnedView::to_owned_message` or call
+    /// `buffa::MessageView::to_owned_from_source(owned.reborrow(), Some(owned.bytes()))`
+    /// (which requires [`MessageView`] in scope and preserves zero-copy
+    /// [`Bytes::slice_ref`] slicing on `bytes::Bytes` fields) to handle errors
+    /// fallibly.
     #[must_use]
     pub fn to_owned_message(&self) -> V::Owned {
         V::reborrow(&self.view)

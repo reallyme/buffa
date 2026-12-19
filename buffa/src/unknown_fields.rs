@@ -105,18 +105,23 @@ impl UnknownFields {
 
     /// Decode freshly self-encoded message bytes without enforcing the
     /// untrusted-input unknown-field count cap, while still enforcing
-    /// [`RECURSION_LIMIT`](crate::message::RECURSION_LIMIT).
+    /// [`RECURSION_LIMIT`](crate::message::RECURSION_LIMIT) minus one level
+    /// for the enclosing `UnknownFieldData::Group` wrapper.
     ///
     /// Used by `GroupCodec::try_encode` on bytes just produced by
     /// `Message::try_encode_to_vec`, so valid large in-memory messages (for
     /// example >1,000,000 unpacked repeated records) can be converted into
     /// `UnknownFieldData::Group`, while groups nested too deeply to be
-    /// decoded back safely are rejected instead of stored.
+    /// decoded back safely (including the outer group level) are rejected
+    /// instead of stored.
     pub(crate) fn decode_from_slice_unbounded(mut data: &[u8]) -> Result<Self, crate::DecodeError> {
         use crate::encoding::{decode_unknown_field, Tag};
         use crate::message::{DecodeContext, RECURSION_LIMIT};
         let limit = core::cell::Cell::new(usize::MAX);
-        let ctx = DecodeContext::new(RECURSION_LIMIT, &limit);
+        // Reserve 1 level for the outer `UnknownFieldData::Group` wrapper
+        // that `GroupCodec` creates around `out`, so anything accepted here
+        // stays within `RECURSION_LIMIT` when re-encoded and decoded back.
+        let ctx = DecodeContext::new(RECURSION_LIMIT.saturating_sub(1), &limit);
         let mut out = Self::new();
         while !data.is_empty() {
             let tag = Tag::decode(&mut data)?;

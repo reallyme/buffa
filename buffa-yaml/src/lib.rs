@@ -46,11 +46,13 @@
 //! input, both those strings and YAML-native `.nan`/`.inf` forms are accepted.
 //!
 //! Decoding follows the JSON kind of each scalar, as ProtoJSON does: quote a
-//! number- or boolean-looking scalar (`"1.0"`, `"true"`) in a string field,
-//! including `optional`, repeated, map and oneof string positions and
-//! `Timestamp`, `Duration` and `FieldMask` values. An empty item or map value
-//! (`- ` or `key:`) is null, so it is rejected where a repeated element or
-//! map value is a string, a message with a oneof or extension range,
+//! number- or boolean-looking scalar (`"1.0"`, `"true"`) in a string value
+//! position — including `optional`, repeated, map **value** and oneof string
+//! fields as well as `Timestamp`, `Duration` and `FieldMask` values. Unquoted
+//! YAML integer and boolean **keys** are accepted for typed integer/boolean
+//! maps, `google.protobuf.Struct` keys, and message field names. An empty item
+//! or map value (`- ` or `key:`) is null, so it is rejected where a repeated
+//! element or map value is a string, a message with a oneof or extension range,
 //! `Struct`, `ListValue`, `Empty` or `FieldMask`.
 //!
 //! # Security
@@ -473,6 +475,43 @@ byBool:
         assert!(!err.to_string().contains("9876543210000"), "{err}");
         assert!(!format!("{err:?}").contains("9876543210000"), "{err:?}");
         assert!(std::error::Error::source(&err).is_none());
+
+        // Unquoted integer and boolean keys in `google.protobuf.Struct` must be
+        // accepted as string keys (0.1.3 parity).
+        let st: buffa_types::google::protobuf::Struct =
+            from_str("{1: a, true: b}").expect("unquoted scalar keys in Struct must decode");
+        assert_eq!(st.fields.len(), 2);
+        assert!(st.fields.contains_key("1"));
+        assert!(st.fields.contains_key("true"));
+
+        // Unknown unquoted integer/boolean keys in a message with a oneof must
+        // be accepted and ignored under lenient parsing (0.1.3 parity).
+        use buffa_test::json_types::{__buffa::oneof::with_oneof::Value as OneofValue, WithOneof};
+        let oneof_msg: WithOneof = from_str("text: hello\n404: ignored\ntrue: also_ignored\n")
+            .expect("unknown unquoted YAML scalar keys in message with oneof must decode");
+        assert_eq!(oneof_msg.value, Some(OneofValue::Text("hello".into())));
+
+        // Non-forwarding DOM deserializers (like `serde_norway::Value::Number`
+        // passed directly to `StringKeySeed` or `FieldKeySeed`) must redact
+        // rejected key values instead of echoing them.
+        use serde::de::DeserializeSeed as _;
+        let secret_key = serde_norway::Value::Number(serde_norway::Number::from(987_654_321_u64));
+        let err1 = buffa::json_helpers::StringKeySeed
+            .deserialize(secret_key.clone())
+            .expect_err("Value::Number must be rejected by StringKeySeed")
+            .to_string();
+        assert!(
+            !err1.contains("987654321"),
+            "StringKeySeed echoed non-forwarding key: {err1}"
+        );
+        let err2 = buffa::json_helpers::FieldKeySeed(|_: &str| 0u8)
+            .deserialize(secret_key)
+            .expect_err("Value::Number must be rejected by FieldKeySeed")
+            .to_string();
+        assert!(
+            !err2.contains("987654321"),
+            "FieldKeySeed echoed non-forwarding key: {err2}"
+        );
     }
 
     // ── from_slice / to_writer ────────────────────────────────────────────────

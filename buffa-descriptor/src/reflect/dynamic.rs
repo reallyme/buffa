@@ -255,9 +255,13 @@ impl DynamicMessage {
     /// Decode wire bytes against the descriptor under the untrusted-input
     /// defaults (see [`DecodeOptions::new`](buffa::DecodeOptions::new)).
     ///
-    /// Use [`decode_with_options`](Self::decode_with_options) when the bytes
-    /// are your own rather than a peer's — re-decoding something this process
-    /// just encoded, for instance — and the defaults would only reject work
+    /// Because each non-empty nested `DynamicMessage` allocates a `BTreeMap`
+    /// leaf (~748 bytes on 64-bit platforms) in addition to its `Value` slot,
+    /// the default 32 MiB element-memory budget admits roughly 41,000 non-empty
+    /// nested messages (compared to ~524,000 repeated scalars or empty
+    /// messages). Use [`decode_with_options`](Self::decode_with_options) when
+    /// decoding larger trusted payloads — re-decoding something this process
+    /// just encoded, for instance — where the defaults would only reject work
     /// already paid for.
     ///
     /// # Errors
@@ -276,9 +280,15 @@ impl DynamicMessage {
     /// Decode wire bytes against the descriptor under caller-supplied limits.
     ///
     /// [`decode`](Self::decode) applies the untrusted-input defaults, which is
-    /// what you want for bytes off a socket. Use this when the bytes are your
-    /// own — re-decoding something this process just encoded, for instance —
-    /// and the defaults would only reject work already paid for.
+    /// what you want for bytes off a socket. Each non-empty nested
+    /// [`DynamicMessage`] allocates a `BTreeMap` leaf (~748 bytes on 64-bit
+    /// platforms) in addition to its `Value` slot, so the default 32 MiB
+    /// element-memory budget admits roughly 41,000 non-empty nested messages
+    /// (compared to ~524,000 repeated scalars or empty messages). Use this
+    /// method with [`DecodeOptions::with_element_memory_limit`](buffa::DecodeOptions::with_element_memory_limit)
+    /// when decoding larger trusted payloads — re-decoding something this
+    /// process just encoded, for instance — where the defaults would only
+    /// reject work already paid for.
     ///
     /// # Errors
     ///

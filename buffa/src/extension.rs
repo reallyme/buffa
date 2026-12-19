@@ -2955,25 +2955,55 @@ mod tests {
     #[test]
     fn group_codec_rejects_excessive_nesting_with_invalid_group() {
         const E: Extension<GroupCodec<TestMsg>> = Extension::new(1, CARRIER);
-        // Build a nested unknown-field group deeper than RECURSION_LIMIT.
-        let mut inner = UnknownFields::new();
-        for _ in 0..=crate::RECURSION_LIMIT {
-            let mut next = UnknownFields::new();
-            next.push(UnknownField {
-                number: 99,
-                data: UnknownFieldData::Group(inner),
-            });
-            inner = next;
-        }
-        let deep_msg = TestMsg {
-            a: 0,
-            b: 0,
-            unknown: inner,
+        let build_nested = |levels: u32| {
+            let mut inner = UnknownFields::new();
+            for _ in 0..levels {
+                let mut next = UnknownFields::new();
+                next.push(UnknownField {
+                    number: 99,
+                    data: UnknownFieldData::Group(inner),
+                });
+                inner = next;
+            }
+            TestMsg {
+                a: 0,
+                b: 0,
+                unknown: inner,
+            }
         };
+
+        // `RECURSION_LIMIT - 1` inner group levels (total `RECURSION_LIMIT`
+        // including the enclosing extension group) must succeed and decode back
+        // from wire bytes at default `RECURSION_LIMIT`.
+        let mut max_ok = build_nested(crate::RECURSION_LIMIT - 1);
+        max_ok.a = 7;
+        let mut ok_carrier = Carrier::default();
+        ok_carrier
+            .try_set_extension(&E, max_ok)
+            .expect("RECURSION_LIMIT - 1 inner group levels must succeed");
+        let mut wire = Vec::new();
+        ok_carrier.unknown.write_to(&mut wire);
+        let mut decoded_carrier = Carrier::default();
+        let mut slice: &[u8] = &wire;
+        let limit = core::cell::Cell::new(crate::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let ctx = crate::DecodeContext::new(crate::RECURSION_LIMIT, &limit);
+        while !slice.is_empty() {
+            let tag = crate::encoding::Tag::decode(&mut slice).unwrap();
+            let field = crate::encoding::decode_unknown_field(tag, &mut slice, ctx)
+                .expect("encoded max-depth group extension must decode back");
+            decoded_carrier.unknown.push(field);
+        }
+        assert_eq!(decoded_carrier.unknown, ok_carrier.unknown);
+        assert_eq!(decoded_carrier.extension(&E).map(|m| m.a), Some(7));
+
+        // Exactly `RECURSION_LIMIT` inner group levels would be
+        // `RECURSION_LIMIT + 1` total once wrapped in `UnknownFieldData::Group`,
+        // so it must be rejected before storing an unreadable group.
+        let deep_msg = build_nested(crate::RECURSION_LIMIT);
         let mut carrier = Carrier::default();
         let err = carrier
             .try_set_extension(&E, deep_msg.clone())
-            .expect_err("over-deep group must be rejected");
+            .expect_err("RECURSION_LIMIT inner group levels must be rejected");
         assert_eq!(
             err,
             crate::EncodeError::InvalidGroup(crate::DecodeError::RecursionLimitExceeded)
