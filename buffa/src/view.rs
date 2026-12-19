@@ -2381,7 +2381,7 @@ impl<'a, K, V> MapView<'a, K, V> {
 /// builds have no `HashSet`, and these keys come off the wire — hashing them
 /// with buffa's default `foldhash`, which does not advertise HashDoS
 /// resistance, would trade a quadratic scan for a collision-flooding one.
-fn last_occurrence_indices<K: Ord, V>(entries: &[(K, V)]) -> alloc::vec::Vec<usize> {
+pub(super) fn last_occurrence_indices<K: Ord, V>(entries: &[(K, V)]) -> alloc::vec::Vec<usize> {
     let n = entries.len();
     if n <= 1 {
         // Nothing to deduplicate, and the common tiny-map case skips the sort.

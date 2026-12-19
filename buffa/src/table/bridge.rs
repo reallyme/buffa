@@ -195,6 +195,12 @@ unsafe fn write_dyn<K: EncodeSink>(
         return;
     }
     let len = len as usize;
+    #[cfg(feature = "zeroize")]
+    let scratch = zeroize::Zeroizing::new(write_to_new_vec(len, |cursor| {
+        // SAFETY: forwarded from the caller.
+        unsafe { (vt.write)(base, &mut *cache, cursor) }
+    }));
+    #[cfg(not(feature = "zeroize"))]
     let scratch = write_to_new_vec(len, |cursor| {
         // SAFETY: forwarded from the caller.
         unsafe { (vt.write)(base, &mut *cache, cursor) }

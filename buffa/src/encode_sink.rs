@@ -367,6 +367,9 @@ pub(crate) fn write_contiguous<S: EncodeSink>(
         crate::message::debug_assert_two_pass(cursor.written(), size);
     };
     if let Err(fill) = buf.__write_pre_sized(size, fill) {
+        #[cfg(feature = "zeroize")]
+        let scratch = zeroize::Zeroizing::new(write_to_new_vec(size, fill));
+        #[cfg(not(feature = "zeroize"))]
         let scratch = write_to_new_vec(size, fill);
         buf.put_slice(&scratch);
     }
@@ -377,11 +380,31 @@ pub(crate) fn write_contiguous<S: EncodeSink>(
 #[inline]
 pub(crate) fn write_to_new_vec(size: usize, fill: impl FnOnce(&mut PreSized<'_>)) -> Vec<u8> {
     debug_assert!(size <= crate::MAX_MESSAGE_BYTES as usize);
+    #[cfg(feature = "zeroize")]
+    struct PanicWipeGuard<'a>(&'a mut Vec<u8>);
+    #[cfg(feature = "zeroize")]
+    impl Drop for PanicWipeGuard<'_> {
+        fn drop(&mut self) {
+            use zeroize::Zeroize as _;
+            self.0.spare_capacity_mut().zeroize();
+        }
+    }
     let mut vec = Vec::with_capacity(size);
     let written = {
-        let mut cursor = PreSized::new(&mut vec.spare_capacity_mut()[..size]);
-        fill(&mut cursor);
-        cursor.written()
+        #[cfg(feature = "zeroize")]
+        let guard = PanicWipeGuard(&mut vec);
+        let written = {
+            #[cfg(feature = "zeroize")]
+            let spare = &mut guard.0.spare_capacity_mut()[..size];
+            #[cfg(not(feature = "zeroize"))]
+            let spare = &mut vec.spare_capacity_mut()[..size];
+            let mut cursor = PreSized::new(spare);
+            fill(&mut cursor);
+            cursor.written()
+        };
+        #[cfg(feature = "zeroize")]
+        core::mem::forget(guard);
+        written
     };
     // SAFETY: the cursor initialised the first `written` bytes of the
     // vector's spare capacity, and `written <= size <= capacity`.

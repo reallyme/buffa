@@ -1278,4 +1278,33 @@ fn observed_guarded_allocations_are_wiped_and_canary_free_at_release() {
             assert_wiped();
         }
     }
+
+    // Encoding a >64-byte guarded message into an empty `Zeroizing<Vec<u8>>`
+    // triggers `encode_sink::write_contiguous`'s staging scratch buffer, and
+    // decoding from a `std::io::Read` source stages wire bytes in
+    // `decode_reader` / `decode_length_delimited_reader`. Neither path may
+    // release canary bytes unwiped.
+    {
+        use buffa::{DecodeOptions, Message};
+        let secret = canary_secret();
+        let mut wire = zeroize::Zeroizing::new(Vec::new());
+        length_delimited(1, &secret, &mut wire);
+        assert_no_canary_released(|| {
+            let mut cursor = std::io::Cursor::new(wire.as_slice());
+            let decoded: Credentials = DecodeOptions::new().decode_reader(&mut cursor).unwrap();
+            let mut encoded = zeroize::Zeroizing::new(Vec::new());
+            decoded.try_encode(&mut *encoded).unwrap();
+            assert!(encoded.len() > 64);
+
+            let mut framed = zeroize::Zeroizing::new(Vec::new());
+            buffa::encoding::encode_varint(encoded.len() as u64, &mut *framed);
+            framed.extend_from_slice(&encoded);
+            let mut framed_cursor = std::io::Cursor::new(framed.as_slice());
+            let round_tripped: Credentials = DecodeOptions::new()
+                .decode_length_delimited_reader(&mut framed_cursor)
+                .unwrap();
+            drop(round_tripped);
+            drop(decoded);
+        });
+    }
 }

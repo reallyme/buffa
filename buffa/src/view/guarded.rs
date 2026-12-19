@@ -107,16 +107,68 @@ impl<'a, K, V> MapView<'a, K, V> {
         view_storage::reserve(&mut self.0.entries, 1);
         self.0.entries.push((key, value));
     }
+    /// Returns the number of entries (including duplicates).
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+    /// Returns `true` if there are no entries.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+    /// Iterate over all entries in wire order.
+    pub fn iter(&self) -> core::slice::Iter<'_, (K, V)> {
+        self.0.iter()
+    }
+    /// Iterate over all keys in wire order.
+    pub fn keys(&self) -> impl Iterator<Item = &K> {
+        self.0.keys()
+    }
+    /// Iterate over all values in wire order.
+    pub fn values(&self) -> impl Iterator<Item = &V> {
+        self.0.values()
+    }
+    /// Look up a value by key, returning the last occurrence (last-write-wins).
+    pub fn get<Q>(&self, key: &Q) -> Option<&V>
+    where
+        K: core::borrow::Borrow<Q>,
+        Q: PartialEq + ?Sized,
+    {
+        self.0.get(key)
+    }
+    /// Returns `true` if an entry with the given key exists.
+    pub fn contains_key<Q>(&self, key: &Q) -> bool
+    where
+        K: core::borrow::Borrow<Q>,
+        Q: PartialEq + ?Sized,
+    {
+        self.0.contains_key(key)
+    }
+    /// Iterate over key-value pairs with duplicate keys removed (last-write-wins),
+    /// wiping the temporary deduplication index buffer as it is consumed and dropped.
+    #[must_use = "the deduplication runs when this is called; dropping the iterator wastes it"]
+    pub fn iter_unique(&self) -> impl ExactSizeIterator<Item = &(K, V)>
+    where
+        K: Ord,
+    {
+        let entries = &self.0.entries;
+        crate::sensitive::ViewIntoIter::new(super::last_occurrence_indices(entries))
+            .map(move |i| &entries[i])
+    }
+    /// Count of distinct keys (`iter_unique().len()`), wiping the temporary
+    /// deduplication index buffer before releasing it.
+    #[must_use]
+    pub fn len_unique(&self) -> usize
+    where
+        K: Ord,
+    {
+        crate::sensitive::ViewIntoIter::new(super::last_occurrence_indices(&self.0.entries)).len()
+    }
 }
 impl<K, V> Default for MapView<'_, K, V> {
     fn default() -> Self {
         Self(super::MapView::default())
-    }
-}
-impl<'a, K, V> Deref for MapView<'a, K, V> {
-    type Target = super::MapView<'a, K, V>;
-    fn deref(&self) -> &Self::Target {
-        &self.0
     }
 }
 impl<K, V> Zeroize for MapView<'_, K, V> {

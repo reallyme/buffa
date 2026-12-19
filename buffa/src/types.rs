@@ -396,21 +396,24 @@ macro_rules! extend_packed_varint_fn {
         /// allocation policy it had with the per-element loop.
         #[inline]
         pub fn $name(payload: &[u8], out: &mut Vec<$ty>, reserve: usize) -> Result<(), DecodeError> {
-            out.reserve(reserve);
-            match payload.last() {
-                None => Ok(()),
-                Some(&last) if last < 0x80 => {
-                    crate::encoding::for_each_packed_varint(payload, |v| out.push($conv(v)))
+            let Some(&last) = payload.last() else {
+                return Ok(());
+            };
+            // Cap reservation by the actual number of completed varints in
+            // `payload` so malformed all-continuation inputs (e.g. repeated
+            // `0x80`) cannot amplify allocation before failing on byte 10.
+            let count = crate::encoding::count_varints(payload).min(reserve);
+            out.reserve(count);
+            if last < 0x80 {
+                crate::encoding::for_each_packed_varint(payload, |v| out.push($conv(v)))
+            } else {
+                // Unterminated trailing element: per-element loop for
+                // exact error parity.
+                let mut cur = payload;
+                while !cur.is_empty() {
+                    out.push($decode_one(&mut cur)?);
                 }
-                Some(_) => {
-                    // Unterminated trailing element: per-element loop for
-                    // exact error parity.
-                    let mut cur = payload;
-                    while !cur.is_empty() {
-                        out.push($decode_one(&mut cur)?);
-                    }
-                    Ok(())
-                }
+                Ok(())
             }
         }
     };

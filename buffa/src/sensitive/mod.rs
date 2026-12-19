@@ -43,7 +43,7 @@ impl<T: ZeroizeOnDrop> ZeroizeOnDrop for crate::Inline<T> {}
 
 /// Volatile-wipe a `None` `Option<U>` slot in place without copying uninitialized
 /// payload/padding bytes back via `write_volatile`.
-fn wipe_none_option_slot<U>(slot: &mut Option<U>) {
+pub(crate) fn wipe_none_option_slot<U>(slot: &mut Option<U>) {
     debug_assert!(slot.is_none());
     let pointer = slot as *mut Option<U>;
     // SAFETY: `slot` holds `None`, which has no live `U` or drop glue to leak.

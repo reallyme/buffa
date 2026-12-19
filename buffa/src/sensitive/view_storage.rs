@@ -28,8 +28,12 @@ pub(crate) fn reserve<T>(values: &mut Vec<T>, additional: usize) {
         .unwrap_or(needed)
         .max(needed);
     let mut next = Vec::new();
-    if next.try_reserve_exact(capacity).is_err() {
-        alloc::alloc::handle_alloc_error(alloc::alloc::Layout::new::<T>());
+    if next.try_reserve_exact(capacity).is_err()
+        && (capacity == needed || next.try_reserve_exact(needed).is_err())
+    {
+        let layout = alloc::alloc::Layout::array::<T>(needed)
+            .unwrap_or_else(|_| alloc::alloc::Layout::new::<T>());
+        alloc::alloc::handle_alloc_error(layout);
     }
     next.append(values);
     let mut previous = core::mem::replace(values, next);
@@ -108,14 +112,33 @@ impl<T> ExactSizeIterator for IntoIter<T> {}
 impl<T> FusedIterator for IntoIter<T> {}
 impl<T> Drop for IntoIter<T> {
     fn drop(&mut self) {
-        for slot in self.slots.iter_mut().take(self.back).skip(self.front) {
-            // SAFETY: only this unconsumed range still owns initialized T's.
-            unsafe {
-                (self.erase)(slot.assume_init_mut());
-                slot.assume_init_drop();
+        struct WipeSlots<'a, T>(&'a mut Vec<MaybeUninit<T>>);
+        impl<T> Drop for WipeSlots<'_, T> {
+            fn drop(&mut self) {
+                self.0.zeroize();
             }
         }
-        self.slots.zeroize();
+        struct DropSlot<'a, T>(&'a mut MaybeUninit<T>);
+        impl<T> Drop for DropSlot<'_, T> {
+            fn drop(&mut self) {
+                // SAFETY: constructed only for a live initialized element that
+                // has been removed from the unconsumed range.
+                unsafe { self.0.assume_init_drop() };
+            }
+        }
+        let wipe_slots = WipeSlots(&mut self.slots);
+        let end = self.back.min(wipe_slots.0.len());
+        while self.front < end {
+            let index = self.front;
+            self.front += 1;
+            let drop_slot = DropSlot(&mut wipe_slots.0[index]);
+            // SAFETY: `index` is within `front..back`, so the slot holds an
+            // initialized `T`. `DropSlot` ensures `assume_init_drop` runs even
+            // if `self.erase` panics, and `WipeSlots` wipes the backing buffer
+            // even if either `erase` or `Drop` panics.
+            unsafe { (self.erase)(drop_slot.0.assume_init_mut()) };
+            drop(drop_slot);
+        }
     }
 }
 #[cfg(test)]

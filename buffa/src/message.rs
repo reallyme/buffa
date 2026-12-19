@@ -1826,12 +1826,12 @@ impl DecodeOptions {
                 DecodeError::MessageTooLarge,
             )
         })?;
-        // Pre-size only up to a small bound; `read_to_end` grows the buffer
-        // geometrically as data is actually delivered, so peak allocation
-        // tracks delivered bytes, not the wire-declared length.
+        // Pre-size only up to a small bound; grow the buffer as bytes are
+        // actually delivered so peak allocation tracks delivered bytes, not
+        // the wire-declared length. Under `zeroize`, outgrown buffers and the
+        // finished wire buffer are wiped before release.
         const INITIAL_CAPACITY_CAP: usize = 64 * 1024;
-        let mut buf = alloc::vec::Vec::with_capacity(len.min(INITIAL_CAPACITY_CAP));
-        reader.take(len as u64).read_to_end(&mut buf)?;
+        let buf = read_to_end_guarded(&mut reader.take(len as u64), len.min(INITIAL_CAPACITY_CAP))?;
         if buf.len() < len {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::UnexpectedEof,
@@ -1847,22 +1847,57 @@ impl DecodeOptions {
     fn read_limited(
         &self,
         reader: &mut impl std::io::Read,
-    ) -> Result<alloc::vec::Vec<u8>, std::io::Error> {
+    ) -> Result<GuardedReadBuf, std::io::Error> {
         use std::io::Read as _;
-        let mut buf = alloc::vec::Vec::new();
         if self.unbounded_reader_size {
-            reader.read_to_end(&mut buf)?;
-            return Ok(buf);
+            return read_to_end_guarded(reader, 0);
         }
-        reader
-            .take((self.max_message_size as u64).saturating_add(1))
-            .read_to_end(&mut buf)?;
+        let buf = read_to_end_guarded(
+            &mut reader.take((self.max_message_size as u64).saturating_add(1)),
+            0,
+        )?;
         if buf.len() > self.max_message_size {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 DecodeError::MessageTooLarge,
             ));
         }
+        Ok(buf)
+    }
+}
+
+#[cfg(all(feature = "std", feature = "zeroize"))]
+type GuardedReadBuf = zeroize::Zeroizing<alloc::vec::Vec<u8>>;
+#[cfg(all(feature = "std", not(feature = "zeroize")))]
+type GuardedReadBuf = alloc::vec::Vec<u8>;
+
+/// Read all bytes from `reader` into a buffer. Under `zeroize`, outgrown
+/// allocations during growth and the final buffer on drop are wiped.
+#[cfg(feature = "std")]
+fn read_to_end_guarded(
+    reader: &mut impl std::io::Read,
+    initial_capacity: usize,
+) -> Result<GuardedReadBuf, std::io::Error> {
+    #[cfg(feature = "zeroize")]
+    {
+        let mut buf = zeroize::Zeroizing::new(alloc::vec::Vec::with_capacity(initial_capacity));
+        let mut chunk = zeroize::Zeroizing::new([0u8; 8192]);
+        loop {
+            match reader.read(&mut *chunk) {
+                Ok(0) => return Ok(buf),
+                Ok(n) => {
+                    crate::sensitive::view_storage::reserve(&mut buf, n);
+                    buf.extend_from_slice(&chunk[..n]);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(e) => return Err(e),
+            }
+        }
+    }
+    #[cfg(not(feature = "zeroize"))]
+    {
+        let mut buf = alloc::vec::Vec::with_capacity(initial_capacity);
+        reader.read_to_end(&mut buf)?;
         Ok(buf)
     }
 }

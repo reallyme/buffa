@@ -1032,8 +1032,12 @@ pub mod codecs {
             for f in fields.iter().filter(|f| f.number == number) {
                 if let UnknownFieldData::Group(inner) = &f.data {
                     let m = msg.get_or_insert_with(M::default);
+                    #[cfg(feature = "zeroize")]
+                    let mut buf = zeroize::Zeroizing::new(Vec::with_capacity(inner.encoded_len()));
+                    #[cfg(not(feature = "zeroize"))]
                     let mut buf = Vec::with_capacity(inner.encoded_len());
-                    inner.write_to(&mut buf);
+                    let vec: &mut Vec<u8> = &mut buf;
+                    inner.write_to(vec);
                     if m.merge(&mut &buf[..], ctx).is_err() {
                         return None;
                     }
@@ -1046,11 +1050,12 @@ pub mod codecs {
             value: M,
             fields: &mut UnknownFields,
         ) -> Result<(), crate::EncodeError> {
+            #[cfg(feature = "zeroize")]
+            let bytes = zeroize::Zeroizing::new(value.try_encode_to_vec()?);
+            #[cfg(not(feature = "zeroize"))]
             let bytes = value.try_encode_to_vec()?;
-            // We just encoded `value` — re-decoding its bytes cannot fail
-            // unless there's a bug in the Message encoder itself.
-            let inner = UnknownFields::decode_from_slice(&bytes)
-                .expect("BUG: re-decoding freshly-encoded message bytes failed");
+            let inner = UnknownFields::decode_from_slice_unbounded(&bytes)
+                .map_err(|_| crate::EncodeError::MessageTooLarge)?;
             fields.push(UnknownField {
                 number,
                 data: UnknownFieldData::Group(inner),
@@ -1064,8 +1069,12 @@ pub mod codecs {
         fn decode_one(data: &UnknownFieldData) -> Option<M> {
             match data {
                 UnknownFieldData::Group(inner) => {
+                    #[cfg(feature = "zeroize")]
+                    let mut buf = zeroize::Zeroizing::new(Vec::with_capacity(inner.encoded_len()));
+                    #[cfg(not(feature = "zeroize"))]
                     let mut buf = Vec::with_capacity(inner.encoded_len());
-                    inner.write_to(&mut buf);
+                    let vec: &mut Vec<u8> = &mut buf;
+                    inner.write_to(vec);
                     let mut m = M::default();
                     m.merge_from_slice(&buf).ok()?;
                     Some(m)
@@ -1076,8 +1085,12 @@ pub mod codecs {
         fn decode_one_ctx(data: &UnknownFieldData, ctx: crate::DecodeContext<'_>) -> Option<M> {
             match data {
                 UnknownFieldData::Group(inner) => decode_charged(ctx, |m: &mut M| {
+                    #[cfg(feature = "zeroize")]
+                    let mut buf = zeroize::Zeroizing::new(Vec::with_capacity(inner.encoded_len()));
+                    #[cfg(not(feature = "zeroize"))]
                     let mut buf = Vec::with_capacity(inner.encoded_len());
-                    inner.write_to(&mut buf);
+                    let vec: &mut Vec<u8> = &mut buf;
+                    inner.write_to(vec);
                     m.merge(&mut &buf[..], ctx)
                 }),
                 _ => None,
@@ -1087,10 +1100,12 @@ pub mod codecs {
         // `SingularCodec::decode_packed` contract).
         fn decode_packed(_bytes: &[u8], _out: &mut Vec<M>) {}
         fn try_encode_one(value: &M) -> Result<UnknownFieldData, crate::EncodeError> {
+            #[cfg(feature = "zeroize")]
+            let bytes = zeroize::Zeroizing::new(value.try_encode_to_vec()?);
+            #[cfg(not(feature = "zeroize"))]
             let bytes = value.try_encode_to_vec()?;
-            // We just encoded `value` — re-decoding cannot fail.
-            let inner = UnknownFields::decode_from_slice(&bytes)
-                .expect("BUG: re-decoding freshly-encoded message bytes failed");
+            let inner = UnknownFields::decode_from_slice_unbounded(&bytes)
+                .map_err(|_| crate::EncodeError::MessageTooLarge)?;
             Ok(UnknownFieldData::Group(inner))
         }
     }

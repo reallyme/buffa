@@ -406,7 +406,10 @@ impl<T: Default, P: ProtoBox<T>> MessageField<T, P> {
     /// Take the inner value, leaving the field unset.
     #[inline]
     pub fn take(&mut self) -> Option<T> {
-        self.inner.take().map(<P as ProtoBox<T>>::into_inner)
+        let out = self.inner.take().map(<P as ProtoBox<T>>::into_inner);
+        #[cfg(feature = "zeroize")]
+        crate::sensitive::wipe_none_option_slot(&mut self.inner);
+        out
     }
 
     /// Get a mutable reference to the value, initializing to the default if unset.

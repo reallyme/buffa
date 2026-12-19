@@ -136,8 +136,8 @@ impl<V: ViewLifetimeParametric> GuardedOwnedView<V> {
         options: &DecodeOptions,
     ) -> Result<Self, GuardedViewError> {
         let mut cache = crate::SizeCache::new();
-        let size = usize::try_from(message.compute_size(&mut cache))
-            .map_err(|_| GuardedViewError::SizeLimit)?;
+        let size = crate::message::checked_encode_size(message.compute_size(&mut cache))
+            .map_err(|_| GuardedViewError::SizeLimit)? as usize;
         Self::check_size(size, options)?;
         let mut sink = WireSink::new(size)?;
         message.write_to(&mut cache, &mut sink);

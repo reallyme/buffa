@@ -29,8 +29,11 @@ fn read_guarded(payload: &mut FieldPayload<impl Buf>) -> Result<Zeroizing<Vec<u8
         .map_err(|_| DecodeError::MessageTooLarge)?;
     while payload.has_remaining() {
         let chunk = payload.chunk();
-        bytes.extend_from_slice(chunk);
         let count = chunk.len();
+        if count == 0 {
+            return Err(DecodeError::UnexpectedEof);
+        }
+        bytes.extend_from_slice(chunk);
         payload.advance(count);
     }
     Ok(bytes)
