@@ -142,7 +142,7 @@ These sets of generated code are checked into the repo and **must be regenerated
 
 4. **Logging example** (`examples/logging/src/gen/`): Regenerate with `task gen-logging-example` (requires `buf` on PATH).
 
-The `bsr-quickstart` example uses the published ReallyMe Buffa 0.1.4 runtimes and local generators independently of in-tree codegen. Run `task gen-bsr-quickstart-example` after editing its schema or updating its release pins.
+The `bsr-quickstart` example uses the published ReallyMe Buffa 0.1.5 runtimes and local generators independently of in-tree codegen. Run `task gen-bsr-quickstart-example` after editing its schema or updating its release pins.
 
 CI (`check-generated-code` job) will fail if checked-in generated code is stale.
 

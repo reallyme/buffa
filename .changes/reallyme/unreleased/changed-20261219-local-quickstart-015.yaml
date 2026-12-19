@@ -1,0 +1,3 @@
+kind: Changed
+body: Update the `bsr-quickstart` example and CI consumer check to use the published ReallyMe Buffa 0.1.5 runtimes and local generators.
+time: 2026-12-19T23:38:00.000000+00:00

@@ -41,27 +41,27 @@ class GeneratorTests(unittest.TestCase):
             return result.returncode, trace.read_text().splitlines() if trace.exists() else []
 
     def test_exact_published_version(self) -> None:
-        status, trace = self.run_driver("0.1.4")
+        status, trace = self.run_driver("0.1.5")
         self.assertEqual(status, 0)
         self.assertEqual(len(trace), 1)
         self.assertTrue(trace[0].endswith("/bsr-quickstart"))
 
     def test_old_and_nonrelease_versions_fail_before_generation(self) -> None:
-        for version in ("0.9.2", "0.1.3", "0.1.40", "0.1.4-dev"):
+        for version in ("0.9.2", "0.1.4", "0.1.50", "0.1.5-dev"):
             with self.subTest(version=version):
                 status, trace = self.run_driver(version)
                 self.assertNotEqual(status, 0)
                 self.assertEqual(trace, [])
 
     def test_missing_packaging_generator(self) -> None:
-        status, trace = self.run_driver("0.1.4", missing_packaging=True)
+        status, trace = self.run_driver("0.1.5", missing_packaging=True)
         self.assertNotEqual(status, 0)
         self.assertEqual(trace, [])
 
     def test_failed_version_command_never_invokes_generation(self) -> None:
         for executable in ("protoc-gen-reallyme-buffa", "protoc-gen-reallyme-buffa-packaging"):
             with self.subTest(executable=executable):
-                status, trace = self.run_driver("0.1.4", failing_generator=executable)
+                status, trace = self.run_driver("0.1.5", failing_generator=executable)
                 self.assertNotEqual(status, 0)
                 self.assertEqual(trace, [])
 

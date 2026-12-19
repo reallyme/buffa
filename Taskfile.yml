@@ -701,7 +701,7 @@ tasks:
       - PATH="{{.ROOT_DIR}}/target/release:$PATH" buf generate
 
   gen-bsr-quickstart-example:
-    desc: Regenerate the quickstart with the published ReallyMe Buffa 0.1.4 plugins.
+    desc: Regenerate the quickstart with the published ReallyMe Buffa 0.1.5 plugins.
     dir: examples/bsr-quickstart
     cmds:
       - ./generate.sh
