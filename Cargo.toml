@@ -84,7 +84,7 @@ once_cell = { version = "1.21.4", default-features = false }
 rustversion = { version = "1.0.23" }
 # Guarded-field fixtures and the opt-in guarded WKT string owner.
 secrecy = { version = "0.10.3", default-features = false }
-serde = { version = "1.0.229", default-features = false }
+serde = { version = "1.0.230", default-features = false }
 serde_json = { version = "1.0.154", default-features = false, features = ["alloc"] }
 serde_norway = { version = "0.9.42" }
 arbitrary = { version = "1.5.0", default-features = false, features = ["derive"] }

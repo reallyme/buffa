@@ -27,7 +27,9 @@ arbitrary = ["std", "dep:arbitrary", "buffa/arbitrary"]
 # `no_std` consumers and those that don't reflect pay nothing.
 reflect = ["dep:buffa-descriptor", "buffa-descriptor/reflect", "buffa-descriptor/std", "std"]
 # Conversions between WKT `Timestamp` / `Duration` and `chrono::DateTime<Utc>` /
-# `chrono::TimeDelta`. `no_std`-compatible.
+# `chrono::TimeDelta`. `no_std`-compatible. Optional and disabled by default;
+# `chrono` is unmaintained (RUSTSEC-2026-0543), so prefer the `jiff` feature
+# for new code.
 chrono = ["dep:chrono"]
 # Conversions between WKT `Timestamp` / `Duration` and `jiff::Timestamp` /
 # `jiff::SignedDuration`. `no_std`-compatible (`jiff` is pulled with

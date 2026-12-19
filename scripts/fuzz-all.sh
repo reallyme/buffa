@@ -26,7 +26,7 @@
 set -euo pipefail
 
 MAX_TIME="${1:-28800}"
-TARGETS=(decode_proto3 decode_proto2 decode_wkt json_roundtrip encode_proto3 wkt_json_strings)
+TARGETS=(decode_proto3 decode_proto2 decode_wkt json_roundtrip encode_proto3 wkt_json_strings decode_guarded_yaml decode_views_text decode_reflect)
 LOG_DIR="/tmp/buffa-fuzz"
 FUZZ_DIR="fuzz"
 STATUS_INTERVAL=300  # seconds between progress reports

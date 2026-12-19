@@ -358,12 +358,19 @@ jobs:
           owned_view_drop owned_view_into_bytes owned_view_lifetime_parametric_contract
 
       # Cleanup moves values out of MaybeUninit slots and wipes vacated storage.
-      # Exercise allocation ownership and nonzero niches, not just scalar values.
+      # Exercise allocation ownership and nonzero niches, not just scalar values,
+      # including guarded view containers (`view::guarded`) and boxed
+      # `MessageField` unboxing/erasure (`message_field`).
       - name: Miri (guarded storage soundness)
         run: >-
           cargo +${{ env.MIRI_TOOLCHAIN }} miri test -p reallyme-buffa
           --no-default-features --features std,json,zeroize --lib --
-          sensitive:: erasing::
+          sensitive:: erasing:: view::guarded:: message_field::
+
+      - name: Miri (guarded Box::into_inner and storage erasure observer)
+        run: >-
+          cargo +${{ env.MIRI_TOOLCHAIN }} miri test --locked -p reallyme-buffa
+          --features std,json,zeroize --test guarded_storage_erasure
 
       - name: Miri (borrowed guarded WKT JSON compatibility and scratch ownership)
         run: cargo +${{ env.MIRI_TOOLCHAIN }} miri test --locked -p reallyme-buffa-types --features sensitive,json --test borrowed_sensitive_json
@@ -681,3 +688,38 @@ jobs:
           --failure_list conformance/known_failures_table.txt
           --maximum_edition 2024
           /tmp/buffa-conformance-table
+
+  # ── Dependency security audit ─────────────────────────────────────────────
+  security-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 (sha-pinned)
+
+      - name: RustSec vulnerability & yanked-crate audit
+        uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0 (sha-pinned)
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          deny-warnings: false
+
+  # ── Fuzz target compile check ─────────────────────────────────────────────
+  fuzz-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 (sha-pinned)
+
+      - uses: dtolnay/rust-toolchain@d5e4d57b030548f435d0befec15ff413a2c60eff # 1.100.0 (sha-pinned)
+
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1 (sha-pinned)
+        with:
+          workspaces: fuzz
+
+      - name: Verify standalone fuzz targets compile
+        run: >-
+          cargo check --manifest-path fuzz/Cargo.toml
+          --bin decode_wkt
+          --bin wkt_json_strings
+          --bin decode_guarded_yaml
+          --bin decode_views_text
+          --bin decode_reflect

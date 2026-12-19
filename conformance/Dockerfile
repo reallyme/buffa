@@ -13,7 +13,8 @@ ARG TOOLS_IMAGE=ghcr.io/anthropics/buffa/tools:v33.5
 FROM ${TOOLS_IMAGE} AS tools
 
 # ── Stage 2: build our conformance binary ─────────────────────────────────
-FROM rust:1.100.0-slim AS rust-builder
+# Index digest of rust:1.100.0-slim (multi-arch).
+FROM rust:1.100.0-slim@sha256:24516ae4487ab804e3db145c93f7240e58e225587ab9b7c62ea31a218727bf67 AS rust-builder
 
 # System deps for linking.
 RUN apt-get update && apt-get install -y pkg-config \
@@ -55,7 +56,8 @@ RUN mkdir /out \
     && cp conformance/target/release/conformance /out/buffa-conformance-nostd
 
 # ── Stage 3: runtime image ────────────────────────────────────────────────
-FROM ubuntu:24.04
+# Index digest of ubuntu:24.04 (multi-arch).
+FROM ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
 
 RUN apt-get update && apt-get install -y libstdc++6 libgcc-s1 \
     && rm -rf /var/lib/apt/lists/*
