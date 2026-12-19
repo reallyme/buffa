@@ -485,6 +485,50 @@ impl<'de> serde::de::DeserializeSeed<'de> for StringKeySeed {
     }
 }
 
+/// `DeserializeSeed` that classifies a JSON object key string via `F` directly
+/// from a borrowed `&str`, avoiding per-key `String` heap allocations while
+/// redacting non-string keys and wiping owned tokens under `zeroize`.
+#[doc(hidden)]
+pub struct FieldKeySeed<F>(pub F);
+
+impl<'de, T, F: FnOnce(&str) -> T> serde::de::DeserializeSeed<'de> for FieldKeySeed<F> {
+    type Value = T;
+
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<T, D::Error> {
+        struct Vis<F>(F);
+        impl<'de, T, F: FnOnce(&str) -> T> serde::de::Visitor<'de> for Vis<F> {
+            type Value = T;
+
+            fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                f.write_str("a string key")
+            }
+
+            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<T, E> {
+                Ok((self.0)(v))
+            }
+
+            #[cfg(feature = "zeroize")]
+            fn visit_string<E: serde::de::Error>(self, v: alloc::string::String) -> Result<T, E> {
+                let v = crate::sensitive::Zeroizing::new(v);
+                Ok((self.0)(&v))
+            }
+
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<T, A::Error> {
+                deserialize_tagged(self, tagged)
+            }
+
+            crate::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(Vis(self.0))
+        } else {
+            d.deserialize_str(Vis(self.0))
+        }
+    }
+}
+
 /// The object key under which `serde_json`'s `arbitrary_precision` feature
 /// hands a number to `visit_map`.
 ///
@@ -2250,8 +2294,10 @@ pub mod bytes {
     /// is fixed and never quotes a symbol or an offset from `text`:
     ///
     /// - `"base64 output buffer too small"` when `out` cannot hold the
-    ///   decoded bytes. The size is checked before the symbols, so this
-    ///   error also hides invalid input.
+    ///   decoded bytes. When `out` is smaller than the full decoded output and
+    ///   `text` also contains invalid symbols, whichever condition the decoder
+    ///   reaches first is reported; neither error quotes input symbols or
+    ///   offsets.
     /// - `"invalid base64"` when `text` is not valid base64.
     ///
     /// On error, `out` may hold part of the decoded bytes.

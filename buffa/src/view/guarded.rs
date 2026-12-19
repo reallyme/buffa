@@ -6,7 +6,7 @@ use core::ops::Deref;
 
 /// A decoded repeated view that wipes live and outgrown collection storage.
 /// Borrowed elements retain their caller-owned input lifetime.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct RepeatedView<'a, T>(super::RepeatedView<'a, T>);
 impl<'a, T> RepeatedView<'a, T> {
     /// Adopt an existing allocation without shrinking it.
@@ -49,6 +49,16 @@ impl<T> Drop for RepeatedView<'_, T> {
     }
 }
 impl<T> ZeroizeOnDrop for RepeatedView<'_, T> {}
+impl<T: Clone> Clone for RepeatedView<'_, T> {
+    fn clone(&self) -> Self {
+        let mut out = Self::default();
+        out.reserve(self.0.elements.len());
+        for value in &self.0.elements {
+            out.0.elements.push(value.clone());
+        }
+        out
+    }
+}
 impl<T> core::fmt::Debug for RepeatedView<'_, T> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str("RepeatedView([REDACTED])")
@@ -85,7 +95,7 @@ impl<'b, T> IntoIterator for &'b RepeatedView<'_, T> {
 
 /// A decoded map view that wipes owned entry storage on growth and drop.
 /// Lookup and duplicate-key handling match the ordinary map view.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct MapView<'a, K, V>(super::MapView<'a, K, V>);
 impl<'a, K, V> MapView<'a, K, V> {
     /// Adopt an existing allocation without shrinking it.
@@ -120,6 +130,16 @@ impl<K, V> Drop for MapView<'_, K, V> {
     }
 }
 impl<K, V> ZeroizeOnDrop for MapView<'_, K, V> {}
+impl<K: Clone, V: Clone> Clone for MapView<'_, K, V> {
+    fn clone(&self) -> Self {
+        let mut out = Self::default();
+        view_storage::reserve(&mut out.0.entries, self.0.entries.len());
+        for (key, value) in &self.0.entries {
+            out.0.entries.push((key.clone(), value.clone()));
+        }
+        out
+    }
+}
 impl<K, V> core::fmt::Debug for MapView<'_, K, V> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str("MapView([REDACTED])")
@@ -151,5 +171,46 @@ impl<'b, K, V> IntoIterator for &'b MapView<'_, K, V> {
     type IntoIter = core::slice::Iter<'b, (K, V)>;
     fn into_iter(self) -> Self::IntoIter {
         self.iter()
+    }
+}
+
+#[cfg(all(test, feature = "std"))]
+mod tests {
+    use super::*;
+    use core::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn clone_drops_and_wipes_partial_elements_when_element_clone_panics() {
+        static DROPS: AtomicUsize = AtomicUsize::new(0);
+        struct PanicOnSecond {
+            panic: bool,
+        }
+        impl Clone for PanicOnSecond {
+            fn clone(&self) -> Self {
+                assert!(!self.panic, "boom");
+                Self { panic: false }
+            }
+        }
+        impl Drop for PanicOnSecond {
+            fn drop(&mut self) {
+                DROPS.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+
+        let mut rep = RepeatedView::default();
+        rep.push(PanicOnSecond { panic: false });
+        rep.push(PanicOnSecond { panic: true });
+        DROPS.store(0, Ordering::SeqCst);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| rep.clone()));
+        assert!(result.is_err());
+        assert_eq!(DROPS.load(Ordering::SeqCst), 1);
+
+        let mut map = MapView::default();
+        map.push("a", PanicOnSecond { panic: false });
+        map.push("b", PanicOnSecond { panic: true });
+        DROPS.store(0, Ordering::SeqCst);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| map.clone()));
+        assert!(result.is_err());
+        assert_eq!(DROPS.load(Ordering::SeqCst), 1);
     }
 }

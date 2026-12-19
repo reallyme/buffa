@@ -1,7 +1,7 @@
 //! Classify an ignored object key without retaining or copying its text.
 
 use serde::de::{
-    Deserialize, Deserializer, EnumAccess, IgnoredAny, MapAccess, SeqAccess, VariantAccess, Visitor,
+    Deserialize, Deserializer, EnumAccess, MapAccess, SeqAccess, VariantAccess, Visitor,
 };
 
 /// An ignored key, retaining only whether it is Serde JSON's number token.
@@ -29,6 +29,16 @@ impl<'de> Deserialize<'de> for IgnoredObjectKey {
                     IgnoredObjectKey::Other
                 })
             }
+            #[cfg(feature = "zeroize")]
+            fn visit_string<E>(self, value: alloc::string::String) -> Result<Self::Value, E> {
+                let kind = if value == super::SERDE_JSON_NUMBER_KEY {
+                    IgnoredObjectKey::NumberToken
+                } else {
+                    IgnoredObjectKey::Other
+                };
+                super::discard_rejected_text(value);
+                Ok(kind)
+            }
             fn visit_bool<E>(self, _: bool) -> Result<Self::Value, E> {
                 Ok(IgnoredObjectKey::Other)
             }
@@ -50,6 +60,11 @@ impl<'de> Deserialize<'de> for IgnoredObjectKey {
             fn visit_bytes<E>(self, _: &[u8]) -> Result<Self::Value, E> {
                 Ok(IgnoredObjectKey::Other)
             }
+            #[cfg(feature = "zeroize")]
+            fn visit_byte_buf<E>(self, value: alloc::vec::Vec<u8>) -> Result<Self::Value, E> {
+                super::discard_rejected_bytes(value);
+                Ok(IgnoredObjectKey::Other)
+            }
             fn visit_unit<E>(self) -> Result<Self::Value, E> {
                 Ok(IgnoredObjectKey::Other)
             }
@@ -66,16 +81,19 @@ impl<'de> Deserialize<'de> for IgnoredObjectKey {
                 d.deserialize_ignored_any(self)
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-                while seq.next_element::<IgnoredAny>()?.is_some() {}
+                while seq.next_element::<IgnoredObjectKey>()?.is_some() {}
                 Ok(IgnoredObjectKey::Other)
             }
             fn visit_enum<A: EnumAccess<'de>>(self, data: A) -> Result<Self::Value, A::Error> {
-                let (_, variant) = data.variant::<IgnoredAny>()?;
-                variant.newtype_variant::<IgnoredAny>()?;
+                let (_, variant) = data.variant::<IgnoredObjectKey>()?;
+                variant.newtype_variant::<IgnoredObjectKey>()?;
                 Ok(IgnoredObjectKey::Other)
             }
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-                while map.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+                while map
+                    .next_entry::<IgnoredObjectKey, IgnoredObjectKey>()?
+                    .is_some()
+                {}
                 Ok(IgnoredObjectKey::Other)
             }
         }

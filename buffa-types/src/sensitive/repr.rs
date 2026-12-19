@@ -114,11 +114,9 @@ impl ProtoString for SecretString {
     }
     fn decode_length_delimited(payload: &mut FieldPayload<impl Buf>) -> Result<Self, DecodeError> {
         let mut bytes = read_guarded(payload)?;
-        if core::str::from_utf8(&bytes).is_err() {
-            return Err(DecodeError::InvalidUtf8);
-        }
-        // Validated above, so the conversion keeps the guarded allocation. A
-        // failure would hand the bytes back, and they are wiped before return.
+        // Validate and adopt the guarded allocation in a single UTF-8 pass. On
+        // failure `FromUtf8Error::into_bytes` returns the buffer, which is
+        // wiped before returning.
         match String::from_utf8(core::mem::take(&mut *bytes)) {
             Ok(text) => Ok(text.into()),
             Err(error) => {

@@ -41,9 +41,8 @@ impl Zeroize for Struct {
         for value in self.fields.values_mut() {
             value.zeroize();
         }
-        for (mut key, mut value) in self.fields.drain() {
+        for (mut key, _value) in self.fields.drain() {
             key.zeroize();
-            value.zeroize();
         }
         self.__buffa_unknown_fields.zeroize();
     }

@@ -219,19 +219,16 @@ impl WktKind {
                             }
                             return Ok(());
                         }
-                        while let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
+                        if let Some(key) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
                             if key == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
                                 return Err(de::Error::invalid_type(
                                     de::Unexpected::Other("number"),
                                     &self,
                                 ));
                             }
-                            if !self.ignore_unknown {
-                                return Err(de::Error::custom(format!(
-                                    "unknown field {key:?} on message google.protobuf.Empty"
-                                )));
-                            }
-                            map.next_value::<de::IgnoredAny>()?;
+                            return Err(de::Error::custom(format!(
+                                "unknown field {key:?} on message google.protobuf.Empty"
+                            )));
                         }
                         Ok(())
                     }
