@@ -628,6 +628,9 @@ impl<'de> serde::Deserialize<'de> for Value {
             }
             buffa::json_helpers::reject_other_json_kinds!(i128, u128, bytes, byte_buf);
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
+                let _depth = buffa::__private::enter_json_recursion()?;
+                let mut local_used = 0usize;
+                let entry_size = core::mem::size_of::<(String, Value)>();
                 let mut st = Struct::default();
                 while let Some(k) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
                     if k == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
@@ -636,14 +639,25 @@ impl<'de> serde::Deserialize<'de> for Value {
                             &self,
                         ));
                     }
+                    #[cfg(feature = "zeroize")]
+                    let mut k = zeroize::Zeroizing::new(k);
+                    buffa::__private::charge_json_element_memory(&mut local_used, entry_size)?;
                     let v = map.next_value::<Value>()?;
+                    #[cfg(feature = "zeroize")]
+                    let k = core::mem::take(&mut *k);
                     st.fields.insert(k, v);
                 }
                 Ok(Value::from(st))
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
-                let mut values = Vec::new();
+                let _depth = buffa::__private::enter_json_recursion()?;
+                let mut local_used = 0usize;
+                let elem_size = core::mem::size_of::<Value>();
+                let mut values = Vec::with_capacity(
+                    buffa::__private::clamp_json_size_hint::<Value>(seq.size_hint(), 0),
+                );
                 while let Some(v) = seq.next_element::<Value>()? {
+                    buffa::__private::charge_json_element_memory(&mut local_used, elem_size)?;
                     values.push(v);
                 }
                 Ok(Value::from(ListValue {
@@ -693,6 +707,9 @@ impl<'de> serde::Deserialize<'de> for Struct {
                 Ok(Struct::default())
             }
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Struct, A::Error> {
+                let _depth = buffa::__private::enter_json_recursion()?;
+                let mut local_used = 0usize;
+                let entry_size = core::mem::size_of::<(String, Value)>();
                 let mut st = Struct::default();
                 while let Some(k) = map.next_key_seed(buffa::json_helpers::StringKeySeed)? {
                     if k == buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
@@ -701,7 +718,12 @@ impl<'de> serde::Deserialize<'de> for Struct {
                             &self,
                         ));
                     }
+                    #[cfg(feature = "zeroize")]
+                    let mut k = zeroize::Zeroizing::new(k);
+                    buffa::__private::charge_json_element_memory(&mut local_used, entry_size)?;
                     let v = map.next_value::<Value>()?;
+                    #[cfg(feature = "zeroize")]
+                    let k = core::mem::take(&mut *k);
                     st.fields.insert(k, v);
                 }
                 Ok(st)
@@ -755,8 +777,14 @@ impl<'de> serde::Deserialize<'de> for ListValue {
                 Ok(ListValue::default())
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<ListValue, A::Error> {
-                let mut values = Vec::new();
+                let _depth = buffa::__private::enter_json_recursion()?;
+                let mut local_used = 0usize;
+                let elem_size = core::mem::size_of::<Value>();
+                let mut values = Vec::with_capacity(
+                    buffa::__private::clamp_json_size_hint::<Value>(seq.size_hint(), 0),
+                );
                 while let Some(v) = seq.next_element::<Value>()? {
+                    buffa::__private::charge_json_element_memory(&mut local_used, elem_size)?;
                     values.push(v);
                 }
                 Ok(ListValue {
@@ -1515,6 +1543,50 @@ mod tests {
             assert!(
                 serde_json::from_str::<Value>(r#"{"$serde_json::private::Number":"1.5"}"#).is_err()
             );
+        }
+
+        #[cfg(feature = "std")]
+        #[test]
+        fn value_and_struct_respect_decode_options_json_limits() {
+            use buffa::DecodeOptions;
+
+            // Default recursion limit (100) rejects 101 nested arrays / objects,
+            // while custom recursion_limit allows deeper or enforces tighter limits.
+            let nested_5 = alloc::format!("{}null{}", "[".repeat(5), "]".repeat(5));
+            let err = DecodeOptions::new()
+                .with_recursion_limit(4)
+                .decode_json_from_str::<Value>(&nested_5)
+                .expect_err("depth 5 must exceed recursion_limit 4");
+            assert!(err.to_string().contains("recursion limit"), "{err}");
+
+            let ok = DecodeOptions::new()
+                .with_recursion_limit(5)
+                .decode_json_from_str::<Value>(&nested_5)
+                .expect("depth 5 must succeed at recursion_limit 5");
+            assert!(ok.as_list().is_some());
+
+            // Element memory limit bounds ListValue, Value, and Struct.
+            let list_json = "[1,2,3,4,5,6,7,8,9,10]";
+            let err = DecodeOptions::new()
+                .with_element_memory_limit(core::mem::size_of::<Value>() * 3)
+                .decode_json_from_str::<ListValue>(list_json)
+                .expect_err("ListValue must respect element_memory_limit");
+            assert!(err.to_string().contains("element memory limit"), "{err}");
+
+            let struct_json = r#"{"a":1,"b":2,"c":3,"d":4}"#;
+            let err = DecodeOptions::new()
+                .with_element_memory_limit(core::mem::size_of::<(String, Value)>() * 2)
+                .decode_json_from_str::<Struct>(struct_json)
+                .expect_err("Struct must respect element_memory_limit");
+            assert!(err.to_string().contains("element memory limit"), "{err}");
+
+            // FieldMask respects element_memory_limit.
+            let mask_json = r#""a,b,c,d,e,f""#;
+            let err = DecodeOptions::new()
+                .with_element_memory_limit(core::mem::size_of::<String>() * 2)
+                .decode_json_from_str::<crate::google::protobuf::FieldMask>(mask_json)
+                .expect_err("FieldMask must respect element_memory_limit");
+            assert!(err.to_string().contains("element memory limit"), "{err}");
         }
     }
 }

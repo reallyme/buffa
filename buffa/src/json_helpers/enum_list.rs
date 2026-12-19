@@ -185,12 +185,16 @@ pub mod open {
                 Ok(C::default())
             }
             fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut source: A) -> Result<C, A::Error> {
+                let mut local_used = 0usize;
+                let elem_size = core::mem::size_of::<crate::EnumValue<E>>();
                 let mut out = C::default();
                 while let Some(value) =
                     source.next_element_seed(EnumSeed::<E>::collection(false))?
                 {
                     if let Some(value) = value {
-                        crate::ProtoList::push(&mut out, value);
+                        let value = crate::erasing::Erasing::new(value, C::erase_element);
+                        crate::json::charge_element_memory(&mut local_used, elem_size)?;
+                        crate::ProtoList::push(&mut out, value.into_inner());
                     }
                 }
                 Ok(out)
@@ -226,10 +230,14 @@ pub mod closed {
                 Ok(C::default())
             }
             fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut source: A) -> Result<C, A::Error> {
+                let mut local_used = 0usize;
+                let elem_size = core::mem::size_of::<E>();
                 let mut out = C::default();
                 while let Some(value) = source.next_element_seed(EnumSeed::<E>::collection(true))? {
                     if let Some(crate::EnumValue::Known(value)) = value {
-                        crate::ProtoList::push(&mut out, value);
+                        let value = crate::erasing::Erasing::new(value, C::erase_element);
+                        crate::json::charge_element_memory(&mut local_used, elem_size)?;
+                        crate::ProtoList::push(&mut out, value.into_inner());
                     }
                 }
                 Ok(out)

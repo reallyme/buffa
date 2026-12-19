@@ -47,9 +47,13 @@ where
         }
 
         fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<C, A::Error> {
+            let mut local_used = 0usize;
+            let elem_size = core::mem::size_of::<T>();
             let mut collection = C::default();
             while let Some(element) = sequence.next_element_seed(ProtoElemSeed::<T>(PhantomData))? {
-                ProtoList::push(&mut collection, element);
+                let element = crate::erasing::Erasing::new(element, C::erase_element);
+                crate::json::charge_element_memory(&mut local_used, elem_size)?;
+                ProtoList::push(&mut collection, element.into_inner());
             }
             Ok(collection)
         }

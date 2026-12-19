@@ -304,6 +304,8 @@ pub fn deserialize_extensions<'de, D: serde::Deserializer<'de>>(
             bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
         );
         fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<UnknownFields, M::Error> {
+            let mut local_used = 0usize;
+            let rec_size = core::mem::size_of::<UnknownField>();
             let mut out = UnknownFields::new();
             while let Some(key) = map.next_key_seed(crate::json_helpers::StringKeySeed)? {
                 #[cfg(feature = "zeroize")]
@@ -314,6 +316,7 @@ pub fn deserialize_extensions<'de, D: serde::Deserializer<'de>>(
                 match deserialize_extension_key(self.extendee, &key, value) {
                     Some(Ok(records)) => {
                         for r in records {
+                            crate::json::charge_element_memory(&mut local_used, rec_size)?;
                             out.push(r);
                         }
                     }
@@ -1868,7 +1871,11 @@ mod tests {
                 }
                 let err = serde_json::from_value::<ExtNode>(val)
                     .expect_err("150-deep JSON extension deserialize must fail, not overflow");
-                assert!(err.to_string().contains("100 levels"), "{err}");
+                let msg = err.to_string();
+                assert!(
+                    msg.contains("recursion limit exceeded") || msg.contains("100 levels"),
+                    "{msg}"
+                );
 
                 // 4) Textproto encode of 300-deep nested extension must stop cleanly with balanced braces.
                 #[cfg(feature = "text")]

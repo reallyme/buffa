@@ -1299,6 +1299,7 @@ fn generate_custom_deserialize(
             let var = quote! {
                 let mut __ext_records: ::buffa::alloc::vec::Vec<::buffa::UnknownField>
                     = ::buffa::alloc::vec::Vec::new();
+                let mut __ext_local_used: usize = 0;
             };
             // Both brackets, matching `deserialize_extension_key`'s own
             // `strip_prefix('[')?.strip_suffix(']')?`. A key like `"[oops"`
@@ -1321,6 +1322,10 @@ fn generate_custom_deserialize(
                     ) {
                         ::core::option::Option::Some(::core::result::Result::Ok(__recs)) => {
                             for __rec in __recs {
+                                ::buffa::__private::charge_json_element_memory(
+                                    &mut __ext_local_used,
+                                    ::core::mem::size_of::<::buffa::UnknownField>(),
+                                )?;
                                 __ext_records.push(__rec);
                             }
                         }
@@ -1759,9 +1764,11 @@ fn custom_deser_regular_field(
             .map_err(|_| CodeGenError::InvalidTypePath(module.to_string()))?;
         let inner = quote! { #module_path::deserialize(d) };
         deser_seed_expr(rust_type, inner)
-    } else if null_deser.is_some() {
-        // repeated / map without a specific helper -> null_as_default
-        let inner = quote! { ::buffa::json_helpers::null_as_default(d) };
+    } else if let Some(null_fn) = null_deser {
+        // repeated / map without a specific helper -> budgeted container null-as-default
+        let null_path: syn::Path = syn::parse_str(null_fn)
+            .map_err(|_| CodeGenError::InvalidTypePath(null_fn.to_string()))?;
+        let inner = quote! { #null_path(d) };
         deser_seed_expr(rust_type, inner)
     } else {
         quote! { map.next_value::<#rust_type>()? }
@@ -3300,8 +3307,42 @@ fn field_deser_modules(
         singular_serde_module(field_type, features)
     };
 
-    let null_deser = if with_module.is_none() && (info.is_repeated || info.is_map) {
-        Some("::buffa::json_helpers::null_as_default")
+    let null_deser = if with_module.is_none() {
+        // Check `is_map` BEFORE `is_repeated` — map fields have `is_repeated == true`
+        // (they are wire-level repeated MapEntry fields).
+        if info.is_map {
+            if info.guarded {
+                Some("::buffa::json_helpers::null_as_default")
+            } else if matches!(info.map_repr, crate::MapRepr::Custom(_)) {
+                if matches!(info.map_value_type, Some(Type::TYPE_MESSAGE)) {
+                    Some("::buffa::json_helpers::null_as_default_nested")
+                } else {
+                    Some("::buffa::json_helpers::null_as_default")
+                }
+            } else {
+                Some("::buffa::json_helpers::map_null_as_default")
+            }
+        } else if info.is_repeated {
+            if info.guarded {
+                // Guarded `sensitive::List` implements its own wiping,
+                // recursion-bounded, and budgeted `Deserialize` directly; keep
+                // `null_as_default` so no unguarded intermediate `Vec` is created.
+                Some("::buffa::json_helpers::null_as_default")
+            } else if info.is_custom_repeated {
+                // Custom collections retain their own `Deserialize` (including
+                // custom serde envelopes). For message/group elements, enforce
+                // recursion depth when non-null.
+                if matches!(field_type, Type::TYPE_MESSAGE | Type::TYPE_GROUP) {
+                    Some("::buffa::json_helpers::null_as_default_nested")
+                } else {
+                    Some("::buffa::json_helpers::null_as_default")
+                }
+            } else {
+                Some("::buffa::json_helpers::repeated_null_as_default")
+            }
+        } else {
+            None
+        }
     } else {
         None
     };

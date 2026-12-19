@@ -81,6 +81,7 @@ impl<'de> Deserialize<'de> for IgnoredObjectKey {
                 d.deserialize_ignored_any(self)
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 while seq.next_element::<IgnoredObjectKey>()?.is_some() {}
                 Ok(IgnoredObjectKey::Other)
             }
@@ -90,6 +91,7 @@ impl<'de> Deserialize<'de> for IgnoredObjectKey {
                 Ok(IgnoredObjectKey::Other)
             }
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 while map
                     .next_entry::<IgnoredObjectKey, IgnoredObjectKey>()?
                     .is_some()
@@ -175,6 +177,7 @@ impl<'de> Deserialize<'de> for IgnoredValue {
                 d.deserialize_ignored_any(self)
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 while seq.next_element::<IgnoredValue>()?.is_some() {}
                 Ok(IgnoredValue)
             }
@@ -184,6 +187,7 @@ impl<'de> Deserialize<'de> for IgnoredValue {
                 Ok(IgnoredValue)
             }
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
                 while map.next_entry::<IgnoredValue, IgnoredValue>()?.is_some() {}
                 Ok(IgnoredValue)
             }

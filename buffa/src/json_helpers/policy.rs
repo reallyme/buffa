@@ -456,10 +456,13 @@ where
             Ok(Vec::new())
         }
         fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<Vec<T>, A::Error> {
-            let mut out = Vec::with_capacity(super::clamp_size_hint(seq.size_hint()));
+            let mut local_used = 0usize;
+            let elem_size = core::mem::size_of::<T>();
+            let mut out = Vec::with_capacity(super::clamp_size_hint_for::<T>(seq.size_hint(), 0));
             while let Some(element) =
                 seq.next_element_seed(ProtoElemSeed::<Elem<VC, T>>(PhantomData))?
             {
+                crate::json::charge_element_memory(&mut local_used, elem_size)?;
                 out.push(element.0);
             }
             Ok(out)
@@ -494,11 +497,15 @@ where
             Ok(C::default())
         }
         fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<C, A::Error> {
+            let mut local_used = 0usize;
+            let elem_size = core::mem::size_of::<T>();
             let mut out = C::default();
             while let Some(element) =
                 seq.next_element_seed(ProtoElemSeed::<Elem<VC, T>>(PhantomData))?
             {
-                ProtoList::push(&mut out, element.0);
+                let element = crate::erasing::Erasing::new(element.0, C::erase_element);
+                crate::json::charge_element_memory(&mut local_used, elem_size)?;
+                ProtoList::push(&mut out, element.into_inner());
             }
             Ok(out)
         }
@@ -697,10 +704,13 @@ where
             Ok(C::default())
         }
         fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<C, A::Error> {
+            let mut local_used = 0usize;
+            let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
             let mut out = C::default();
             while let Some(k) = map.next_key_seed(CodecKeySeed::<KC, C::Key>(PhantomData))? {
-                // Erase the key if its value fails to decode.
+                // Erase the key if its value fails to decode or exceeds the budget.
                 let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
+                crate::json::charge_element_memory(&mut local_used, entry_size)?;
                 let v = map.next_value_seed(ProtoElemSeed::<Elem<VC, C::Value>>(PhantomData))?;
                 out.storage_insert(k.into_inner(), v.0);
             }
@@ -936,9 +946,13 @@ pub mod policy_str_key_map {
                 self,
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
+                let mut local_used = 0usize;
+                let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
                 let mut out = C::default();
                 while let Some(k) = map.next_key_seed(StringPolicySeed::<C::Key>::new())? {
                     let k = crate::erasing::Erasing::new(k, C::storage_erase_key);
+                    crate::json::charge_element_memory(&mut local_used, entry_size)?;
                     let v =
                         map.next_value_seed(ProtoElemSeed::<C::Value>(core::marker::PhantomData))?;
                     out.storage_insert(k.into_inner(), v);

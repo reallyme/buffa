@@ -730,10 +730,27 @@ impl<'de, T: Default + serde::Deserialize<'de>, P: ProtoBox<T>> serde::Deseriali
     for MessageField<T, P>
 {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct MessageFieldSeed<T, P>(core::marker::PhantomData<fn() -> (T, P)>);
+        impl<'de, T: Default + serde::Deserialize<'de>, P: ProtoBox<T>>
+            serde::de::DeserializeSeed<'de> for MessageFieldSeed<T, P>
+        {
+            type Value = T;
+            fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<T, D::Error> {
+                let _depth = crate::json::enter_recursion()?;
+                if <P as ProtoBox<T>>::HEAP_FOOTPRINT > 0 {
+                    let mut local = 0usize;
+                    crate::json::charge_element_memory(
+                        &mut local,
+                        <P as ProtoBox<T>>::HEAP_FOOTPRINT,
+                    )?;
+                }
+                T::deserialize(d)
+            }
+        }
         serde::de::DeserializeSeed::deserialize(
-            crate::json_helpers::NullableDeserializeSeed(
-                crate::json_helpers::DefaultDeserializeSeed::<T>::new(),
-            ),
+            crate::json_helpers::NullableDeserializeSeed(MessageFieldSeed::<T, P>(
+                core::marker::PhantomData,
+            )),
             d,
         )
         .map(|opt| match opt {

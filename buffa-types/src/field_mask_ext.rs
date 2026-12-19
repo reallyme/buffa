@@ -352,8 +352,29 @@ impl<'de> serde::Deserialize<'de> for FieldMask {
         let paths = if s.is_empty() {
             Vec::new()
         } else {
+            let mut local_used = 0usize;
+            let elem_size = core::mem::size_of::<String>();
+            #[cfg(feature = "zeroize")]
+            struct WipingPathsGuard(Vec<String>);
+            #[cfg(feature = "zeroize")]
+            impl Drop for WipingPathsGuard {
+                fn drop(&mut self) {
+                    for p in &mut self.0 {
+                        zeroize::Zeroize::zeroize(p);
+                    }
+                }
+            }
+            #[cfg(feature = "zeroize")]
+            let mut guard = WipingPathsGuard(Vec::new());
+            #[cfg(feature = "zeroize")]
+            let out = &mut guard.0;
+            #[cfg(not(feature = "zeroize"))]
             let mut out = Vec::new();
             for component in s.split(',') {
+                buffa::__private::charge_json_element_memory::<D::Error>(
+                    &mut local_used,
+                    elem_size,
+                )?;
                 // A component that does not round-trip, including one
                 // with an underscore, is rejected. The diagnostic omits
                 // the rejected component.
@@ -364,12 +385,6 @@ impl<'de> serde::Deserialize<'de> for FieldMask {
                 #[cfg(feature = "zeroize")]
                 let round_tripped = zeroize::Zeroizing::new(round_tripped);
                 if !field_mask_path_round_trips(&snake) || round_tripped.as_str() != component {
-                    #[cfg(feature = "zeroize")]
-                    {
-                        for p in &mut out {
-                            zeroize::Zeroize::zeroize(p);
-                        }
-                    }
                     return Err(serde::de::Error::custom(
                         buffa::json_helpers::JsonValueError::FieldMask,
                     ));
@@ -378,7 +393,14 @@ impl<'de> serde::Deserialize<'de> for FieldMask {
                 let snake = core::mem::take(&mut *snake);
                 out.push(snake);
             }
-            out
+            #[cfg(feature = "zeroize")]
+            {
+                core::mem::take(&mut guard.0)
+            }
+            #[cfg(not(feature = "zeroize"))]
+            {
+                out
+            }
         };
         Ok(Self {
             paths,

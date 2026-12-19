@@ -241,6 +241,9 @@ impl<T: Zeroize + Clone + PartialEq + Send + Sync> crate::ProtoList<T> for List<
     fn clear(&mut self) {
         self.clear();
     }
+    fn erase_element(elem: &mut T) {
+        elem.zeroize();
+    }
 }
 #[cfg(feature = "json")]
 impl<T: Zeroize + serde::Serialize> serde::Serialize for List<T> {
@@ -270,9 +273,14 @@ impl<'de, T: Zeroize + serde::Deserialize<'de>> serde::Deserialize<'de> for List
                 self,
                 mut seq: A,
             ) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
+                let mut local_used = 0usize;
+                let elem_size = core::mem::size_of::<T>();
                 let mut list = List::default();
-                while let Some(value) = seq.next_element()? {
-                    list.push(value);
+                while let Some(value) = seq.next_element::<T>()? {
+                    let value = crate::erasing::Erasing::new(value, zeroize::Zeroize::zeroize);
+                    crate::json::charge_element_memory(&mut local_used, elem_size)?;
+                    list.push(value.into_inner());
                 }
                 Ok(list)
             }

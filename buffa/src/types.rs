@@ -2257,6 +2257,15 @@ pub trait ProtoList<T>:
     fn reserve(&mut self, additional: usize) {
         let _ = additional;
     }
+
+    /// Erase a decoded element that will not be inserted into this collection
+    /// (for example when an element-memory budget check fails or a later step
+    /// unwinds).
+    ///
+    /// Default is a no-op; wiping collections such as `sensitive::List`
+    /// override this to zeroize `elem`.
+    #[inline]
+    fn erase_element(_elem: &mut T) {}
 }
 
 impl<T> ProtoList<T> for Vec<T>

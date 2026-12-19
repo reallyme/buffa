@@ -1013,6 +1013,21 @@ pub(crate) fn oneof_variant_deser_body(
     } else {
         quote! { v }
     };
+    let is_message_variant = matches!(field_type, Type::TYPE_MESSAGE | Type::TYPE_GROUP);
+    let value_seed = if is_message_variant {
+        if *is_boxed {
+            let ptr_type = pointer_repr.pointer_type(variant_type)?;
+            quote! {
+                ::buffa::__private::NestedBoxedMessageSeed::<#variant_type, #ptr_type>::new()
+            }
+        } else {
+            quote! {
+                ::buffa::__private::NestedMessageSeed::<#variant_type>::new()
+            }
+        }
+    } else {
+        quote! { ::buffa::json_helpers::DefaultDeserializeSeed::<#variant_type>::new() }
+    };
     // NullValue / Value: JSON `null` IS a valid value for these types,
     // not "variant absent". Deserialize directly without NullableDeserializeSeed
     // so `null` reaches the type's own Deserialize impl.
@@ -1035,9 +1050,7 @@ pub(crate) fn oneof_variant_deser_body(
             }
         } else {
             quote! {
-                let v: #variant_type = map.next_value_seed(
-                    ::buffa::json_helpers::DefaultDeserializeSeed::<#variant_type>::new()
-                )?;
+                let v: #variant_type = map.next_value_seed(#value_seed)?;
             }
         };
         let set = quote! {
@@ -1094,9 +1107,7 @@ pub(crate) fn oneof_variant_deser_body(
         } else {
             quote! {
                 let v: ::core::option::Option<#variant_type> = map.next_value_seed(
-                    ::buffa::json_helpers::NullableDeserializeSeed(
-                        ::buffa::json_helpers::DefaultDeserializeSeed::<#variant_type>::new()
-                    )
+                    ::buffa::json_helpers::NullableDeserializeSeed(#value_seed)
                 )?;
             }
         };

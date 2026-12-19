@@ -1804,7 +1804,7 @@ pub struct NativeAdapters {
         serde(
             rename = "selectors",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -1815,7 +1815,7 @@ pub struct NativeAdapters {
         serde(
             rename = "payloads",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -1826,7 +1826,7 @@ pub struct NativeAdapters {
         serde(
             rename = "borrowed",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -1837,7 +1837,7 @@ pub struct NativeAdapters {
         serde(
             rename = "ports",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -3506,7 +3506,7 @@ pub struct NativeLegacySelector {
         serde(
             rename = "normalizations",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -3916,7 +3916,7 @@ pub struct NativeClosedSelector {
         serde(
             rename = "variants",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -3927,7 +3927,7 @@ pub struct NativeClosedSelector {
         serde(
             rename = "normalizations",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -3949,7 +3949,7 @@ pub struct NativeClosedSelector {
         serde(
             rename = "legacy",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -5624,7 +5624,7 @@ pub struct NativePayload {
         serde(
             rename = "fields",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -6370,7 +6370,7 @@ pub struct NativePayloadSelector {
         serde(
             rename = "variants",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -7171,7 +7171,7 @@ pub struct NativeBorrowedAdapter {
         serde(
             rename = "variants",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]

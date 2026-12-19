@@ -249,11 +249,15 @@ impl<'de, K: Zeroize + Ord + serde::Deserialize<'de>, V: Zeroize + serde::Deseri
                 self,
                 mut access: A,
             ) -> Result<Self::Value, A::Error> {
+                let _depth = crate::json::enter_recursion()?;
+                let mut local_used = 0usize;
+                let entry_size = core::mem::size_of::<(K, V)>();
                 let mut map = Map::default();
                 while let Some(key) =
                     access.next_key_seed(crate::json_helpers::map_key::KeySeed::<K>::new())?
                 {
                     let key = Zeroizing::new(key);
+                    crate::json::charge_element_memory(&mut local_used, entry_size)?;
                     let value = access.next_value()?;
                     map.0
                         .insert(MapKey(Box::new(key)), Box::new(Zeroizing::new(value)));

@@ -40,11 +40,15 @@ where
             Ok(C::default())
         }
         fn visit_map<A: MapAccess<'de>>(self, mut input: A) -> Result<C, A::Error> {
+            let _depth = crate::json::enter_recursion()?;
+            let mut local_used = 0usize;
+            let entry_size = core::mem::size_of::<(C::Key, C::Value)>();
             let mut out = C::default();
             while let Some(key) =
                 input.next_key_seed(super::guarded_key::KeySeed::<C::Key>(PhantomData))?
             {
                 let key = crate::erasing::Erasing::new(key, C::storage_erase_key);
+                crate::json::charge_element_memory(&mut local_used, entry_size)?;
                 let value = input.next_value_seed(super::ProtoElemSeed::<C::Value>(PhantomData))?;
                 out.storage_insert(key.into_inner(), value);
             }

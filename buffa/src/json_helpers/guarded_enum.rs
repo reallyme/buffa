@@ -105,13 +105,17 @@ where
         Ok(C::default())
     }
     fn visit_map<A: MapAccess<'de>>(self, mut input: A) -> Result<C, A::Error> {
+        let mut local_used = 0usize;
+        let entry_size = core::mem::size_of::<(C::Key, V)>();
         let mut out = C::default();
         while let Some(key) =
             input.next_key_seed(super::guarded_key::KeySeed::<C::Key>(PhantomData))?
         {
             let key = crate::erasing::Erasing::new(key, C::storage_erase_key);
             if let Some(value) = input.next_value_seed(self.token)?.and_then(self.project) {
-                out.storage_insert(key.into_inner(), value);
+                let value = crate::erasing::Erasing::new(value, C::storage_erase_value);
+                crate::json::charge_element_memory(&mut local_used, entry_size)?;
+                out.storage_insert(key.into_inner(), value.into_inner());
             }
         }
         Ok(out)

@@ -57,12 +57,21 @@
 //!
 //! # Security
 //!
-//! ## Anchor / alias expansion
+//! ## Anchor / alias expansion and resource limits
 //!
 //! The YAML carrier expands anchors and aliases during parsing, so a small,
 //! deeply-aliased document can consume disproportionate memory and CPU
 //! ("billion laughs"). Bound the size of untrusted input before passing it to
 //! [`from_str`], [`from_slice`], or [`from_reader`].
+//!
+//! Because `buffa-yaml` drives buffa's generated `serde::Deserialize` impls,
+//! [`buffa::json::JsonParseOptions::element_memory_limit`] (default 32 MiB per
+//! container, or shared across the whole message tree inside
+//! [`buffa::json::with_json_parse_options`]) and
+//! [`buffa::json::JsonParseOptions::recursion_limit`] (default 100) apply
+//! directly to YAML decoding as well. Wrap untrusted parses in
+//! [`buffa::json::with_json_parse_options`] to tighten either limit or enforce
+//! a single cumulative element-memory budget across an entire message tree.
 //!
 //! ## Unconditional decode error redaction
 //!
@@ -882,5 +891,37 @@ mod cleanup_input_defaults {
         assert_eq!(ordinary.count, 17);
         assert_eq!(guarded.count, ordinary.count);
         assert_eq!(guarded.skipped_default, ordinary.skipped_default);
+    }
+
+    #[test]
+    fn yaml_enforces_recursion_and_element_memory_limits_with_redaction() {
+        use buffa::json::{with_json_parse_options, JsonParseOptions};
+
+        // Deeply nested YAML sequences hit buffa's recursion limit (default 100)
+        // rather than overflowing the stack.
+        let deep = format!("{}secret_leaf{}", "[".repeat(120), "]".repeat(120));
+        let err = super::from_str::<buffa_types::Value>(&deep)
+            .expect_err("120-deep YAML Value must exceed recursion limit");
+        assert!(!err.to_string().contains("secret_leaf"), "{err}");
+        assert!(!format!("{err:?}").contains("secret_leaf"), "{err:?}");
+
+        // Scoped element_memory_limit applies through YAML deserialization too.
+        let yaml_list = "- secret_one\n- secret_two\n- secret_three\n- secret_four\n";
+        let opts = JsonParseOptions::new()
+            .element_memory_limit(core::mem::size_of::<buffa_types::Value>() * 2);
+        let err = with_json_parse_options(&opts, || {
+            super::from_str::<buffa_types::ListValue>(yaml_list)
+        })
+        .expect_err("YAML ListValue must exceed configured element_memory_limit");
+        assert!(!err.to_string().contains("secret_"), "{err}");
+        assert!(!format!("{err:?}").contains("secret_"), "{err:?}");
+
+        // Deeply nested YAML Struct maps also hit buffa's recursion limit
+        // (default 100) without leaking keys or values.
+        let deep_map = format!("{}\"secret_leaf\"{}", "{k: ".repeat(110), "}".repeat(110));
+        let err = super::from_str::<buffa_types::Struct>(&deep_map)
+            .expect_err("110-deep YAML Struct must hit recursion limit");
+        assert!(!err.to_string().contains("secret_leaf"), "{err}");
+        assert!(!format!("{err:?}").contains("secret_leaf"), "{err:?}");
     }
 }

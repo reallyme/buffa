@@ -342,10 +342,11 @@ fn test_json_oneof_deserialize_null_and_duplicate_handling() {
         "string variant must use proto_string: {content}"
     );
 
-    // Default-serde type (message) should use DefaultDeserializeSeed
+    // Boxed message variant should use NestedBoxedMessageSeed (enforcing
+    // recursion_limit and ProtoBox::HEAP_FOOTPRINT before deserializing).
     assert!(
-        content.contains("DefaultDeserializeSeed"),
-        "default-serde variant must use DefaultDeserializeSeed: {content}"
+        content.contains("NestedBoxedMessageSeed"),
+        "boxed message variant must use NestedBoxedMessageSeed: {content}"
     );
 
     // The visitor sees every JSON kind and rejects the foreign ones itself.

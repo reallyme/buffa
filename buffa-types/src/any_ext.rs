@@ -532,11 +532,28 @@ impl<'de> serde::Deserialize<'de> for Any {
         use buffa::json_helpers::JsonValueError;
         use serde::de::Error as _;
 
+        // Track the budget consumed while buffering the temporary `Any` object
+        // so it can be returned once the inner payload is decoded into wire
+        // bytes (avoiding double-charging the payload's elements).
+        // `object_unique` enforces one level of `enter_json_recursion()` while
+        // buffering the outer object and drops its guard before `from_json`
+        // enters its own guard below, so flat `Any` is not double-counted.
+        let before_buffer = buffa::__private::json_budget_snapshot();
         // Buffer the entire object so @type can appear at any position,
         // rejecting duplicate "@type" keys without echoing key names.
         // Never use `serde_json::Map`'s own `Deserialize`: see
         // `buffa::json_helpers::buffered`.
         let mut obj = buffa::json_helpers::buffered::object_unique(d)?;
+        let buffered_cost = before_buffer
+            .zip(buffa::__private::json_budget_snapshot())
+            .map_or(0, |(before, after)| before.saturating_sub(after));
+        struct RefundGuard(usize);
+        impl Drop for RefundGuard {
+            fn drop(&mut self) {
+                buffa::__private::refund_json_element_memory(self.0);
+            }
+        }
+        let _refund = RefundGuard(buffered_cost);
 
         let type_url = match obj.remove("@type") {
             Some(serde_json::Value::String(s)) => s,
@@ -585,16 +602,21 @@ impl<'de> serde::Deserialize<'de> for Any {
                         buffa::type_registry::MAX_ANY_EXPANSION_DEPTH
                     )
                 };
+                let _json_depth = buffa::__private::enter_json_recursion()?;
                 let Some(_depth_guard) = buffa::type_registry::enter_any_expansion() else {
                     return Err(D::Error::custom(depth_msg()));
                 };
                 // Registry callbacks can include payload values in their
-                // errors. Preserve only the fixed expansion-depth message;
+                // errors. Preserve only fixed resource-limit diagnostics;
                 // report all other failures by payload kind only.
                 from_json(json_val).map_err(|err| {
                     let msg = depth_msg();
                     if err.contains(&msg) {
                         D::Error::custom(msg)
+                    } else if err.contains("recursion limit exceeded") {
+                        D::Error::custom("recursion limit exceeded")
+                    } else if err.contains("element memory limit exceeded") {
+                        D::Error::custom("element memory limit exceeded")
                     } else {
                         D::Error::custom(JsonValueError::AnyWellKnownType)
                     }
@@ -607,6 +629,7 @@ impl<'de> serde::Deserialize<'de> for Any {
                         buffa::type_registry::MAX_ANY_EXPANSION_DEPTH
                     )
                 };
+                let _json_depth = buffa::__private::enter_json_recursion()?;
                 let Some(_depth_guard) = buffa::type_registry::enter_any_expansion() else {
                     return Err(D::Error::custom(depth_msg()));
                 };
@@ -614,6 +637,10 @@ impl<'de> serde::Deserialize<'de> for Any {
                     let msg = depth_msg();
                     if err.contains(&msg) {
                         D::Error::custom(msg)
+                    } else if err.contains("recursion limit exceeded") {
+                        D::Error::custom("recursion limit exceeded")
+                    } else if err.contains("element memory limit exceeded") {
+                        D::Error::custom("element memory limit exceeded")
                     } else {
                         D::Error::custom(JsonValueError::AnyMessage)
                     }
@@ -2412,10 +2439,11 @@ mod tests {
                     }
                     let err = serde_json::from_value::<Any>(val)
                         .expect_err("120-deep Any JSON deserialize must hit depth cap");
+                    let err_msg = err.to_string();
                     assert!(
-                        err.to_string()
-                            .contains(&alloc::format!("{MAX_ANY_EXPANSION_DEPTH} levels")),
-                        "{err}"
+                        err_msg.contains("recursion limit exceeded")
+                            || err_msg.contains(&alloc::format!("{MAX_ANY_EXPANSION_DEPTH} levels")),
+                        "{err_msg}"
                     );
                 })
                 .expect("spawn 2 MiB thread");
@@ -2423,6 +2451,26 @@ mod tests {
 
             buffa::any_registry::clear_any_registry();
             buffa::type_registry::clear_text_registry();
+        }
+
+        #[cfg(feature = "std")]
+        #[test]
+        fn flat_any_does_not_double_count_recursion_depth() {
+            with_registry(|| {
+                let empty: Any = buffa::DecodeOptions::new()
+                    .with_recursion_limit(1)
+                    .decode_json_from_str("{}")
+                    .expect("flat empty Any must succeed at recursion_limit(1)");
+                assert!(empty.type_url.is_empty());
+
+                let dur: Any = buffa::DecodeOptions::new()
+                    .with_recursion_limit(1)
+                    .decode_json_from_str(
+                        r#"{"@type":"type.googleapis.com/google.protobuf.Duration","value":"1s"}"#,
+                    )
+                    .expect("flat Any wrapping Duration must succeed at recursion_limit(1)");
+                assert_eq!(dur.type_url, Duration::TYPE_URL);
+            });
         }
     }
 }

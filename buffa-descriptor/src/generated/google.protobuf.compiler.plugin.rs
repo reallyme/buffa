@@ -375,7 +375,7 @@ pub struct CodeGeneratorRequest {
             rename = "protoFile",
             alias = "proto_file",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -391,7 +391,7 @@ pub struct CodeGeneratorRequest {
             rename = "sourceFileDescriptors",
             alias = "source_file_descriptors",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
@@ -817,7 +817,7 @@ pub struct CodeGeneratorResponse {
         serde(
             rename = "file",
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-            deserialize_with = "::buffa::json_helpers::null_as_default"
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
     #[cfg_attr(feature = "json", serde(default))]
