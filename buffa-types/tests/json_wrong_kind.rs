@@ -60,6 +60,7 @@ fn structural_forms_omit_wrong_kind_input() {
     assert_wrong_kinds_redacted::<wkt::Struct>(&[INT, FLOAT, BOOL, STR, SEQ]);
     assert_wrong_kinds_redacted::<wkt::Empty>(&[INT, FLOAT, BOOL, STR, SEQ]);
     assert_wrong_kinds_redacted::<wkt::ListValue>(&[INT, FLOAT, BOOL, STR, MAP]);
+    assert_wrong_kinds_redacted::<wkt::Any>(&[INT, FLOAT, BOOL, STR, SEQ]);
     // `Value` accepts every JSON kind; a 128-bit integer is rejected by kind.
     assert_wrong_kinds_redacted::<wkt::Value>(&[]);
 }

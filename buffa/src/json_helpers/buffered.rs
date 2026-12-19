@@ -206,13 +206,54 @@ impl<'de> Deserialize<'de> for BufferedValue {
 
 impl<'de> Deserialize<'de> for BufferedObject {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        d.deserialize_map(ObjectVisitor).map(Self)
+        let map = if d.is_human_readable() {
+            d.deserialize_any(ObjectVisitor)?
+        } else {
+            d.deserialize_map(ObjectVisitor)?
+        };
+        Ok(Self(map))
+    }
+}
+
+/// Reads an object key as a string without echoing rejected non-string keys
+/// from human-readable deserializers such as YAML.
+struct BufferedKeySeed;
+
+impl<'de> DeserializeSeed<'de> for BufferedKeySeed {
+    type Value = String;
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<String, D::Error> {
+        struct KeyVisitor;
+        impl<'de> Visitor<'de> for KeyVisitor {
+            type Value = String;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("a string")
+            }
+
+            fn visit_str<E>(self, v: &str) -> Result<String, E> {
+                Ok(String::from(v))
+            }
+
+            fn visit_string<E>(self, v: String) -> Result<String, E> {
+                Ok(v)
+            }
+
+            crate::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, bytes, byte_buf, unit, seq, map
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(KeyVisitor)
+        } else {
+            d.deserialize_string(KeyVisitor)
+        }
     }
 }
 
 fn read_object<'de, A: MapAccess<'de>>(mut map: A) -> Result<Map<String, Value>, A::Error> {
     let mut out = Map::new();
-    while let Some(key) = map.next_key::<String>()? {
+    while let Some(key) = map.next_key_seed(BufferedKeySeed)? {
         let BufferedValue(value) = map.next_value()?;
         out.insert(key, value);
     }
@@ -228,13 +269,21 @@ impl<'de> Visitor<'de> for ObjectVisitor {
         f.write_str("a map")
     }
 
-    fn visit_unit<E>(self) -> Result<Self::Value, E> {
+    fn visit_none<E>(self) -> Result<Self::Value, E> {
         Ok(Map::new())
+    }
+
+    fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Self::Value, A::Error> {
+        super::deserialize_tagged(self, tagged)
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
         read_object(map)
     }
+
+    crate::reject_other_json_kinds!(
+        bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+    );
 }
 
 struct ValueVisitor;
@@ -255,7 +304,15 @@ impl<'de> Visitor<'de> for ValueVisitor {
     }
 
     fn visit_i128<E: Error>(self, v: i128) -> Result<Value, E> {
-        Number::deserialize(serde::de::value::I128Deserializer::new(v)).map(Value::Number)
+        if let Ok(n) = i64::try_from(v) {
+            return Ok(Value::Number(n.into()));
+        }
+        if let Ok(n) = u64::try_from(v) {
+            return Ok(Value::Number(n.into()));
+        }
+        Number::deserialize(serde::de::value::I128Deserializer::<E>::new(v))
+            .map(Value::Number)
+            .map_err(|_| E::invalid_type(serde::de::Unexpected::Other("integer"), &self))
     }
 
     fn visit_u64<E>(self, v: u64) -> Result<Value, E> {
@@ -263,7 +320,12 @@ impl<'de> Visitor<'de> for ValueVisitor {
     }
 
     fn visit_u128<E: Error>(self, v: u128) -> Result<Value, E> {
-        Number::deserialize(serde::de::value::U128Deserializer::new(v)).map(Value::Number)
+        if let Ok(n) = u64::try_from(v) {
+            return Ok(Value::Number(n.into()));
+        }
+        Number::deserialize(serde::de::value::U128Deserializer::<E>::new(v))
+            .map(Value::Number)
+            .map_err(|_| E::invalid_type(serde::de::Unexpected::Other("integer"), &self))
     }
 
     fn visit_f64<E>(self, v: f64) -> Result<Value, E> {
@@ -330,12 +392,17 @@ pub fn charged_object<'de, D: Deserializer<'de>>(
     per_element: usize,
     limit_msg: &'static str,
 ) -> Result<Map<String, Value>, D::Error> {
-    deserializer.deserialize_map(ChargingObjectVisitor(Budget {
+    let visitor = ChargingObjectVisitor(Budget {
         remaining,
         per_member,
         per_element,
         limit_msg,
-    }))
+    });
+    if deserializer.is_human_readable() {
+        deserializer.deserialize_any(visitor)
+    } else {
+        deserializer.deserialize_map(visitor)
+    }
 }
 
 /// What [`charged_object`] charges: `per_member` bytes of `remaining` for
@@ -385,7 +452,7 @@ fn read_charging_object<'de, A: MapAccess<'de>>(
     budget: Budget<'_>,
 ) -> Result<Map<String, Value>, A::Error> {
     let mut out = Map::new();
-    while let Some(key) = map.next_key::<String>()? {
+    while let Some(key) = map.next_key_seed(BufferedKeySeed)? {
         let value = map.next_value_seed(ChargingValue(budget))?;
         budget.charge(budget.per_member)?;
         out.insert(key, value);
@@ -402,13 +469,21 @@ impl<'de> Visitor<'de> for ChargingObjectVisitor<'_> {
         f.write_str("a map")
     }
 
-    fn visit_unit<E>(self) -> Result<Self::Value, E> {
+    fn visit_none<E>(self) -> Result<Self::Value, E> {
         Ok(Map::new())
+    }
+
+    fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Self::Value, A::Error> {
+        super::deserialize_tagged(self, tagged)
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
         read_charging_object(map, self.0)
     }
+
+    crate::reject_other_json_kinds!(
+        bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+    );
 }
 
 struct ChargingValueVisitor<'a>(Budget<'a>);
@@ -584,25 +659,68 @@ mod tests {
 
     #[test]
     fn an_object_buffer_accepts_what_a_serde_json_map_accepts() {
-        for text in ["{}", r#"{"a": [1]}"#, "null", "[]", "1", r#""x""#, "true"] {
-            let expected =
-                serde_json::from_str::<Map<String, Value>>(text).map_err(|e| e.to_string());
-            let got = serde_json::from_str(text)
-                .map(|BufferedObject(o)| o)
-                .map_err(|e| e.to_string());
+        for text in ["{}", r#"{"a": [1]}"#] {
+            let expected = serde_json::from_str::<Map<String, Value>>(text).unwrap();
+            let got = serde_json::from_str::<BufferedObject>(text).unwrap().0;
             assert_eq!(got, expected, "{text}");
 
-            // The same input as a `Value` that is already built.
             let built: Value = serde_json::from_str(text).unwrap();
-            let expected =
-                Map::<String, Value>::deserialize(built.clone()).map_err(|e| e.to_string());
-            let got = BufferedObject::deserialize(built)
-                .map(|BufferedObject(o)| o)
-                .map_err(|e| e.to_string());
+            let expected = Map::<String, Value>::deserialize(built.clone()).unwrap();
+            let got = BufferedObject::deserialize(built).unwrap().0;
             assert_eq!(got, expected, "{text}");
+        }
+        for (text, secret) in [
+            ("null", ""),
+            ("[]", ""),
+            ("123456789", "123456789"),
+            (r#""secret-value""#, "secret-value"),
+            ("true", "true"),
+            ("-1.5e300", "1.5"),
+        ] {
+            let err = serde_json::from_str::<BufferedObject>(text)
+                .unwrap_err()
+                .to_string();
+            if !secret.is_empty() {
+                assert!(!err.contains(secret), "{text} echoed {secret}: {err}");
+            }
+            let built: Value = serde_json::from_str(text).unwrap();
+            let err = BufferedObject::deserialize(built).unwrap_err().to_string();
+            if !secret.is_empty() {
+                assert!(!err.contains(secret), "Value {text} echoed {secret}: {err}");
+            }
+            let remaining = Cell::new(1024);
+            let err = charged_object(
+                &mut serde_json::Deserializer::from_str(text),
+                &remaining,
+                1,
+                1,
+                CHARGED_OUT,
+            )
+            .unwrap_err()
+            .to_string();
+            if !secret.is_empty() {
+                assert!(
+                    !err.contains(secret),
+                    "charged {text} echoed {secret}: {err}"
+                );
+            }
         }
         assert!(serde_json::from_str::<BufferedObject>("null").is_err());
         assert!(BufferedObject::deserialize(Value::Null).is_err());
+
+        // Non-string map keys and out-of-range 128-bit integers must not echo values.
+        let map_de = serde::de::value::MapDeserializer::<_, serde::de::value::Error>::new(
+            [(123456789_i64, 1_i64)].into_iter(),
+        );
+        let err = BufferedObject::deserialize(map_de).unwrap_err().to_string();
+        assert!(!err.contains("123456789"), "{err}");
+
+        let err = BufferedValue::deserialize(serde::de::value::U128Deserializer::<
+            serde::de::value::Error,
+        >::new(u128::MAX))
+        .unwrap_err()
+        .to_string();
+        assert!(!err.contains(&u128::MAX.to_string()), "{err}");
     }
 
     #[test]

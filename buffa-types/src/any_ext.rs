@@ -470,7 +470,24 @@ impl serde::Serialize for Any {
                         buffa::type_registry::MAX_ANY_EXPANSION_DEPTH
                     )));
                 };
-                let json_val = to_json(&self.value).map_err(serde::ser::Error::custom)?;
+                // Registry callbacks can include payload values in their
+                // errors. Preserve only the fixed expansion-depth limit
+                // message; report all other failures by payload kind only.
+                let json_val = to_json(&self.value).map_err(|err| {
+                    let depth_msg = alloc::format!(
+                        "Any expansion nested deeper than {} levels",
+                        buffa::type_registry::MAX_ANY_EXPANSION_DEPTH
+                    );
+                    if err.contains(&depth_msg) {
+                        serde::ser::Error::custom(depth_msg)
+                    } else {
+                        serde::ser::Error::custom(if is_wkt {
+                            buffa::json_helpers::JsonValueError::AnyWellKnownType
+                        } else {
+                            buffa::json_helpers::JsonValueError::AnyMessage
+                        })
+                    }
+                })?;
                 if is_wkt {
                     let mut map = s.serialize_map(Some(2))?;
                     map.serialize_entry("@type", &self.type_url)?;
@@ -1930,6 +1947,29 @@ mod tests {
                 assert_eq!(decoded.type_url, original.type_url);
                 assert_eq!(decoded.value, original.value);
             });
+        }
+
+        #[test]
+        fn serialize_registered_any_redacts_callback_error() {
+            use buffa::type_registry::JsonAnyEntry;
+            let _guard = REGISTRY_LOCK.lock().unwrap();
+            let mut reg = TypeRegistry::new();
+            reg.register_json_any(JsonAnyEntry {
+                type_url: "type.example.com/user.LeakingErr",
+                to_json: |_bytes| Err("secret-payload-value-leaked".into()),
+                from_json: |_v| Err("secret-payload-value-leaked".into()),
+                is_wkt: false,
+            });
+            set_type_registry(reg);
+            let any = Any {
+                type_url: "type.example.com/user.LeakingErr".into(),
+                value: vec![].into(),
+                ..Default::default()
+            };
+            let err = serde_json::to_string(&any).unwrap_err().to_string();
+            clear_any_registry();
+            clear_text_registry();
+            assert!(!err.contains("secret-payload-value-leaked"), "{err}");
         }
 
         #[test]

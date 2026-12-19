@@ -187,3 +187,37 @@ fn empty_document_preserves_the_typed_empty_container_shape() {
         assert_eq!(msg, expected, "{name}");
     }
 }
+
+#[test]
+fn any_errors_omit_wrong_kind_and_unregistered_type_url() {
+    let any_fds: &[u8] = include_bytes!("protos/json_any_test.fds");
+    let pool = Arc::new(DescriptorPool::decode(any_fds).expect("any pool decodes"));
+    let idx = pool.message_index("google.protobuf.Any").unwrap();
+
+    // Non-object JSON inputs and out-of-range u128 must not echo values.
+    for input in [INT, FLOAT, BOOL, STR, SEQ] {
+        let err = DynamicMessage::from_json(Arc::clone(&pool), idx, input)
+            .unwrap_err()
+            .to_string();
+        assert_redacted(input, &err);
+    }
+    let de = IntoDeserializer::<serde::de::value::Error>::into_deserializer(u128::MAX);
+    let err = DynamicMessageSeed::new(Arc::clone(&pool), idx)
+        .deserialize(de)
+        .unwrap_err()
+        .to_string();
+    assert_redacted("google.protobuf.Any", &err);
+
+    // Serializing an Any with an unregistered type_url must not echo the URL.
+    let mut msg = DynamicMessage::new(Arc::clone(&pool), idx);
+    msg.try_set(
+        pool.message(idx).field(1).unwrap(),
+        Value::String("type.googleapis.com/secret.Marker".into()),
+    )
+    .unwrap();
+    let err = msg.to_json().unwrap_err().to_string();
+    assert!(
+        !err.contains("secret.Marker"),
+        "Any serialize error echoed type_url: {err}"
+    );
+}

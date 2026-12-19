@@ -2622,10 +2622,12 @@ fn container_errors_omit_wrong_kind_input() {
         r#"{"AA==":[]}"#,
         r#"{"AA==":{}}"#
     );
-    assert!(bytes_key_bytes_val_map::deserialize::<HashMap<Vec<u8>, Vec<u8>>, _>(
-        &mut serde_json::Deserializer::from_str(r#"{"AA==":null}"#)
-    )
-    .is_err());
+    assert!(
+        bytes_key_bytes_val_map::deserialize::<HashMap<Vec<u8>, Vec<u8>>, _>(
+            &mut serde_json::Deserializer::from_str(r#"{"AA==":null}"#)
+        )
+        .is_err()
+    );
 
     // Non-string map keys (e.g. from YAML/CBOR or MapDeserializer) must not echo values.
     let map_de = serde::de::value::MapDeserializer::<_, serde::de::value::Error>::new(
