@@ -339,6 +339,13 @@ pub struct MessageField<T: Default, P = Box<T>> {
 }
 
 impl<T: Default, P: ProtoBox<T>> MessageField<T, P> {
+    /// Mutable access to the underlying `Option<P>` slot for sensitive cleanup.
+    #[cfg(feature = "zeroize")]
+    #[inline]
+    pub(crate) fn inner_slot_mut(&mut self) -> &mut Option<P> {
+        &mut self.inner
+    }
+
     /// Create a `MessageField` with no value set.
     #[inline]
     pub const fn none() -> Self {

@@ -521,3 +521,81 @@ fn cleanup_rejects_malformed_inner_serde_syntax_before_legacy_defaults() {
     ));
     assert!(!error.to_string().contains("private_path"));
 }
+
+#[test]
+fn cleanup_rejects_disguised_std_vec_and_guards_custom_pointer_repr() {
+    // Disguised std::vec::Vec aliases via ToOwned::Owned, alloc::prelude, or raw idents.
+    for template in [
+        "<[*] as ::alloc::borrow::ToOwned>::Owned",
+        "<[*] as std::borrow::ToOwned>::Owned",
+        "<([*]) as ToOwned>::Owned",
+        "::alloc::prelude::v1::Vec<*>",
+        "prelude::rust_2021::Vec<*>",
+        "r#Vec<*>",
+    ] {
+        let config = CodeGenConfig {
+            generate_zeroize: true,
+            preserve_unknown_fields: false,
+            repeated_fields: vec![(
+                ".cleanup.Record.values".into(),
+                RepeatedRepr::Custom(template.into()),
+            )],
+            ..Default::default()
+        };
+        assert!(
+            matches!(
+                generate(&[descriptor()], &["cleanup.proto".into()], &config),
+                Err(CodeGenError::InvalidZeroizeConfiguration {
+                    reason: ZeroizeConfigurationErrorReason::CollectionRepresentation,
+                    ..
+                })
+            ),
+            "expected CollectionRepresentation for {template}"
+        );
+    }
+
+    // Custom PointerRepr on singular and oneof message fields emits a
+    // `__requires_wipe_owner` guard for the pointer type itself.
+    let mut file = descriptor();
+    file.message_type.push(DescriptorProto {
+        name: Some("Child".into()),
+        field: vec![make_field("n", 1, Label::LABEL_OPTIONAL, Type::TYPE_INT32)],
+        ..Default::default()
+    });
+    let mut singular = make_field("child", 3, Label::LABEL_OPTIONAL, Type::TYPE_MESSAGE);
+    singular.type_name = Some(".cleanup.Child".into());
+    file.message_type[0].field.push(singular);
+    file.message_type[0].oneof_decl.push(OneofDescriptorProto {
+        name: Some("choice".into()),
+        ..Default::default()
+    });
+    let mut oneof_child = make_field("alt", 4, Label::LABEL_OPTIONAL, Type::TYPE_MESSAGE);
+    oneof_child.type_name = Some(".cleanup.Child".into());
+    oneof_child.oneof_index = Some(0);
+    file.message_type[0].field.push(oneof_child);
+
+    let config = CodeGenConfig {
+        generate_zeroize: true,
+        preserve_unknown_fields: false,
+        pointer_fields: vec![
+            (
+                ".cleanup.Record.child".into(),
+                PointerRepr::Custom("crate::MyBox<*>".into()),
+            ),
+            (
+                ".cleanup.Record.choice.alt".into(),
+                PointerRepr::Custom("crate::OneofBox<*>".into()),
+            ),
+        ],
+        ..Default::default()
+    };
+    let code = joined(&generate(&[file], &["cleanup.proto".into()], &config).unwrap());
+    assert!(
+        code.contains("__requires_wipe_owner::<crate::MyBox<Child>>()"),
+        "{code}"
+    );
+    assert!(
+        code.contains("__requires_wipe_owner::<crate::OneofBox<Child>>()"),
+        "{code}"
+    );
+}

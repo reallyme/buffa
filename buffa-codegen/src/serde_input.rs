@@ -65,6 +65,52 @@ fn options(
     list.parse_args_with(syn::punctuated::Punctuated::<Meta, syn::Token![,]>::parse_terminated)
         .map_err(|_| ErrorReason::InvalidSyntax)
 }
+fn unraw_ident(ident: &syn::Ident) -> String {
+    let text = ident.to_string();
+    text.strip_prefix("r#").unwrap_or(&text).to_owned()
+}
+
+/// Whether `path` names Rust's built-in `cfg_attr` attribute, including
+/// path-qualified forms such as `core::cfg_attr`, `::core::cfg_attr`,
+/// `std::cfg_attr`, and prelude re-exports.
+pub(crate) fn is_cfg_attr_path(path: &Path) -> bool {
+    let names: Vec<String> = path
+        .segments
+        .iter()
+        .map(|segment| unraw_ident(&segment.ident))
+        .collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    matches!(
+        names.as_slice(),
+        ["cfg_attr"]
+            | ["core" | "std", "cfg_attr"]
+            | ["prelude", _, "cfg_attr"]
+            | ["core" | "std", "prelude", _, "cfg_attr"]
+    )
+}
+
+fn is_cfg_path(path: &Path) -> bool {
+    let names: Vec<String> = path
+        .segments
+        .iter()
+        .map(|segment| unraw_ident(&segment.ident))
+        .collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    matches!(
+        names.as_slice(),
+        ["cfg"]
+            | ["core" | "std", "cfg"]
+            | ["prelude", _, "cfg"]
+            | ["core" | "std", "prelude", _, "cfg"]
+    )
+}
+
+fn is_serde_path(path: &Path) -> bool {
+    path.segments.len() == 1
+        && path.leading_colon.is_none()
+        && unraw_ident(&path.segments[0].ident) == "serde"
+}
+
 fn collect(
     meta: &Meta,
     conditions: &[Meta],
@@ -72,9 +118,12 @@ fn collect(
     container: bool,
 ) -> Result<(), ErrorReason> {
     let Meta::List(list) = meta else {
+        if is_cfg_path(meta.path()) || is_cfg_attr_path(meta.path()) {
+            return Err(ErrorReason::InvalidSyntax);
+        }
         return Ok(());
     };
-    if list.path.is_ident("cfg_attr") {
+    if is_cfg_attr_path(&list.path) {
         let mut nested = options(list)?.into_iter();
         let predicate = nested.next().ok_or(ErrorReason::InvalidSyntax)?;
         let mut conditions = conditions.to_vec();
@@ -82,11 +131,11 @@ fn collect(
         for meta in nested {
             collect(&meta, &conditions, policy, container)?;
         }
-    } else if list.path.is_ident("cfg") {
+    } else if is_cfg_path(&list.path) {
         // Removing a field also affects binary/text/reflection implementations.
         // It cannot be treated as a JSON-only input policy.
         return Err(ErrorReason::Unsupported);
-    } else if list.path.is_ident("serde") {
+    } else if is_serde_path(&list.path) {
         for option in options(list)? {
             if option.path().is_ident("skip_serializing")
                 || option.path().is_ident("skip_serializing_if")
@@ -179,5 +228,29 @@ mod tests {
             parse(&quote! { #[cfg(any())] }, false),
             Err(ErrorReason::Unsupported)
         ));
+    }
+    #[test]
+    fn path_qualified_cfg_and_cfg_attr_are_checked_fail_closed() {
+        for attribute in [
+            quote! { #[core::cfg(any())] },
+            quote! { #[::core::cfg(feature = "x")] },
+            quote! { #[std::cfg(all())] },
+            quote! { #[core::prelude::v1::cfg(all())] },
+            quote! { #[core::cfg_attr(all(), serde(alias = "x"))] },
+            quote! { #[::core::cfg_attr(all(), serde(flatten))] },
+            quote! { #[std::cfg_attr(all(), serde(with = "other"))] },
+            quote! { #[std::prelude::rust_2021::cfg_attr(all(), serde(alias = "x"))] },
+        ] {
+            assert!(
+                matches!(parse(&attribute, false), Err(ErrorReason::Unsupported)),
+                "expected Unsupported for {attribute}"
+            );
+        }
+        let policy = parse(
+            &quote! { #[::core::cfg_attr(feature = "selected", serde(skip_deserializing))] },
+            false,
+        )
+        .unwrap();
+        assert_eq!(policy.skips.len(), 1);
     }
 }

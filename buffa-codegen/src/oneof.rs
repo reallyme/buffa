@@ -763,9 +763,12 @@ pub fn generate_oneof_enum(
         ctx,
         proto_fqn,
         &rust_enum_ident,
-        variants_info
-            .iter()
-            .map(|variant| (variant.variant_ident.clone(), variant.is_boxed)),
+        variants_info.iter().map(|variant| {
+            (
+                variant.variant_ident.clone(),
+                variant.is_boxed && matches!(variant.pointer_repr, crate::PointerRepr::Box),
+            )
+        }),
     );
     Ok(quote! {
         #oneof_doc

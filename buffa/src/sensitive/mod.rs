@@ -33,12 +33,34 @@ pub enum JsonErrorReason {
     UnknownField,
 }
 
+impl<T: Zeroize> Zeroize for crate::Inline<T> {
+    fn zeroize(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+impl<T: ZeroizeOnDrop> ZeroizeOnDrop for crate::Inline<T> {}
+
 impl<T: Default + Zeroize, P: crate::ProtoBox<T>> Zeroize for crate::MessageField<T, P> {
     fn zeroize(&mut self) {
         if let Some(value) = self.as_option_mut() {
             value.zeroize();
         }
-        *self = Self::none();
+        // Drop `P` while the `Option<P>` is valid, then volatile-wipe the
+        // vacated `Option<P>` storage (covering inline payloads, discriminants,
+        // and padding) before restoring `None`.
+        let slot = self.inner_slot_mut();
+        *slot = None;
+        let pointer = slot as *mut Option<P>;
+        // SAFETY: `slot` holds `None`, which has no live `P` or drop glue to
+        // leak. `MaybeUninit<Option<P>>` permits all-zero bytes even when
+        // `Option<P>` has a niche, and `None` is written back immediately via
+        // volatile store.
+        unsafe {
+            (&mut *pointer.cast::<core::mem::MaybeUninit<Option<P>>>()).zeroize();
+            core::ptr::write_volatile(pointer, None);
+        }
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
     }
 }
 
@@ -241,5 +263,38 @@ mod tests {
         let mut niche = Some(Oneof::Tag(core::num::NonZeroU32::new(99).unwrap()));
         zeroize_option(&mut niche);
         assert_eq!(niche, None);
+    }
+
+    #[test]
+    fn message_field_zeroize_clears_box_and_inline_slots() {
+        use super::{Zeroize, ZeroizeOnDrop};
+        use crate::{Inline, MessageField};
+
+        #[derive(Default, PartialEq, Debug)]
+        struct Secret(u64);
+        impl Zeroize for Secret {
+            fn zeroize(&mut self) {
+                self.0.zeroize();
+            }
+        }
+        impl ZeroizeOnDrop for Secret {}
+        impl Drop for Secret {
+            fn drop(&mut self) {
+                self.zeroize();
+            }
+        }
+
+        fn assert_wipe_owner<T: Zeroize + ZeroizeOnDrop>() {}
+        assert_wipe_owner::<MessageField<Secret, alloc::boxed::Box<Secret>>>();
+        assert_wipe_owner::<MessageField<Secret, Inline<Secret>>>();
+
+        let mut boxed: MessageField<Secret> = MessageField::some(Secret(0xDEAD_BEEF));
+        boxed.zeroize();
+        assert!(boxed.is_unset());
+
+        let mut inline: MessageField<Secret, Inline<Secret>> =
+            MessageField::some(Secret(0xCAFE_BABE));
+        inline.zeroize();
+        assert!(inline.is_unset());
     }
 }

@@ -2632,7 +2632,7 @@ fn caller_serde_default_conditions(
             {
                 defaults.push(conditions.to_vec());
             }
-        } else if list.path.is_ident("cfg_attr") {
+        } else if crate::serde_input::is_cfg_attr_path(&list.path) {
             let mut options = list
                 .parse_args_with(
                     syn::punctuated::Punctuated::<syn::Meta, syn::Token![,]>::parse_terminated,

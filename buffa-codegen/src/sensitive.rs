@@ -84,7 +84,8 @@ pub(crate) fn message_impl(
         // Imported messages must own their cleanup too. A Zeroize-only
         // implementation would not protect a child that fails before it can
         // be inserted into this parent.
-        let message_slot = crate::message::find_map_entry(msg, field)
+        let map_entry = crate::message::find_map_entry(msg, field);
+        let message_slot = map_entry
             .and_then(|entry| entry.field.iter().find(|slot| slot.number == Some(2)))
             .unwrap_or(field);
         let message_type = crate::impl_message::effective_type(ctx, message_slot, features);
@@ -98,6 +99,27 @@ pub(crate) fn message_impl(
                 resolver,
             )?;
             guards.push(quote! { __requires_wipe_owner::<#ty>(); });
+            if !is_repeated && map_entry.is_none() {
+                let pointer_repr = if crate::impl_message::is_real_oneof_member(field) {
+                    let oneof_name = field
+                        .oneof_index
+                        .and_then(|idx| usize::try_from(idx).ok())
+                        .and_then(|idx| msg.oneof_decl.get(idx))
+                        .and_then(|oneof| oneof.name.as_deref())
+                        .ok_or(CodeGenError::MissingField("oneof.name"))?;
+                    let dotted_fqn = format!(".{proto_fqn}.{oneof_name}.{field_name}");
+                    crate::oneof::variant_boxed(ctx, message_type, &dotted_fqn)
+                        .then(|| ctx.pointer_repr(&dotted_fqn))
+                } else {
+                    Some(crate::impl_message::field_pointer_repr(
+                        ctx, proto_fqn, field_name,
+                    ))
+                };
+                if let Some(pointer_repr @ crate::PointerRepr::Custom(_)) = pointer_repr {
+                    let ptr_ty = pointer_repr.pointer_type(&ty)?;
+                    guards.push(quote! { __requires_wipe_owner::<#ptr_ty>(); });
+                }
+            }
         }
         if is_repeated {
             let info = crate::message::classify_field(scope, msg, field, resolver)?;
@@ -165,10 +187,15 @@ pub(crate) fn oneof_impl(
     if !ctx.zeroizes_message(proto_fqn) {
         return quote! {};
     }
-    let arms: Vec<_> = variants.map(|(variant, boxed)| {
-        if boxed { quote! { Self::#variant(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value), } }
-        else { quote! { Self::#variant(value) => ::buffa::sensitive::Zeroize::zeroize(value), } }
-    }).collect();
+    let arms: Vec<_> = variants
+        .map(|(variant, deref_box)| {
+            if deref_box {
+                quote! { Self::#variant(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value), }
+            } else {
+                quote! { Self::#variant(value) => ::buffa::sensitive::Zeroize::zeroize(value), }
+            }
+        })
+        .collect();
     quote! {
         impl ::buffa::sensitive::Zeroize for #name {
             fn zeroize(&mut self) { match self { #(#arms)* } }
@@ -329,6 +356,11 @@ fn wipe_owning_collection(
 
 /// Whether a custom collection template names the standard `Vec` itself.
 fn names_std_vec(template: &str) -> bool {
+    fn unraw_ident(ident: &syn::Ident) -> String {
+        let text = ident.to_string();
+        text.strip_prefix("r#").unwrap_or(&text).to_owned()
+    }
+
     // Validation and emission must agree on equivalent type syntax. Otherwise
     // parentheses or raw identifiers can disguise a standard Vec, whose
     // cleanup traits do not protect allocations released during growth.
@@ -337,30 +369,45 @@ fn names_std_vec(template: &str) -> bool {
     else {
         return false;
     };
-    // Associated types are opaque without the consumer's type checker, just
-    // like aliases; their storage contract remains the defining crate's duty.
-    if path.qself.is_some() {
-        return false;
-    }
     let names: Vec<String> = path
         .path
         .segments
         .iter()
-        .map(|segment| segment.ident.to_string())
+        .map(|segment| unraw_ident(&segment.ident))
         .collect();
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    if let Some(qself) = &path.qself {
+        let mut self_ty = qself.ty.as_ref();
+        loop {
+            match self_ty {
+                syn::Type::Paren(paren) => self_ty = paren.elem.as_ref(),
+                syn::Type::Group(group) => self_ty = group.elem.as_ref(),
+                _ => break,
+            }
+        }
+        if matches!(self_ty, syn::Type::Slice(_)) {
+            return matches!(
+                names.as_slice(),
+                ["ToOwned", "Owned"]
+                    | ["borrow", "ToOwned", "Owned"]
+                    | ["std" | "alloc", "borrow", "ToOwned", "Owned"]
+                    | ["buffa", "alloc", "borrow", "ToOwned", "Owned"]
+                    | ["prelude", _, "ToOwned", "Owned"]
+                    | ["std" | "alloc", "prelude", _, "ToOwned", "Owned"]
+                    | ["buffa", "alloc", "prelude", _, "ToOwned", "Owned"]
+            );
+        }
+        return false;
+    }
     matches!(
         names.as_slice(),
         ["Vec"]
             | ["vec", "Vec"]
             | ["std" | "alloc", "vec", "Vec"]
             | ["buffa", "alloc", "vec", "Vec"]
-            | [
-                "std",
-                "prelude",
-                "v1" | "rust_2015" | "rust_2018" | "rust_2021" | "rust_2024",
-                "Vec"
-            ]
+            | ["prelude", _, "Vec"]
+            | ["std" | "alloc", "prelude", _, "Vec"]
+            | ["buffa", "alloc", "prelude", _, "Vec"]
     )
 }
 
