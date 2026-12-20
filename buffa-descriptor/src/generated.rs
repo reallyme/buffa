@@ -31,7 +31,7 @@
 pub mod descriptor {
     // Re-export the buffa crate so `::buffa::` paths in generated code resolve.
     use buffa;
-    include!("google.protobuf.mod.rs");
+    include!("generated/google.protobuf.mod.rs");
 
     #[allow(
         clippy::all,
@@ -43,7 +43,7 @@ pub mod descriptor {
     )]
     pub mod compiler {
         use buffa;
-        include!("google.protobuf.compiler.mod.rs");
+        include!("generated/google.protobuf.compiler.mod.rs");
     }
 }
 

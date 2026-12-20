@@ -54,12 +54,8 @@ cargo run -p reallyme-buffa-codegen --bin gen_descriptor_types -- \
     "$DESC" "$stage/generated"
 target=buffa-descriptor/src/generated
 if [[ $# -eq 1 ]]; then
-    # `mod.rs` is hand-written rather than emitted by `gen_descriptor_types`.
-    if [[ ! -f "$target/mod.rs" || -L "$target/mod.rs" ]]; then
-        echo "error: missing or non-regular descriptor module root" >&2
-        exit 1
-    fi
-    cp "$target/mod.rs" "$stage/generated/mod.rs"
+    # Keep the handwritten module root outside the output directory.
+    # Every byte compared here must come from the generator.
     git diff --no-index --exit-code --name-status -- "$target" "$stage/generated"
 else
     bash scripts/install-generated-rust.sh "$stage/generated" "$target"
