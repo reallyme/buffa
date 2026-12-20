@@ -49,6 +49,6 @@ trap 'rm -rf "$desc_dir"' EXIT
 cargo run -p reallyme-buffa-codegen --bin gen_option_types -- \
     "$desc_dir/options.pb" "$desc_dir/generated" --adapter-manifest
 
-mkdir -p buffa-codegen/src/adapters/generated
+mkdir -p buffa-codegen/src/adapters/generated buffa-proto-options/src/generated
 mv "$desc_dir/generated/manifest.generated.rs" buffa-codegen/src/adapters/generated/manifest.rs
 mv "$desc_dir/generated/"*.rs buffa-proto-options/src/generated/

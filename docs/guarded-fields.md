@@ -159,7 +159,11 @@ A policy governs only the storage it owns. The caller's serializer output,
 `serde_json`'s scratch buffer for escaped strings and for `from_reader`, and
 the `serde_json::Value` that a `google.protobuf.Any` passes through each hold
 copies that no policy wipes; the `ProtoBytesJson` docs list them under "Copies
-outside the policy".
+outside the policy". When the `json`, `std`, and `zeroize` features are enabled,
+`buffa::json::encode_guarded_json` (plus `encode_guarded_json_array`,
+`encode_guarded_json_object`, and `GuardedJsonMessage`) provides two-pass
+bounded serialization directly into a `Zeroizing<Vec<u8>>` / `Zeroizing<String>`
+so the serialized output buffer is never reallocated unwiped.
 
 The policy never receives JSON `null`. An implicit-presence field becomes the
 default value, an optional field or oneof variant becomes unset, and a `null`
@@ -572,8 +576,9 @@ resource limits in each protocol path independently.
 
 Generated messages still implement `Clone`. Each cloned guard must own and
 wipe its copy. Input buffers, borrowed views, an owned view's reference-counted
-backing bytes, reader buffering, serializer output, JSON parser scratch space
-and parser errors remain application ownership boundaries. A guard cannot
+backing bytes, reader buffering, caller-managed serializer output (unless using
+`buffa::json::encode_guarded_json*` / `GuardedJsonMessage`), JSON parser scratch
+space and parser errors remain application ownership boundaries. A guard cannot
 clean copies the caller made before passing data to it, or arbitrary compiler,
 register and stack copies. These APIs provide best-effort cleanup of the
 storage they own, following `zeroize`'s guarantees.

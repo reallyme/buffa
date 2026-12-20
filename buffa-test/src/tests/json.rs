@@ -1097,3 +1097,96 @@ fn test_json_custom_deserialize_keeps_typed_request_when_not_human_readable() {
         WithOneof::default()
     );
 }
+
+#[test]
+fn guarded_output_matches_generated_message_json_at_exact_limits() {
+    use crate::json_types::Scalar;
+    use buffa::json::{
+        encode_guarded_json, encode_guarded_json_array, encode_guarded_json_object,
+        GuardedJsonMessage, JsonEncodeError,
+    };
+    use std::collections::BTreeMap;
+    let message = Scalar {
+        int32_val: i32::MIN,
+        string_val: "é\n\0".into(),
+        uint64_val: u64::MAX,
+        ..Default::default()
+    };
+    let expected = serde_json::to_vec(&message).unwrap();
+    assert_eq!(
+        *encode_guarded_json(&message, expected.len()).unwrap(),
+        expected
+    );
+    assert_eq!(
+        encode_guarded_json(&message, expected.len() - 1).unwrap_err(),
+        JsonEncodeError::LimitExceeded
+    );
+    assert_eq!(
+        *message.guarded_json_bytes(expected.len()).unwrap(),
+        expected
+    );
+    assert_eq!(
+        message
+            .guarded_json_text(expected.len())
+            .unwrap()
+            .as_bytes(),
+        expected
+    );
+    assert_eq!(
+        message.guarded_json_text(expected.len() - 1).unwrap_err(),
+        JsonEncodeError::LimitExceeded
+    );
+    for list in [vec![], vec![message.clone(), Scalar::default()]] {
+        let expected = serde_json::to_vec(&list).unwrap();
+        assert_eq!(
+            *encode_guarded_json_array(&list, expected.len()).unwrap(),
+            expected
+        );
+        assert_eq!(
+            encode_guarded_json_array(&list, expected.len() - 1).unwrap_err(),
+            JsonEncodeError::LimitExceeded
+        );
+    }
+    for map in [
+        BTreeMap::new(),
+        BTreeMap::from([("z", message.clone()), ("a\n\"é", Scalar::default())]),
+    ] {
+        let expected = serde_json::to_vec(&map).unwrap();
+        assert_eq!(
+            *encode_guarded_json_object(&map, expected.len()).unwrap(),
+            expected
+        );
+        assert_eq!(
+            encode_guarded_json_object(&map, expected.len() - 1).unwrap_err(),
+            JsonEncodeError::LimitExceeded
+        );
+    }
+    // Owned String keys, borrowed &Message values, and zero-copy MessageViews
+    // all encode without cloning sensitive payloads.
+    let owned_key_map =
+        BTreeMap::from([(String::from("z"), &message), (String::from("a"), &message)]);
+    let expected_owned_map = serde_json::to_vec(&owned_key_map).unwrap();
+    assert_eq!(
+        *encode_guarded_json_object(&owned_key_map, expected_owned_map.len()).unwrap(),
+        expected_owned_map
+    );
+    let borrowed_slice = [&message, &message];
+    let expected_slice = serde_json::to_vec(&borrowed_slice).unwrap();
+    assert_eq!(
+        *encode_guarded_json_array(&borrowed_slice, expected_slice.len()).unwrap(),
+        expected_slice
+    );
+    let view_msg = crate::view_json::Scalars {
+        i32: i32::MIN,
+        s: "é\n\0".into(),
+        ..Default::default()
+    };
+    let expected_view = serde_json::to_vec(&view_msg).unwrap();
+    let wire = buffa::Message::encode_to_vec(&view_msg);
+    let view = <crate::view_json::ScalarsView<'_> as buffa::MessageView>::decode_view(&wire)
+        .expect("decode_view");
+    assert_eq!(
+        *encode_guarded_json(&view, expected_view.len()).unwrap(),
+        expected_view
+    );
+}

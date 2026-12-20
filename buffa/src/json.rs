@@ -1,4 +1,9 @@
-//! JSON parse options for protobuf JSON deserialization.
+//! JSON parse options and bounded guarded JSON output helpers for protobuf JSON.
+//!
+//! When the `std` and `zeroize` features are enabled, this module also exports
+//! `encode_guarded_json`, `encode_guarded_json_array`,
+//! `encode_guarded_json_object`, `GuardedJsonMessage`, `JsonEncodeError`,
+//! and `Zeroizing` for two-pass bounded JSON serialization into wiping buffers.
 //!
 //! The protobuf JSON spec says parsers should reject unknown fields by default
 //! but **may provide an option** to ignore them. This module exposes that
@@ -102,6 +107,24 @@
 //! The option applies to generated message types. JSON parsing of a
 //! `DynamicMessage` in `buffa-descriptor` does not read the option, and an
 //! unknown enum name is a parse error there.
+
+#[cfg(all(feature = "std", feature = "zeroize"))]
+mod guarded_output;
+#[cfg(all(feature = "std", feature = "zeroize"))]
+#[cfg_attr(
+    docsrs,
+    doc(cfg(all(feature = "json", feature = "std", feature = "zeroize")))
+)]
+pub use crate::sensitive::Zeroizing;
+#[cfg(all(feature = "std", feature = "zeroize"))]
+#[cfg_attr(
+    docsrs,
+    doc(cfg(all(feature = "json", feature = "std", feature = "zeroize")))
+)]
+pub use guarded_output::{
+    encode_guarded_json, encode_guarded_json_array, encode_guarded_json_object, GuardedJsonMessage,
+    JsonEncodeError,
+};
 
 /// Options controlling protobuf JSON parsing behavior.
 ///
