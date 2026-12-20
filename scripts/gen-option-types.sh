@@ -66,8 +66,6 @@ if [[ $# -eq 1 ]]; then
     git diff --no-index --exit-code --name-status -- "$adapters" "$desc_dir/adapters"
     git diff --no-index --exit-code --name-status -- "$options" "$desc_dir/generated"
 else
-    mkdir -p "$adapters" "$options"
-    rm -f "$adapters/"*.rs "$options/"*.rs
-    mv "$desc_dir/adapters/"*.rs "$adapters/"
-    mv "$desc_dir/generated/"*.rs "$options/"
+    bash scripts/install-generated-rust.sh \
+        "$desc_dir/adapters" "$adapters" "$desc_dir/generated" "$options"
 fi

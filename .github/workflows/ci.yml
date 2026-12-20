@@ -504,6 +504,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1 (sha-pinned)
 
+      - name: Verify generated file installation and rollback
+        run: bash scripts/test-install-generated-rust.sh
+
       - name: Check bootstrap descriptor types
         # Proto sources are vendored in buffa-descriptor/protos/ (pinned),
         # so this is independent of the installed protoc's bundled includes.
