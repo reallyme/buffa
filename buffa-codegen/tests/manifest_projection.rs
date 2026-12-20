@@ -151,17 +151,19 @@ fn manifest_regeneration_matches_the_checked_in_projection_and_fails_on_drift() 
                 .contains("unsupported native manifest declaration"));
             assert!(!tmp.path().join("invalid").exists());
         };
-    reject_change(&|file| {
-        let root = file
-            .message_type
-            .iter_mut()
-            .find(|m| m.name.as_deref() == Some("NativeAdapters"))
-            .unwrap();
-        let options = root.options.as_option_mut().unwrap();
-        let mut spec = options.extension(&pb::MESSAGE).unwrap();
-        spec.manifest_type = Some("String".into());
-        options.set_extension(&pb::MESSAGE, spec);
-    });
+    for invalid_name in ["String", "gen", "r#name", "Rust()"] {
+        reject_change(&|file| {
+            let root = file
+                .message_type
+                .iter_mut()
+                .find(|m| m.name.as_deref() == Some("NativeAdapters"))
+                .unwrap();
+            let options = root.options.as_option_mut().unwrap();
+            let mut spec = options.extension(&pb::MESSAGE).unwrap();
+            spec.manifest_type = Some(invalid_name.into());
+            options.set_extension(&pb::MESSAGE, spec);
+        });
+    }
     reject_change(&|file| {
         let root = file
             .message_type

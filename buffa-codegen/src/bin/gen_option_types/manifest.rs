@@ -26,8 +26,17 @@ struct Record<'a> {
 type Records<'a> = BTreeMap<String, Record<'a>>;
 
 fn ident(value: &str) -> Result<Ident, ErrorReason> {
+    // Keep delimiter groups out of the Rust parser, and check the keywords
+    // of every edition supported by the generated code.
+    if value
+        .bytes()
+        .any(|b| b.is_ascii() && !b.is_ascii_alphanumeric() && b != b'_')
+        || buffa_codegen::idents::is_rust_keyword(value)
+    {
+        return Err(ErrorReason::Manifest);
+    }
     let parsed = syn::parse_str::<Ident>(value).map_err(|_| ErrorReason::Manifest)?;
-    if parsed != value || value.starts_with("r#") {
+    if parsed != value {
         return Err(ErrorReason::Manifest);
     }
     Ok(parsed)
