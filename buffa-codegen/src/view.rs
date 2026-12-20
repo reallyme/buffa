@@ -1869,12 +1869,12 @@ pub(crate) fn map_decode_arm(
     // Default values for key and value when the entry sub-message omits them.
     let key_default = match effective_type_in_map_entry(ctx, key_fd, features) {
         Type::TYPE_STRING => quote! { "" },
-        Type::TYPE_BYTES => quote! { &[][..] },
+        Type::TYPE_BYTES => quote! { b"".as_slice() },
         _ => quote! { ::core::default::Default::default() },
     };
     let val_default = match effective_type_in_map_entry(ctx, val_fd, features) {
         Type::TYPE_STRING => quote! { "" },
-        Type::TYPE_BYTES => quote! { &[][..] },
+        Type::TYPE_BYTES => quote! { b"".as_slice() },
         _ => quote! { ::core::default::Default::default() },
     };
 

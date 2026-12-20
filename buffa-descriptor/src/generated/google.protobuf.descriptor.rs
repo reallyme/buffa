@@ -1228,9 +1228,10 @@ impl ::buffa::Message for FileDescriptorProto {
                             ::buffa::DecodeError::UnexpectedEof,
                         );
                     }
-                    if buf.chunk().len() >= len {
+                    if let ::core::option::Option::Some(payload) = buf.chunk().get(..len)
+                    {
                         ::buffa::types::extend_packed_int32(
-                            &buf.chunk()[..len],
+                            payload,
                             &mut self.public_dependency,
                             len,
                         )?;
@@ -1268,9 +1269,10 @@ impl ::buffa::Message for FileDescriptorProto {
                             ::buffa::DecodeError::UnexpectedEof,
                         );
                     }
-                    if buf.chunk().len() >= len {
+                    if let ::core::option::Option::Some(payload) = buf.chunk().get(..len)
+                    {
                         ::buffa::types::extend_packed_int32(
-                            &buf.chunk()[..len],
+                            payload,
                             &mut self.weak_dependency,
                             len,
                         )?;
@@ -10420,10 +10422,11 @@ impl ::buffa::Message for FieldOptions {
                     }
                     self.targets
                         .reserve(
-                            if buf.chunk().len() >= len {
-                                ::buffa::encoding::count_varints(&buf.chunk()[..len])
-                            } else {
-                                len.min(256)
+                            match buf.chunk().get(..len) {
+                                ::core::option::Option::Some(payload) => {
+                                    ::buffa::encoding::count_varints(payload)
+                                }
+                                ::core::option::Option::None => len.min(256),
                             },
                         );
                     let mut limited = buf.take(len);
@@ -19243,9 +19246,12 @@ pub mod source_code_info {
                                 ::buffa::DecodeError::UnexpectedEof,
                             );
                         }
-                        if buf.chunk().len() >= len {
+                        if let ::core::option::Option::Some(payload) = buf
+                            .chunk()
+                            .get(..len)
+                        {
                             ::buffa::types::extend_packed_int32(
-                                &buf.chunk()[..len],
+                                payload,
                                 &mut self.path,
                                 len,
                             )?;
@@ -19283,9 +19289,12 @@ pub mod source_code_info {
                                 ::buffa::DecodeError::UnexpectedEof,
                             );
                         }
-                        if buf.chunk().len() >= len {
+                        if let ::core::option::Option::Some(payload) = buf
+                            .chunk()
+                            .get(..len)
+                        {
                             ::buffa::types::extend_packed_int32(
-                                &buf.chunk()[..len],
+                                payload,
                                 &mut self.span,
                                 len,
                             )?;
@@ -19916,9 +19925,12 @@ pub mod generated_code_info {
                                 ::buffa::DecodeError::UnexpectedEof,
                             );
                         }
-                        if buf.chunk().len() >= len {
+                        if let ::core::option::Option::Some(payload) = buf
+                            .chunk()
+                            .get(..len)
+                        {
                             ::buffa::types::extend_packed_int32(
-                                &buf.chunk()[..len],
+                                payload,
                                 &mut self.path,
                                 len,
                             )?;

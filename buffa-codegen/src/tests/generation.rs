@@ -2381,7 +2381,9 @@ fn test_repeated_enum_field() {
     // Packed enum decode counts completed varints on contiguous chunks and
     // caps fragmented pre-allocation instead of reserving the raw byte length.
     assert!(
-        content.contains("count_varints(&buf.chunk()[..len])"),
+        content.contains("buf.chunk().get(..len)")
+            && content.contains("count_varints(payload)")
+            && !content.contains("buf.chunk()[..len]"),
         "packed enum must count completed varints when contiguous: {content}"
     );
     assert!(
@@ -3565,4 +3567,33 @@ fn null_value_marker_requires_the_exact_protobuf_type() {
             "{package}.{name}"
         );
     }
+}
+
+#[test]
+fn packed_bulk_decoders_borrow_one_checked_chunk_per_field() {
+    let mut file = proto3_file("packed_bulk.proto");
+    file.message_type.push(DescriptorProto {
+        name: Some("PackedBulk".to_string()),
+        field: vec![
+            make_field("counts", 1, Label::LABEL_REPEATED, Type::TYPE_INT32),
+            make_field("words", 2, Label::LABEL_REPEATED, Type::TYPE_FIXED32),
+        ],
+        ..Default::default()
+    });
+    let files = generate(
+        &[file],
+        &["packed_bulk.proto".to_string()],
+        &CodeGenConfig::default(),
+    )
+    .expect("packed numeric fields should generate");
+    let owned: String = files
+        .iter()
+        .filter(|file| !file.name.contains("__view"))
+        .flat_map(|file| file.content.split_whitespace())
+        .collect();
+    assert_eq!(owned.matches("buf.chunk()").count(), 2);
+    assert_eq!(owned.matches("buf.chunk().get(..len)").count(), 2);
+    assert!(owned.contains("extend_packed_int32(payload,&mutself.counts,len"));
+    assert!(owned.contains("extend_packed_fixed32(payload,&mutself.words"));
+    assert_eq!(owned.matches("buf.advance(len)").count(), 2);
 }

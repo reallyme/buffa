@@ -725,3 +725,41 @@ fn map_entries_omit_defaults_compares_view_enum_values_with_their_default() {
     assert_eq!(view.matches(closed).count(), 3, "{view}");
     assert_eq!(view.matches("v.to_i32()!=0").count(), 3, "{view}");
 }
+
+#[test]
+fn byte_map_view_defaults_to_an_empty_borrowed_slice() {
+    let mut file = proto3_file("bytes_map.proto");
+    file.message_type.push(DescriptorProto {
+        name: Some("BlobMap".to_string()),
+        field: vec![FieldDescriptorProto {
+            type_name: Some(".BlobMap.DataEntry".to_string()),
+            ..make_field("data", 1, Label::LABEL_REPEATED, Type::TYPE_MESSAGE)
+        }],
+        nested_type: vec![DescriptorProto {
+            name: Some("DataEntry".to_string()),
+            field: vec![
+                make_field("key", 1, Label::LABEL_OPTIONAL, Type::TYPE_STRING),
+                make_field("value", 2, Label::LABEL_OPTIONAL, Type::TYPE_BYTES),
+            ],
+            options: MessageOptions {
+                map_entry: Some(true),
+                ..Default::default()
+            }
+            .into(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    let files = generate(
+        &[file],
+        &["bytes_map.proto".to_string()],
+        &CodeGenConfig::default(),
+    )
+    .expect("byte map should generate");
+    let view = files
+        .iter()
+        .find(|f| f.name.contains("__view"))
+        .expect("map view");
+    assert!(view.content.contains(r#"b"".as_slice()"#));
+    assert!(!view.content.contains("&[][..]"));
+}

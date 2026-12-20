@@ -688,3 +688,32 @@ fn view_open_enum_unknown_preserved() {
 
     assert_eq!(view.to_owned_message().unwrap(), msg);
 }
+
+#[test]
+fn packed_bulk_fields_stop_at_the_declared_boundary_for_every_split() {
+    use bytes::Buf;
+
+    // The following field must remain outside the first field's payload even
+    // when both lie in the same chunk. Split inside multibyte varints too.
+    let expected = RepeatedPacking {
+        ints: vec![0, 127, 128, i32::MIN, i32::MAX],
+        fixeds: vec![0, 7, u32::MAX],
+        ..Default::default()
+    };
+    let encoded = expected.encode_to_vec();
+    for split in 0..=encoded.len() {
+        let (head, tail) = encoded.split_at_checked(split).unwrap();
+        let mut input = head.chain(tail);
+        assert_eq!(RepeatedPacking::decode(&mut input).unwrap(), expected);
+        assert!(!input.has_remaining());
+    }
+
+    // The next field tag cannot terminate a partial varint. A fixed32 field
+    // whose declared payload is truncated must fail on either decode path.
+    for wire in [[0x0a, 1, 0x80, 0x12, 0], [0x12, 4, 1, 2, 3]] {
+        for split in 0..=wire.len() {
+            let (head, tail) = wire.split_at_checked(split).unwrap();
+            assert!(RepeatedPacking::decode(&mut head.chain(tail)).is_err());
+        }
+    }
+}

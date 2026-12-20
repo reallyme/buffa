@@ -189,7 +189,7 @@ pub(crate) fn reflect_owned_impls(
                     quote! { !self.#id.is_empty() },
                 ),
                 Type::TYPE_BYTES => (
-                    quote! { #vr::Bytes(&self.#id[..]) },
+                    quote! { #vr::Bytes(::core::convert::AsRef::<[u8]>::as_ref(&self.#id)) },
                     quote! { !self.#id.is_empty() },
                 ),
                 Type::TYPE_MESSAGE | Type::TYPE_GROUP => (
@@ -277,7 +277,7 @@ pub(crate) fn reflect_owned_impls(
                 Type::TYPE_BYTES => {
                     let default = declared.unwrap_or_else(|| quote! { &[] });
                     (
-                        quote! { #vr::Bytes(&v[..]) },
+                        quote! { #vr::Bytes(::core::convert::AsRef::<[u8]>::as_ref(v)) },
                         quote! { #vr::Bytes(#default) },
                     )
                 }

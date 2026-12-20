@@ -184,7 +184,11 @@ const _: () = {
             use ::buffa::Enumeration as _;
             match field.number() {
                 1u32 => ::buffa_descriptor::reflect::ValueRef::String(&self.type_url),
-                2u32 => ::buffa_descriptor::reflect::ValueRef::Bytes(&self.value[..]),
+                2u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Bytes(
+                        ::core::convert::AsRef::<[u8]>::as_ref(&self.value),
+                    )
+                }
                 _ => {
                     ::core::debug_assert!(
                         false,

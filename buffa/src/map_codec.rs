@@ -1112,9 +1112,8 @@ where
         // Fast path for contiguous bufs (the common `&[u8]` / `Bytes` case):
         // decode from a borrowed slice and only allocate when the entry
         // actually turns out to be unknown.
-        if buf.chunk().len() >= entry_len {
+        if let Some(entry_slice) = buf.chunk().get(..entry_len) {
             let preserved = {
-                let entry_slice = &buf.chunk()[..entry_len];
                 let mut entry_cur = entry_slice;
                 // `entry_cur` holds exactly the entry.
                 let ctx = ctx.with_message_end(0);
@@ -1861,6 +1860,44 @@ mod tests {
             &unknowns[0].data,
             crate::UnknownFieldData::LengthDelimited(payload) if payload == &entry
         ));
+
+        // A single contiguous entry should be borrowed once. A second lookup
+        // would discard the guarantee established by checking the first slice.
+        struct Observed<'a> {
+            bytes: &'a [u8],
+            payload_len: usize,
+            reads: core::cell::Cell<usize>,
+        }
+        impl bytes::Buf for Observed<'_> {
+            fn chunk(&self) -> &[u8] {
+                if self.bytes.len() == self.payload_len {
+                    self.reads.set(self.reads.get().saturating_add(1));
+                }
+                self.bytes
+            }
+            fn remaining(&self) -> usize {
+                self.bytes.len()
+            }
+            fn advance(&mut self, count: usize) {
+                bytes::Buf::advance(&mut self.bytes, count);
+            }
+        }
+        let mut observed = Observed {
+            bytes: &wire,
+            payload_len: entry.len(),
+            reads: core::cell::Cell::new(0),
+        };
+        let mut captured = crate::UnknownFields::new();
+        merge_entry_with_unknowns::<Int32, ClosedEnum<E>, _>(
+            &mut map,
+            &mut observed,
+            DecodeContext::new(10, &limit),
+            Some((5, &mut captured)),
+        )
+        .unwrap();
+        assert_eq!(observed.reads.get(), 1);
+        assert!(observed.bytes.is_empty());
+        assert_eq!(captured, unknown_fields);
 
         // Non-contiguous Buf takes the buffering fallback and produces the
         // same outcome. Split *inside* the entry payload so that after the

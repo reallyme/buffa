@@ -116,7 +116,7 @@ pub(crate) fn inspect_declared_default(
                 crate::defaults::unescape_c_escape_string(text)?
             };
             let literal = proc_macro2::Literal::byte_string(&bytes);
-            Ok(Some(quote! { &#literal[..] }))
+            Ok(Some(quote! { #literal.as_slice() }))
         }
         _ => {
             let Some(value) = crate::defaults::parse_default_value(

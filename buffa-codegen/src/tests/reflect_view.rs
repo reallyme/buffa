@@ -360,3 +360,56 @@ fn guarded_enums_get_inspect_element_impl_regardless_of_openness() {
     );
     assert!(!unreflected.contains("InspectElement"), "{unreflected}");
 }
+
+#[test]
+fn reflection_borrows_byte_fields_and_oneofs_without_slice_indexing() {
+    let mut file = proto3_file("binary.proto");
+    file.message_type.push(DescriptorProto {
+        name: Some("Binary".to_string()),
+        field: vec![
+            make_field("raw", 1, Label::LABEL_OPTIONAL, Type::TYPE_BYTES),
+            FieldDescriptorProto {
+                oneof_index: Some(0),
+                ..make_field("alternative", 2, Label::LABEL_OPTIONAL, Type::TYPE_BYTES)
+            },
+        ],
+        oneof_decl: vec![OneofDescriptorProto {
+            name: Some("choice".to_string()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    let files = generate(&[file], &["binary.proto".to_string()], &vtable_config())
+        .expect("reflection should generate for binary fields");
+    let emitted = joined(&files).split_whitespace().collect::<String>();
+    assert!(emitted.contains("AsRef::<[u8]>::as_ref(&self.raw)"));
+    assert!(emitted.contains("AsRef::<[u8]>::as_ref(v)"));
+}
+
+#[test]
+fn reflection_borrows_declared_byte_defaults_as_static_slices() {
+    let mut file = proto3_file("defaults.proto");
+    file.package = Some("guarded".into());
+    file.syntax = Some("proto2".to_string());
+    file.message_type.push(DescriptorProto {
+        name: Some("Defaults".to_string()),
+        field: vec![FieldDescriptorProto {
+            default_value: Some("abc".to_string()),
+            ..make_field("raw", 1, Label::LABEL_OPTIONAL, Type::TYPE_BYTES)
+        }],
+        ..Default::default()
+    });
+    // Declared defaults are used only by guarded inspection. Ordinary
+    // vtable reflection deliberately returns the protobuf type default.
+    let mut config = vtable_config();
+    config.generate_zeroize = true;
+    config.bytes_fields = vec![(
+        ".guarded".into(),
+        crate::BytesRepr::Custom("crate::SecretBytes".into()),
+    )];
+    config.json_policy_types = vec!["crate::SecretBytes".into()];
+    config.preserve_unknown_fields = false;
+    let files = generate(&[file], &["defaults.proto".to_string()], &config)
+        .expect("reflection should generate for binary defaults");
+    assert!(joined(&files).contains(r#"b"abc".as_slice()"#));
+}

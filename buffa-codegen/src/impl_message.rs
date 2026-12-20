@@ -2562,10 +2562,10 @@ fn repeated_merge_arm(
     let bulk_call = if !repr.is_default() {
         None
     } else if let Some(extend_fn) = extend_packed_fn_token(ty) {
-        Some(quote! { #extend_fn(&buf.chunk()[..len], &mut self.#ident)?; })
+        Some(quote! { #extend_fn(payload, &mut self.#ident)?; })
     } else {
         extend_packed_varint_fn_token(ty)
-            .map(|extend_fn| quote! { #extend_fn(&buf.chunk()[..len], &mut self.#ident, len)?; })
+            .map(|extend_fn| quote! { #extend_fn(payload, &mut self.#ident, len)?; })
     };
     // The default `Vec` keeps the bare inherent `reserve` (byte-identical for
     // fixed-width). A custom collection calls the advisory `ProtoList::reserve`
@@ -2583,10 +2583,9 @@ fn repeated_merge_arm(
         quote! { len.min(256) }
     } else {
         quote! {
-            if buf.chunk().len() >= len {
-                ::buffa::encoding::count_varints(&buf.chunk()[..len])
-            } else {
-                len.min(256)
+            match buf.chunk().get(..len) {
+                ::core::option::Option::Some(payload) => ::buffa::encoding::count_varints(payload),
+                ::core::option::Option::None => len.min(256),
             }
         }
     };
@@ -2617,7 +2616,7 @@ fn repeated_merge_arm(
     };
     let packed_body = if let Some(bulk_call) = bulk_call {
         quote! {
-            if buf.chunk().len() >= len {
+            if let ::core::option::Option::Some(payload) = buf.chunk().get(..len) {
                 #bulk_call
                 buf.advance(len);
             } else {
