@@ -1,5 +1,7 @@
 //! Compatibility, fail-closed metadata and downstream compilation checks.
 
+#[path = "native_adapters/descriptor.rs"]
+mod descriptor;
 #[path = "native_adapters/downstream.rs"]
 mod downstream;
 #[path = "native_adapters/manifest.rs"]

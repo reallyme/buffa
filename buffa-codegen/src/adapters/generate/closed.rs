@@ -1,6 +1,6 @@
 //! Close a wire enum over its accepted, normalized and rejected selector values.
 
-use super::{claim, enum_values, ident, path, Schema};
+use super::{claim, enum_values, ident, impl_path, path, Schema};
 use crate::adapters::{
     AdapterError, ClosedSelector, ErrorMapping, ErrorReason, LegacySelector, Normalization,
     WireEnum,
@@ -10,7 +10,7 @@ use quote::quote;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn error(mapping: &ErrorMapping) -> Result<(syn::Path, syn::Path), AdapterError> {
-    Ok((path(&mapping.rust_type)?, path(&mapping.value)?))
+    Ok((path(&mapping.rust_type)?, impl_path(&mapping.value)?))
 }
 
 struct InputMapping<'a> {

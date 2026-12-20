@@ -1,6 +1,7 @@
 //! Check ownership and coverage before projecting descriptor paths into native payloads.
 
-use super::{claim, ident, path, Schema, MAX_FIELD_DEPTH};
+use super::schema::{Choices, MAX_FIELD_DEPTH};
+use super::{claim, ident, path, Schema};
 use crate::adapters::{
     AdapterError, ErrorReason, FieldSource, Payload, PayloadField, PayloadType, PayloadVariant,
 };
@@ -9,13 +10,14 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use std::collections::{BTreeMap, BTreeSet};
 
-fn payload_type(
+fn payload_type<'a>(
     schema: &Schema<'_>,
-    field: &PayloadField,
+    field: &'a PayloadField,
+    choices: &mut Choices<'a>,
     borrowed: bool,
 ) -> Result<TokenStream, AdapterError> {
     ident(&field.name)?;
-    let descriptor = schema.field(&field.source)?;
+    let descriptor = schema.field(&field.source, choices)?;
     match &field.representation {
         PayloadType::Bytes => {
             if !borrowed {
@@ -119,6 +121,7 @@ pub(super) fn payload_enum(
             }
         }
         let fields = payload_fields(&variant.payload);
+        let mut choices = Choices::new();
         let mut field_names = BTreeSet::new();
         let mut sources = BTreeSet::new();
         for field in fields {
@@ -135,10 +138,6 @@ pub(super) fn payload_enum(
                     && other.source.path.starts_with(&field.source.path)
             }) {
                 return Err(ErrorReason::DuplicateCase.into());
-            }
-            if matches!(field.representation, PayloadType::Value { .. }) {
-                let ty = payload_type(schema, field, borrowed)?;
-                copy_checks.push(quote! { __assert_copy::<#ty>(); });
             }
             if let Some(root) = oneof {
                 if field.source.message != root
@@ -164,7 +163,10 @@ pub(super) fn payload_enum(
             Payload::Unit => TokenStream::new(),
             Payload::Tuple { field } => {
                 has_borrow |= matches!(field.representation, PayloadType::Bytes);
-                let ty = payload_type(schema, field, borrowed)?;
+                let ty = payload_type(schema, field, &mut choices, borrowed)?;
+                if matches!(field.representation, PayloadType::Value { .. }) {
+                    copy_checks.push(quote! { __assert_copy::<#ty>(); });
+                }
                 quote! { (#ty) }
             }
             Payload::Struct { fields } => {
@@ -175,7 +177,10 @@ pub(super) fn payload_enum(
                 for field in fields {
                     has_borrow |= matches!(field.representation, PayloadType::Bytes);
                     let field_name = ident(&field.name)?;
-                    let ty = payload_type(schema, field, borrowed)?;
+                    let ty = payload_type(schema, field, &mut choices, borrowed)?;
+                    if matches!(field.representation, PayloadType::Value { .. }) {
+                        copy_checks.push(quote! { __assert_copy::<#ty>(); });
+                    }
                     members.push(quote! { #[doc = "Projected canonical descriptor field."] #field_name: #ty, });
                 }
                 quote! { { #(#members)* } }
@@ -238,10 +243,13 @@ fn complete_payload(
         {
             continue;
         }
-        let field = schema.field(&FieldSource {
-            message: root.to_owned(),
-            path: current.clone(),
-        })?;
+        let field = schema.field(
+            &FieldSource {
+                message: root.to_owned(),
+                path: current.clone(),
+            },
+            &mut Choices::new(),
+        )?;
         let descendants = fields
             .iter()
             .any(|f| f.source.message == root && f.source.path.starts_with(&current));
@@ -261,15 +269,6 @@ fn complete_payload(
             let mut next = current.clone();
             next.push(member.name.clone().ok_or(ErrorReason::InvalidDescriptor)?);
             pending.push(next);
-        }
-    }
-    // A parent and its descendant cannot both be claimed as distinct payloads.
-    for field in fields {
-        if fields.iter().any(|other| {
-            other.source.path != field.source.path
-                && other.source.path.starts_with(&field.source.path)
-        }) {
-            return Err(ErrorReason::DuplicateCase.into());
         }
     }
     Ok(())

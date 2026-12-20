@@ -4,169 +4,18 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use proc_macro2::{Ident, TokenStream};
 
-use crate::generated::descriptor::field_descriptor_proto::{Label, Type};
-use crate::generated::descriptor::{
-    DescriptorProto, EnumDescriptorProto, FieldDescriptorProto, FileDescriptorProto,
-};
+use crate::generated::descriptor::{EnumDescriptorProto, FileDescriptorProto};
 use crate::{GeneratedFile, GeneratedFileKind};
 
-use super::{config, AdapterConfig, AdapterError, BorrowedSource, ErrorReason, FieldSource};
+use super::{config, AdapterConfig, AdapterError, BorrowedSource, ErrorReason};
 
 mod closed;
 mod payload;
+mod schema;
 
 use closed::closed;
 use payload::payload_enum;
-
-const MAX_FIELD_DEPTH: usize = 64;
-
-struct Schema<'a> {
-    enums: BTreeMap<String, (&'a EnumDescriptorProto, &'a str)>,
-    messages: BTreeMap<String, (&'a DescriptorProto, &'a str)>,
-    native_selectors: BTreeMap<String, BTreeSet<String>>,
-}
-
-impl<'a> Schema<'a> {
-    fn new(files: &'a [FileDescriptorProto]) -> Result<Self, AdapterError> {
-        let mut schema = Self {
-            enums: BTreeMap::new(),
-            messages: BTreeMap::new(),
-            native_selectors: BTreeMap::new(),
-        };
-        for file in files {
-            let file_name = file.name.as_deref().ok_or(ErrorReason::InvalidDescriptor)?;
-            let package = file.package.as_deref().unwrap_or_default();
-            let prefix = if package.is_empty() {
-                String::new()
-            } else {
-                format!(".{package}")
-            };
-            schema.add_enums(&prefix, &file.enum_type, file_name)?;
-            // An explicit stack also bounds traversal of adversarial hand-built
-            // descriptors without relying on the thread's recursion limit.
-            let mut pending: Vec<_> = file
-                .message_type
-                .iter()
-                .map(|m| (prefix.clone(), m))
-                .collect();
-            while let Some((parent, message)) = pending.pop() {
-                let name = message
-                    .name
-                    .as_deref()
-                    .ok_or(ErrorReason::InvalidDescriptor)?;
-                let fqn = format!("{parent}.{name}");
-                if schema
-                    .messages
-                    .insert(fqn.clone(), (message, file_name))
-                    .is_some()
-                {
-                    return Err(ErrorReason::InvalidDescriptor.into());
-                }
-                schema.add_enums(&fqn, &message.enum_type, file_name)?;
-                pending.extend(message.nested_type.iter().map(|m| (fqn.clone(), m)));
-            }
-        }
-        if schema
-            .enums
-            .keys()
-            .any(|name| schema.messages.contains_key(name))
-        {
-            return Err(ErrorReason::InvalidDescriptor.into());
-        }
-        Ok(schema)
-    }
-
-    fn add_enums(
-        &mut self,
-        parent: &str,
-        enums: &'a [EnumDescriptorProto],
-        file: &'a str,
-    ) -> Result<(), AdapterError> {
-        for descriptor in enums {
-            let name = descriptor
-                .name
-                .as_deref()
-                .ok_or(ErrorReason::InvalidDescriptor)?;
-            if self
-                .enums
-                .insert(format!("{parent}.{name}"), (descriptor, file))
-                .is_some()
-            {
-                return Err(ErrorReason::InvalidDescriptor.into());
-            }
-        }
-        Ok(())
-    }
-
-    fn enumeration(&self, name: &str) -> Result<&'a EnumDescriptorProto, AdapterError> {
-        self.enums
-            .get(name)
-            .map(|(e, _)| *e)
-            .ok_or_else(|| ErrorReason::MissingDescriptor.into())
-    }
-
-    fn message(&self, name: &str) -> Result<&'a DescriptorProto, AdapterError> {
-        self.messages
-            .get(name)
-            .map(|(m, _)| *m)
-            .ok_or_else(|| ErrorReason::MissingDescriptor.into())
-    }
-
-    fn in_scope(&self, name: &str, requested: &[String]) -> Result<(), AdapterError> {
-        let file = self
-            .enums
-            .get(name)
-            .map(|(_, f)| f)
-            .or_else(|| self.messages.get(name).map(|(_, f)| f))
-            .ok_or(ErrorReason::MissingDescriptor)?;
-        if !requested.iter().any(|f| f == file) {
-            return Err(ErrorReason::GenerationScope.into());
-        }
-        Ok(())
-    }
-
-    fn field(&self, source: &FieldSource) -> Result<&'a FieldDescriptorProto, AdapterError> {
-        if source.path.is_empty() || source.path.len() > MAX_FIELD_DEPTH {
-            return Err(ErrorReason::InvalidPayload.into());
-        }
-        let mut message = self.message(&source.message)?;
-        let mut parts = source.path.iter().peekable();
-        while let Some(part) = parts.next() {
-            let field = unique_field(message, part)?;
-            if field.label == Some(Label::LABEL_REPEATED) {
-                return Err(ErrorReason::OwnershipMismatch.into());
-            }
-            if parts.peek().is_none() {
-                return Ok(field);
-            }
-            if field.r#type != Some(Type::TYPE_MESSAGE) || field.proto3_optional == Some(true) {
-                return Err(ErrorReason::InvalidPayload.into());
-            }
-            message = self.message(
-                field
-                    .type_name
-                    .as_deref()
-                    .ok_or(ErrorReason::InvalidDescriptor)?,
-            )?;
-        }
-        Err(ErrorReason::InvalidPayload.into())
-    }
-}
-
-fn unique_field<'a>(
-    message: &'a DescriptorProto,
-    name: &str,
-) -> Result<&'a FieldDescriptorProto, AdapterError> {
-    let mut fields = message
-        .field
-        .iter()
-        .filter(|f| f.name.as_deref() == Some(name));
-    let field = fields.next().ok_or(ErrorReason::MissingDescriptor)?;
-    if fields.next().is_some() {
-        return Err(ErrorReason::InvalidDescriptor.into());
-    }
-    Ok(field)
-}
+use schema::Schema;
 
 fn ident(name: &str) -> Result<Ident, AdapterError> {
     // Reject structural syntax before tokenization: a deeply nested token
@@ -193,6 +42,16 @@ fn ident(name: &str) -> Result<Ident, AdapterError> {
 }
 
 fn path(name: &str) -> Result<syn::Path, AdapterError> {
+    let value = impl_path(name)?;
+    // An external binding must identify the same type in a declaration
+    // and in each direction of a conversion. Self changes between impls.
+    if value.segments.first().is_some_and(|s| s.ident == "Self") {
+        return Err(ErrorReason::InvalidRustPath.into());
+    }
+    Ok(value)
+}
+
+fn impl_path(name: &str) -> Result<syn::Path, AdapterError> {
     // Only module-path syntax reaches syn. In particular, nested generics or
     // token groups cannot exhaust the parser's stack before being rejected.
     if !name.bytes().all(|b| {
@@ -204,14 +63,24 @@ fn path(name: &str) -> Result<syn::Path, AdapterError> {
         return Err(ErrorReason::InvalidRustPath.into());
     }
     let value: syn::Path = syn::parse_str(name).map_err(|_| ErrorReason::InvalidRustPath)?;
-    if value.segments.is_empty()
-        || value.segments.iter().any(|s| {
-            let name = s.ident.to_string();
-            !matches!(s.arguments, syn::PathArguments::None)
-                || (crate::idents::is_rust_keyword(&name)
-                    && !matches!(name.as_str(), "self" | "Self" | "super" | "crate"))
-        })
-    {
+    // syn accepts path-position keywords outside their legal prefix.
+    // Rust allows `self::super` and chains of `super`, but a module, a
+    // global root, `Self` or `crate` ends that prefix.
+    let mut parent_allowed = value.leading_colon.is_none();
+    for (index, segment) in value.segments.iter().enumerate() {
+        let first = index == 0 && value.leading_colon.is_none();
+        let name = segment.ident.to_string();
+        let valid = match name.as_str() {
+            "self" | "Self" | "crate" => first,
+            "super" => parent_allowed,
+            _ => !crate::idents::is_rust_keyword(&name),
+        };
+        if !valid || !matches!(segment.arguments, syn::PathArguments::None) {
+            return Err(ErrorReason::InvalidRustPath.into());
+        }
+        parent_allowed = matches!(name.as_str(), "self" | "super");
+    }
+    if parent_allowed || value.is_ident("crate") || value.is_ident("Self") {
         return Err(ErrorReason::InvalidRustPath.into());
     }
     Ok(value)
@@ -291,6 +160,11 @@ pub fn generate_adapters(
     };
     for selector in &config.selectors {
         schema.in_scope(&selector.wire.source, requested)?;
+        // Legacy inputs emit conversion impls too. Imported types remain
+        // available for inspecting payload fields, not for adding new APIs.
+        for legacy in &selector.legacy {
+            schema.in_scope(&legacy.wire.source, requested)?;
+        }
         emit(&selector.file, &selector.name, closed(&schema, selector)?)?;
     }
     for selector in &config.payloads {
