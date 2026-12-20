@@ -94,12 +94,12 @@ fn records(file: &FileDescriptorProto) -> Result<Records<'_>, ErrorReason> {
         let Some(options) = message.options.as_option() else {
             continue;
         };
-        check_wire(options, pb::MESSAGE.number())?;
-        if !options.has_extension(&pb::MESSAGE) {
+        check_wire(options, pb::MANIFEST_MESSAGE.number())?;
+        if !options.has_extension(&pb::MANIFEST_MESSAGE) {
             continue;
         }
         let spec = options
-            .extension(&pb::MESSAGE)
+            .extension(&pb::MANIFEST_MESSAGE)
             .ok_or(ErrorReason::Manifest)?;
         let name = message.name.as_deref().ok_or(ErrorReason::Manifest)?;
         let native = spec.manifest_type.as_deref().ok_or(ErrorReason::Manifest)?;
@@ -146,11 +146,13 @@ fn default_empty(field: &FieldDescriptorProto) -> Result<bool, ErrorReason> {
     let Some(options) = field.options.as_option() else {
         return Ok(false);
     };
-    check_wire(options, pb::FIELD.number())?;
-    if !options.has_extension(&pb::FIELD) {
+    check_wire(options, pb::MANIFEST_FIELD.number())?;
+    if !options.has_extension(&pb::MANIFEST_FIELD) {
         return Ok(false);
     }
-    let spec = options.extension(&pb::FIELD).ok_or(ErrorReason::Manifest)?;
+    let spec = options
+        .extension(&pb::MANIFEST_FIELD)
+        .ok_or(ErrorReason::Manifest)?;
     if !spec.__buffa_unknown_fields.is_empty() || field.label != Some(Label::LABEL_REPEATED) {
         return Err(ErrorReason::Manifest);
     }

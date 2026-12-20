@@ -168,7 +168,7 @@ pub(super) fn tagged(
     }
     for case in &discriminator.value {
         if let Some(options) = case.options.as_option() {
-            super::check_wire(options, pb::ENUM_VALUE.number())?;
+            super::check_wire(options, pb::MANIFEST_ENUM_VALUE.number())?;
         }
         let number = case.number.ok_or(ErrorReason::Manifest)?;
         if !numbers.insert(number) {
@@ -178,7 +178,7 @@ pub(super) fn tagged(
             if case
                 .options
                 .as_option()
-                .is_some_and(|o| o.has_extension(&pb::ENUM_VALUE))
+                .is_some_and(|o| o.has_extension(&pb::MANIFEST_ENUM_VALUE))
             {
                 return Err(ErrorReason::Manifest);
             }
@@ -187,7 +187,7 @@ pub(super) fn tagged(
         let option = case
             .options
             .as_option()
-            .and_then(|o| o.extension(&pb::ENUM_VALUE))
+            .and_then(|o| o.extension(&pb::MANIFEST_ENUM_VALUE))
             .ok_or(ErrorReason::Manifest)?;
         let spec = option
             .manifest_variant
@@ -258,6 +258,17 @@ pub(super) fn tagged(
         });
         quote!((#kind, #(#slots,)*) #condition => Ok(#result))
     });
+    let invalid_field_arms = mappings.iter().map(|(kind, _, _, _)| {
+        let msg = format!("invalid fields for `{kind}` manifest variant");
+        quote!((#kind, ..) => Err(::serde::de::Error::custom(#msg)))
+    });
+    let expected_kinds = mappings
+        .iter()
+        .map(|(kind, _, _, _)| format!("`{kind}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let unknown_kind_msg =
+        format!("unknown manifest variant kind; expected one of {expected_kinds}");
     let implementation = conversion(
         record,
         quote! {
@@ -285,7 +296,8 @@ pub(super) fn tagged(
                 let input = manifest_object::<Input, _>(deserializer)?;
                 match (input.kind.as_str(), #(input.#values,)*) {
                     #(#arms,)*
-                    _ => Err(::serde::de::Error::custom("invalid manifest variant")),
+                    #(#invalid_field_arms,)*
+                    _ => Err(::serde::de::Error::custom(#unknown_kind_msg)),
                 }
             }
         }

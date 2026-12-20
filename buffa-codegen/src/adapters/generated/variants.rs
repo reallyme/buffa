@@ -31,7 +31,27 @@ impl<'de> ::serde::Deserialize<'de> for BorrowedSource {
             ("Oneof", Some(message), Some(name), None) => {
                 Ok(Self::Oneof { message, name })
             }
-            _ => Err(::serde::de::Error::custom("invalid manifest variant")),
+            ("Enum", ..) => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "invalid fields for `Enum` manifest variant",
+                    ),
+                )
+            }
+            ("Oneof", ..) => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "invalid fields for `Oneof` manifest variant",
+                    ),
+                )
+            }
+            _ => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "unknown manifest variant kind; expected one of `Enum`, `Oneof`",
+                    ),
+                )
+            }
         }
     }
 }
@@ -102,7 +122,41 @@ impl<'de> ::serde::Deserialize<'de> for Payload {
                 Ok(Self::Struct { fields })
             }
             ("Port", None, None, Some(name)) => Ok(Self::Port { name }),
-            _ => Err(::serde::de::Error::custom("invalid manifest variant")),
+            ("Unit", ..) => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "invalid fields for `Unit` manifest variant",
+                    ),
+                )
+            }
+            ("Tuple", ..) => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "invalid fields for `Tuple` manifest variant",
+                    ),
+                )
+            }
+            ("Struct", ..) => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "invalid fields for `Struct` manifest variant",
+                    ),
+                )
+            }
+            ("Port", ..) => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "invalid fields for `Port` manifest variant",
+                    ),
+                )
+            }
+            _ => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "unknown manifest variant kind; expected one of `Unit`, `Tuple`, `Struct`, `Port`",
+                    ),
+                )
+            }
         }
     }
 }
@@ -183,7 +237,27 @@ impl<'de> ::serde::Deserialize<'de> for PayloadType {
             ("Value", Some(rust_type), Some(source)) => {
                 Ok(Self::Value { source, rust_type })
             }
-            _ => Err(::serde::de::Error::custom("invalid manifest variant")),
+            ("Bytes", ..) => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "invalid fields for `Bytes` manifest variant",
+                    ),
+                )
+            }
+            ("Value", ..) => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "invalid fields for `Value` manifest variant",
+                    ),
+                )
+            }
+            _ => {
+                Err(
+                    ::serde::de::Error::custom(
+                        "unknown manifest variant kind; expected one of `Bytes`, `Value`",
+                    ),
+                )
+            }
         }
     }
 }

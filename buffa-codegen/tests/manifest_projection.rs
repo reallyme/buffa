@@ -159,9 +159,9 @@ fn manifest_regeneration_matches_the_checked_in_projection_and_fails_on_drift() 
                 .find(|m| m.name.as_deref() == Some("NativeAdapters"))
                 .unwrap();
             let options = root.options.as_option_mut().unwrap();
-            let mut spec = options.extension(&pb::MESSAGE).unwrap();
+            let mut spec = options.extension(&pb::MANIFEST_MESSAGE).unwrap();
             spec.manifest_type = Some(invalid_name.into());
-            options.set_extension(&pb::MESSAGE, spec);
+            options.set_extension(&pb::MANIFEST_MESSAGE, spec);
         });
     }
     reject_change(&|file| {
@@ -173,7 +173,7 @@ fn manifest_regeneration_matches_the_checked_in_projection_and_fails_on_drift() 
         let options = root.options.as_option_mut().unwrap();
         options
             .__buffa_unknown_fields
-            .push(wrong_wire(pb::MESSAGE.number()));
+            .push(wrong_wire(pb::MANIFEST_MESSAGE.number()));
     });
     reject_change(&|file| {
         let root = file
@@ -184,7 +184,7 @@ fn manifest_regeneration_matches_the_checked_in_projection_and_fails_on_drift() 
         let options = root.field[1].options.as_option_mut().unwrap();
         options
             .__buffa_unknown_fields
-            .push(wrong_wire(pb::FIELD.number()));
+            .push(wrong_wire(pb::MANIFEST_FIELD.number()));
     });
     reject_change(&|file| {
         let kind = file
@@ -195,7 +195,7 @@ fn manifest_regeneration_matches_the_checked_in_projection_and_fails_on_drift() 
         let options = kind.value[1].options.as_option_mut().unwrap();
         options
             .__buffa_unknown_fields
-            .push(wrong_wire(pb::ENUM_VALUE.number()));
+            .push(wrong_wire(pb::MANIFEST_ENUM_VALUE.number()));
     });
     reject_change(&|file| {
         let kind = file

@@ -38,22 +38,10 @@ message FileOptions {
 }
 
 // Settings for the code generated from one message.
-message MessageOptions {
-  // Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-  // schemas): opt a descriptor into the object-only adapter manifest and name
-  // its Rust type.
-  optional string manifest_type = 1;
-  // Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-  // schemas): require a root `version` field with this exact value.
-  optional uint32 manifest_version = 2;
-}
+message MessageOptions {}
 
 // Settings for the code generated from one field.
-message FieldOptions {
-  // Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-  // schemas): allow a repeated manifest field to default to empty when omitted.
-  optional bool manifest_default_empty = 1;
-}
+message FieldOptions {}
 
 // Settings for the code generated from one oneof.
 message OneofOptions {}
@@ -62,9 +50,31 @@ message OneofOptions {}
 message EnumOptions {}
 
 // Settings for the code generated from one enum value.
-message EnumValueOptions {
-  // Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-  // schemas): project a nonzero discriminator into a tagged manifest variant.
+message EnumValueOptions {}
+
+// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+// schemas). Uses Protobuf's private internal extension range (50001) so
+// user-facing `MessageOptions` stays upstream-compatible.
+message ManifestMessageOptions {
+  // Opt a descriptor into the object-only adapter manifest and name its Rust type.
+  optional string manifest_type = 1;
+  // Require a root `version` field with this exact value.
+  optional uint32 manifest_version = 2;
+}
+
+// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+// schemas). Uses Protobuf's private internal extension range (50001) so
+// user-facing `FieldOptions` stays upstream-compatible.
+message ManifestFieldOptions {
+  // Allow a repeated manifest field to default to empty when omitted.
+  optional bool manifest_default_empty = 1;
+}
+
+// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+// schemas). Uses Protobuf's private internal extension range (50001) so
+// user-facing `EnumValueOptions` stays upstream-compatible.
+message ManifestEnumValueOptions {
+  // Project a nonzero discriminator into a tagged manifest variant.
   optional ManifestVariant manifest_variant = 1;
 }
 
@@ -99,11 +109,15 @@ extend google.protobuf.FileOptions {
 extend google.protobuf.MessageOptions {
   // The `buffa.ext.MessageOptions` for the message that sets this option.
   optional MessageOptions message = 1381;
+  // Internal to `buffa/ext/options.proto` manifest codegen (ignored on user schemas).
+  optional ManifestMessageOptions manifest_message = 50001;
 }
 
 extend google.protobuf.FieldOptions {
   // The `buffa.ext.FieldOptions` for the field that sets this option.
   optional FieldOptions field = 1381;
+  // Internal to `buffa/ext/options.proto` manifest codegen (ignored on user schemas).
+  optional ManifestFieldOptions manifest_field = 50001;
 }
 
 extend google.protobuf.OneofOptions {
@@ -119,6 +133,8 @@ extend google.protobuf.EnumOptions {
 extend google.protobuf.EnumValueOptions {
   // The `buffa.ext.EnumValueOptions` for the enum value that sets this option.
   optional EnumValueOptions enum_value = 1381;
+  // Internal to `buffa/ext/options.proto` manifest codegen (ignored on user schemas).
+  optional ManifestEnumValueOptions manifest_enum_value = 50001;
 }
 
 
@@ -127,23 +143,23 @@ extend google.protobuf.EnumValueOptions {
 // Store only metadata such as names and paths. Never include keys or
 // application data. Unknown or duplicate manifest members are rejected.
 message NativeAdapters {
-  option (buffa.ext.message).manifest_type = "AdapterConfig";
-  option (buffa.ext.message).manifest_version = 1;
+  option (buffa.ext.manifest_message).manifest_type = "AdapterConfig";
+  option (buffa.ext.manifest_message).manifest_version = 1;
   // Manifest format. Currently must be 1.
   required uint32 version = 1;
   // Closed selectors with checked wire conversions.
-  repeated NativeClosedSelector selectors = 2 [(buffa.ext.field).manifest_default_empty = true];
+  repeated NativeClosedSelector selectors = 2 [(buffa.ext.manifest_field).manifest_default_empty = true];
   // Copy payload selectors. Payloads name a declared descriptor field.
-  repeated NativePayloadSelector payloads = 3 [(buffa.ext.field).manifest_default_empty = true];
+  repeated NativePayloadSelector payloads = 3 [(buffa.ext.manifest_field).manifest_default_empty = true];
   // Borrowed enums; never implement a wire codec or own caller buffers.
-  repeated NativeBorrowedAdapter borrowed = 4 [(buffa.ext.field).manifest_default_empty = true];
+  repeated NativeBorrowedAdapter borrowed = 4 [(buffa.ext.manifest_field).manifest_default_empty = true];
   // Process-local provider traits, explicitly declared by the application.
-  repeated NativeCapabilityPort ports = 5 [(buffa.ext.field).manifest_default_empty = true];
+  repeated NativeCapabilityPort ports = 5 [(buffa.ext.manifest_field).manifest_default_empty = true];
 }
 
 // Fixed domain error construction. Both members are plain Rust paths.
 message NativeErrorMapping {
-  option (buffa.ext.message).manifest_type = "ErrorMapping";
+  option (buffa.ext.manifest_message).manifest_type = "ErrorMapping";
   // Domain error type, e.g. `crate::ContractError`.
   required string rust_type = 1;
   // Fixed enum variant or constant, converted with `Into` to `rust_type`.
@@ -152,7 +168,7 @@ message NativeErrorMapping {
 
 // Descriptor identity and an existing generated wire enum.
 message NativeWireEnum {
-  option (buffa.ext.message).manifest_type = "WireEnum";
+  option (buffa.ext.manifest_message).manifest_type = "WireEnum";
   // Fully-qualified descriptor name, including its leading dot.
   required string source = 1;
   // Rust path to the corresponding wire enum.
@@ -161,20 +177,20 @@ message NativeWireEnum {
 
 // A canonical nonzero descriptor case, with optional external registration.
 message NativeSelectorVariant {
-  option (buffa.ext.message).manifest_type = "SelectorVariant";
+  option (buffa.ext.manifest_message).manifest_type = "SelectorVariant";
   // Exact descriptor value name, without the enclosing enum name.
   required string source = 1;
   // Public native variant name.
   required string name = 2;
   // Compatibility associated constants for this native variant.
-  repeated string aliases = 3 [(buffa.ext.field).manifest_default_empty = true];
+  repeated string aliases = 3 [(buffa.ext.manifest_field).manifest_default_empty = true];
   // Optional external protocol identity, distinct from the protobuf number.
   optional int64 identifier = 4;
 }
 
 // Explicit compatibility normalization, never inferred from names.
 message NativeNormalization {
-  option (buffa.ext.message).manifest_type = "Normalization";
+  option (buffa.ext.manifest_message).manifest_type = "Normalization";
   // Descriptor value name in this source enum.
   required string source = 1;
   // Canonical native variant name.
@@ -183,18 +199,18 @@ message NativeNormalization {
 
 // Additional checked input enum; reverse conversion stays canonical.
 message NativeLegacySelector {
-  option (buffa.ext.message).manifest_type = "LegacySelector";
+  option (buffa.ext.manifest_message).manifest_type = "LegacySelector";
   // Descriptor enum and Rust type for the legacy input.
   required NativeWireEnum wire = 1;
   // Every accepted nonzero legacy case.
   repeated NativeNormalization normalizations = 2;
   // Nonzero cases deliberately rejected, rather than silently omitted.
-  repeated string rejected = 3 [(buffa.ext.field).manifest_default_empty = true];
+  repeated string rejected = 3 [(buffa.ext.manifest_field).manifest_default_empty = true];
 }
 
 // Closed native enum with exhaustive metadata coverage.
 message NativeClosedSelector {
-  option (buffa.ext.message).manifest_type = "ClosedSelector";
+  option (buffa.ext.manifest_message).manifest_type = "ClosedSelector";
   // Bare sibling `.rs` filename, included explicitly by the application.
   required string file = 1;
   // Native Rust enum name.
@@ -208,18 +224,18 @@ message NativeClosedSelector {
   // Canonical cases in public `ALL` order.
   repeated NativeSelectorVariant variants = 6;
   // Deprecated inputs accepted as canonical values.
-  repeated NativeNormalization normalizations = 7 [(buffa.ext.field).manifest_default_empty = true];
+  repeated NativeNormalization normalizations = 7 [(buffa.ext.manifest_field).manifest_default_empty = true];
   // Nonzero cases intentionally unsupported by this adapter.
-  repeated string rejected = 8 [(buffa.ext.field).manifest_default_empty = true];
+  repeated string rejected = 8 [(buffa.ext.manifest_field).manifest_default_empty = true];
   // Additional checked conversions from legacy wire enums.
-  repeated NativeLegacySelector legacy = 9 [(buffa.ext.field).manifest_default_empty = true];
+  repeated NativeLegacySelector legacy = 9 [(buffa.ext.manifest_field).manifest_default_empty = true];
   // Error for `from_identifier`; required if identities are supplied.
   optional NativeErrorMapping identifier_error = 10;
 }
 
 // Schema field path through singular messages.
 message NativeFieldSource {
-  option (buffa.ext.message).manifest_type = "FieldSource";
+  option (buffa.ext.manifest_message).manifest_type = "FieldSource";
   // Fully-qualified root message name.
   required string message = 1;
   // Nonempty field-name path, e.g. `["ecdsa_prehash", "digest"]`.
@@ -230,14 +246,14 @@ message NativeFieldSource {
 enum NativePayloadTypeKind {
   NATIVE_PAYLOAD_TYPE_UNSPECIFIED = 0;
   // Borrow the original bytes without copying or exposing debug output.
-  NATIVE_PAYLOAD_TYPE_BYTES = 1 [(buffa.ext.enum_value).manifest_variant = {
+  NATIVE_PAYLOAD_TYPE_BYTES = 1 [(buffa.ext.manifest_enum_value).manifest_variant = {
     name: "Bytes"
   }];
   // An application-supplied representation of the declared descriptor field.
   // rust_type must be a plain Rust path without generics or references.
   // For enum fields its final identifier must match the configured selector
   // for source. Renamed aliases are not resolved.
-  NATIVE_PAYLOAD_TYPE_VALUE = 2 [(buffa.ext.enum_value).manifest_variant = {
+  NATIVE_PAYLOAD_TYPE_VALUE = 2 [(buffa.ext.manifest_enum_value).manifest_variant = {
     name: "Value"
     members: { field: "source" }
     members: { field: "rust_type" }
@@ -250,7 +266,7 @@ enum NativePayloadTypeKind {
 // The application owns validation and lifetime invariants of opaque values.
 // `Copy` alone permits references. Owning payloads also require `Eq`, `Hash` and `Debug`.
 message NativePayloadType {
-  option (buffa.ext.message).manifest_type = "PayloadType";
+  option (buffa.ext.manifest_message).manifest_type = "PayloadType";
   required NativePayloadTypeKind kind = 1;
   optional string source = 2;
   optional string rust_type = 3;
@@ -258,7 +274,7 @@ message NativePayloadType {
 
 // One declared payload field.
 message NativePayloadField {
-  option (buffa.ext.message).manifest_type = "PayloadField";
+  option (buffa.ext.manifest_message).manifest_type = "PayloadField";
   // Name used in a struct variant; also validated for tuple payloads.
   required string name = 1;
   // Canonical source field.
@@ -271,21 +287,21 @@ message NativePayloadField {
 enum NativePayloadKind {
   NATIVE_PAYLOAD_UNSPECIFIED = 0;
   // No payload.
-  NATIVE_PAYLOAD_UNIT = 1 [(buffa.ext.enum_value).manifest_variant = {
+  NATIVE_PAYLOAD_UNIT = 1 [(buffa.ext.manifest_enum_value).manifest_variant = {
     name: "Unit"
   }];
   // A single tuple field.
-  NATIVE_PAYLOAD_TUPLE = 2 [(buffa.ext.enum_value).manifest_variant = {
+  NATIVE_PAYLOAD_TUPLE = 2 [(buffa.ext.manifest_enum_value).manifest_variant = {
     name: "Tuple"
     members: { field: "fields" rename: "field" singular: true }
   }];
   // A set of named fields.
-  NATIVE_PAYLOAD_STRUCT = 3 [(buffa.ext.enum_value).manifest_variant = {
+  NATIVE_PAYLOAD_STRUCT = 3 [(buffa.ext.manifest_enum_value).manifest_variant = {
     name: "Struct"
     members: { field: "fields" }
   }];
   // A borrowed provider capability, never a portable field.
-  NATIVE_PAYLOAD_PORT = 4 [(buffa.ext.enum_value).manifest_variant = {
+  NATIVE_PAYLOAD_PORT = 4 [(buffa.ext.manifest_enum_value).manifest_variant = {
     name: "Port"
     members: { field: "port" rename: "name" missing_is_payload_error: true }
   }];
@@ -297,7 +313,7 @@ enum NativePayloadKind {
 // (`"kind": "Unit"`) has neither, and `Port` (`"kind": "Port"`) carries only
 // `port` in protobuf, exposed as `name` in Rust and JSON.
 message NativePayload {
-  option (buffa.ext.message).manifest_type = "Payload";
+  option (buffa.ext.manifest_message).manifest_type = "Payload";
   required NativePayloadKind kind = 1;
   repeated NativePayloadField fields = 2;
   optional string port = 3;
@@ -305,7 +321,7 @@ message NativePayload {
 
 // A native case covering canonical descriptor cases exactly once.
 message NativePayloadVariant {
-  option (buffa.ext.message).manifest_type = "PayloadVariant";
+  option (buffa.ext.manifest_message).manifest_type = "PayloadVariant";
   // Public Rust variant name.
   required string name = 1;
   // Descriptor enum value names, or oneof member names.
@@ -316,7 +332,7 @@ message NativePayloadVariant {
 
 // Copy enum with a validated payload.
 message NativePayloadSelector {
-  option (buffa.ext.message).manifest_type = "PayloadSelector";
+  option (buffa.ext.manifest_message).manifest_type = "PayloadSelector";
   // Bare sibling output filename.
   required string file = 1;
   // Public Rust enum name.
@@ -331,12 +347,12 @@ message NativePayloadSelector {
 enum NativeBorrowedSourceKind {
   NATIVE_BORROWED_SOURCE_UNSPECIFIED = 0;
   // All nonzero values of a descriptor enum.
-  NATIVE_BORROWED_SOURCE_ENUM = 1 [(buffa.ext.enum_value).manifest_variant = {
+  NATIVE_BORROWED_SOURCE_ENUM = 1 [(buffa.ext.manifest_enum_value).manifest_variant = {
     name: "Enum"
     members: { field: "source" }
   }];
   // Every case of a message containing only the specified oneof.
-  NATIVE_BORROWED_SOURCE_ONEOF = 2 [(buffa.ext.enum_value).manifest_variant = {
+  NATIVE_BORROWED_SOURCE_ONEOF = 2 [(buffa.ext.manifest_enum_value).manifest_variant = {
     name: "Oneof"
     members: { field: "message" }
     members: { field: "name" }
@@ -346,7 +362,7 @@ enum NativeBorrowedSourceKind {
 // `Enum` (`"kind": "Enum"`) uses `source`; `Oneof` (`"kind": "Oneof"`) uses
 // `message` and `name`. Extra members are rejected.
 message NativeBorrowedSource {
-  option (buffa.ext.message).manifest_type = "BorrowedSource";
+  option (buffa.ext.manifest_message).manifest_type = "BorrowedSource";
   required NativeBorrowedSourceKind kind = 1;
   optional string source = 2;
   optional string message = 3;
@@ -355,7 +371,7 @@ message NativeBorrowedSource {
 
 // Borrowed API enum without wire, owning cleanup or diagnostic impls.
 message NativeBorrowedAdapter {
-  option (buffa.ext.message).manifest_type = "BorrowedAdapter";
+  option (buffa.ext.manifest_message).manifest_type = "BorrowedAdapter";
   // Bare sibling output filename.
   required string file = 1;
   // Public Rust enum name.
@@ -368,7 +384,7 @@ message NativeBorrowedAdapter {
 
 // Declared process-local object-safe capability. Never a wire field.
 message NativeCapabilityPort {
-  option (buffa.ext.message).manifest_type = "CapabilityPort";
+  option (buffa.ext.manifest_message).manifest_type = "CapabilityPort";
   // Manifest-local port name.
   required string name = 1;
   // Plain path to an existing object-safe Rust trait.

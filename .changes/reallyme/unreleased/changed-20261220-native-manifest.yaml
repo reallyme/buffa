@@ -5,9 +5,9 @@ body: >-
   least one field (empty `fields` in JSON now fails at parse time with
   `ErrorReason::InvalidManifest` instead of `ErrorReason::InvalidPayload`).
   Replace positional arrays and numeric variant tags with the documented object
-  form. `buffa/ext/options.proto` adds internal manifest-projection metadata
-  (ignored on user schemas) to `MessageOptions`, `FieldOptions`, and
-  `EnumValueOptions` (and their `*View` types under `views`), plus internal
-  `ManifestVariant` and `ManifestMember` types. Use `..Default::default()` in
-  Rust struct literals and `..` in patterns for those option types.
-time: 2026-12-20T23:08:00.000000+00:00
+  form. `buffa/ext/options.proto` adds internal manifest-projection extensions
+  at private extension number `50001` (`manifest_message`, `manifest_field`,
+  `manifest_enum_value`, ignored on user schemas), leaving user-facing
+  `MessageOptions`, `FieldOptions`, and `EnumValueOptions` unchanged and
+  upstream-compatible.
+time: 2026-12-20T23:52:00.000000+00:00

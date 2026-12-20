@@ -92,6 +92,52 @@ pub const __MESSAGE_TEXT_EXT: ::buffa::type_registry::TextExtEntry = ::buffa::ty
         super::super::MessageOptions,
     >,
 };
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user schemas).
+///
+/// Extension `manifest_message` on `.google.protobuf.MessageOptions` (field 50001).
+pub const MANIFEST_MESSAGE: ::buffa::Extension<
+    ::buffa::extension::codecs::MessageCodec<super::super::ManifestMessageOptions>,
+> = ::buffa::Extension::new(50001u32, "google.protobuf.MessageOptions");
+#[cfg(feature = "json")]
+#[doc(hidden)]
+pub const __MANIFEST_MESSAGE_JSON_EXT: ::buffa::type_registry::JsonExtEntry = ::buffa::type_registry::JsonExtEntry {
+    number: 50001u32,
+    full_name: "buffa.ext.manifest_message",
+    extendee: "google.protobuf.MessageOptions",
+    to_json: ::buffa::extension_registry::helpers::message_to_json::<
+        super::super::ManifestMessageOptions,
+    >,
+    from_json: {
+        fn __from_json(
+            value: ::buffa::serde_json::Value,
+            number: u32,
+        ) -> ::core::result::Result<
+            ::buffa::alloc::vec::Vec<::buffa::UnknownField>,
+            ::buffa::alloc::string::String,
+        > {
+            if value.is_null() {
+                return ::core::result::Result::Ok(::buffa::alloc::vec::Vec::new());
+            }
+            ::buffa::extension_registry::helpers::message_from_json::<
+                super::super::ManifestMessageOptions,
+            >(value, number)
+        }
+        __from_json
+    },
+};
+#[cfg(feature = "text")]
+#[doc(hidden)]
+pub const __MANIFEST_MESSAGE_TEXT_EXT: ::buffa::type_registry::TextExtEntry = ::buffa::type_registry::TextExtEntry {
+    number: 50001u32,
+    full_name: "buffa.ext.manifest_message",
+    extendee: "google.protobuf.MessageOptions",
+    text_encode: ::buffa::type_registry::message_encode_text::<
+        super::super::ManifestMessageOptions,
+    >,
+    text_merge: ::buffa::type_registry::message_merge_text::<
+        super::super::ManifestMessageOptions,
+    >,
+};
 /// The `buffa.ext.FieldOptions` for the field that sets this option.
 ///
 /// Extension `field` on `.google.protobuf.FieldOptions` (field 1381).
@@ -135,6 +181,52 @@ pub const __FIELD_TEXT_EXT: ::buffa::type_registry::TextExtEntry = ::buffa::type
         super::super::FieldOptions,
     >,
     text_merge: ::buffa::type_registry::message_merge_text::<super::super::FieldOptions>,
+};
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user schemas).
+///
+/// Extension `manifest_field` on `.google.protobuf.FieldOptions` (field 50001).
+pub const MANIFEST_FIELD: ::buffa::Extension<
+    ::buffa::extension::codecs::MessageCodec<super::super::ManifestFieldOptions>,
+> = ::buffa::Extension::new(50001u32, "google.protobuf.FieldOptions");
+#[cfg(feature = "json")]
+#[doc(hidden)]
+pub const __MANIFEST_FIELD_JSON_EXT: ::buffa::type_registry::JsonExtEntry = ::buffa::type_registry::JsonExtEntry {
+    number: 50001u32,
+    full_name: "buffa.ext.manifest_field",
+    extendee: "google.protobuf.FieldOptions",
+    to_json: ::buffa::extension_registry::helpers::message_to_json::<
+        super::super::ManifestFieldOptions,
+    >,
+    from_json: {
+        fn __from_json(
+            value: ::buffa::serde_json::Value,
+            number: u32,
+        ) -> ::core::result::Result<
+            ::buffa::alloc::vec::Vec<::buffa::UnknownField>,
+            ::buffa::alloc::string::String,
+        > {
+            if value.is_null() {
+                return ::core::result::Result::Ok(::buffa::alloc::vec::Vec::new());
+            }
+            ::buffa::extension_registry::helpers::message_from_json::<
+                super::super::ManifestFieldOptions,
+            >(value, number)
+        }
+        __from_json
+    },
+};
+#[cfg(feature = "text")]
+#[doc(hidden)]
+pub const __MANIFEST_FIELD_TEXT_EXT: ::buffa::type_registry::TextExtEntry = ::buffa::type_registry::TextExtEntry {
+    number: 50001u32,
+    full_name: "buffa.ext.manifest_field",
+    extendee: "google.protobuf.FieldOptions",
+    text_encode: ::buffa::type_registry::message_encode_text::<
+        super::super::ManifestFieldOptions,
+    >,
+    text_merge: ::buffa::type_registry::message_merge_text::<
+        super::super::ManifestFieldOptions,
+    >,
 };
 /// The `buffa.ext.OneofOptions` for the oneof that sets this option.
 ///
@@ -268,5 +360,51 @@ pub const __ENUM_VALUE_TEXT_EXT: ::buffa::type_registry::TextExtEntry = ::buffa:
     >,
     text_merge: ::buffa::type_registry::message_merge_text::<
         super::super::EnumValueOptions,
+    >,
+};
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user schemas).
+///
+/// Extension `manifest_enum_value` on `.google.protobuf.EnumValueOptions` (field 50001).
+pub const MANIFEST_ENUM_VALUE: ::buffa::Extension<
+    ::buffa::extension::codecs::MessageCodec<super::super::ManifestEnumValueOptions>,
+> = ::buffa::Extension::new(50001u32, "google.protobuf.EnumValueOptions");
+#[cfg(feature = "json")]
+#[doc(hidden)]
+pub const __MANIFEST_ENUM_VALUE_JSON_EXT: ::buffa::type_registry::JsonExtEntry = ::buffa::type_registry::JsonExtEntry {
+    number: 50001u32,
+    full_name: "buffa.ext.manifest_enum_value",
+    extendee: "google.protobuf.EnumValueOptions",
+    to_json: ::buffa::extension_registry::helpers::message_to_json::<
+        super::super::ManifestEnumValueOptions,
+    >,
+    from_json: {
+        fn __from_json(
+            value: ::buffa::serde_json::Value,
+            number: u32,
+        ) -> ::core::result::Result<
+            ::buffa::alloc::vec::Vec<::buffa::UnknownField>,
+            ::buffa::alloc::string::String,
+        > {
+            if value.is_null() {
+                return ::core::result::Result::Ok(::buffa::alloc::vec::Vec::new());
+            }
+            ::buffa::extension_registry::helpers::message_from_json::<
+                super::super::ManifestEnumValueOptions,
+            >(value, number)
+        }
+        __from_json
+    },
+};
+#[cfg(feature = "text")]
+#[doc(hidden)]
+pub const __MANIFEST_ENUM_VALUE_TEXT_EXT: ::buffa::type_registry::TextExtEntry = ::buffa::type_registry::TextExtEntry {
+    number: 50001u32,
+    full_name: "buffa.ext.manifest_enum_value",
+    extendee: "google.protobuf.EnumValueOptions",
+    text_encode: ::buffa::type_registry::message_encode_text::<
+        super::super::ManifestEnumValueOptions,
+    >,
+    text_merge: ::buffa::type_registry::message_merge_text::<
+        super::super::ManifestEnumValueOptions,
     >,
 };

@@ -416,17 +416,6 @@ const _: () = {
 /// Settings for the code generated from one message.
 #[derive(Clone, Debug, Default)]
 pub struct MessageOptionsView<'a> {
-    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-    /// schemas): opt a descriptor into the object-only adapter manifest and name
-    /// its Rust type.
-    ///
-    /// Field 1: `manifest_type`
-    pub manifest_type: ::core::option::Option<&'a str>,
-    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-    /// schemas): require a root `version` field with this exact value.
-    ///
-    /// Field 2: `manifest_version`
-    pub manifest_version: ::core::option::Option<u32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
@@ -459,24 +448,6 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
         let view = self;
         let mut cur = cur;
         match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.manifest_type = ::core::option::Option::Some(
-                    ::buffa::types::borrow_str(&mut cur)?,
-                );
-            }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                view.manifest_version = ::core::option::Option::Some(
-                    ::buffa::types::decode_uint32(&mut cur)?,
-                );
-            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -503,8 +474,6 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::MessageOptions {
-            manifest_type: self.manifest_type.map(|s| s.to_string()),
-            manifest_version: self.manifest_version,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -516,12 +485,6 @@ impl<'a> ::buffa::ViewEncode<'a> for MessageOptionsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let ::core::option::Option::Some(ref v) = self.manifest_type {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        if let ::core::option::Option::Some(v) = self.manifest_version {
-            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
-        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -533,12 +496,6 @@ impl<'a> ::buffa::ViewEncode<'a> for MessageOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let ::core::option::Option::Some(ref v) = self.manifest_type {
-            ::buffa::types::put_string_field(1u32, v, buf);
-        }
-        if let ::core::option::Option::Some(v) = self.manifest_version {
-            ::buffa::types::put_uint32_field(2u32, v, buf);
-        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -561,16 +518,6 @@ impl<'__a> ::serde::Serialize for MessageOptionsView<'__a> {
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        if let ::core::option::Option::Some(__v) = self.manifest_type {
-            __map.serialize_entry("manifestType", __v)?;
-        }
-        if let ::core::option::Option::Some(__v) = self.manifest_version {
-            __map
-                .serialize_entry(
-                    "manifestVersion",
-                    &::buffa::json_helpers::ProtoJson(&__v),
-                )?;
-        }
         __map.end()
     }
 }
@@ -665,23 +612,6 @@ impl MessageOptionsOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-    /// schemas): opt a descriptor into the object-only adapter manifest and name
-    /// its Rust type.
-    ///
-    /// Field 1: `manifest_type`
-    #[must_use]
-    pub fn manifest_type(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().manifest_type
-    }
-    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-    /// schemas): require a root `version` field with this exact value.
-    ///
-    /// Field 2: `manifest_version`
-    #[must_use]
-    pub fn manifest_version(&self) -> ::core::option::Option<u32> {
-        self.0.reborrow().manifest_version
-    }
 }
 impl ::core::convert::From<::buffa::OwnedView<MessageOptionsView<'static>>>
 for MessageOptionsOwnedView {
@@ -733,16 +663,6 @@ const _: () = {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             match field.number() {
-                1u32 => {
-                    ::buffa_descriptor::reflect::ValueRef::String(
-                        self.manifest_type.unwrap_or(""),
-                    )
-                }
-                2u32 => {
-                    ::buffa_descriptor::reflect::ValueRef::U32(
-                        self.manifest_version.unwrap_or(0),
-                    )
-                }
                 _ => {
                     ::core::debug_assert!(
                         false,
@@ -755,8 +675,6 @@ const _: () = {
         }
         fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
             match field.number() {
-                1u32 => self.manifest_type.is_some(),
-                2u32 => self.manifest_version.is_some(),
                 _ => false,
             }
         }
@@ -828,11 +746,6 @@ const _: () = {
 /// Settings for the code generated from one field.
 #[derive(Clone, Debug, Default)]
 pub struct FieldOptionsView<'a> {
-    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-    /// schemas): allow a repeated manifest field to default to empty when omitted.
-    ///
-    /// Field 1: `manifest_default_empty`
-    pub manifest_default_empty: ::core::option::Option<bool>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
@@ -865,15 +778,6 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
         let view = self;
         let mut cur = cur;
         match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                view.manifest_default_empty = ::core::option::Option::Some(
-                    ::buffa::types::decode_bool(&mut cur)?,
-                );
-            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -900,7 +804,6 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::FieldOptions {
-            manifest_default_empty: self.manifest_default_empty,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -912,9 +815,6 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldOptionsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if self.manifest_default_empty.is_some() {
-            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
-        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -926,9 +826,6 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let ::core::option::Option::Some(v) = self.manifest_default_empty {
-            ::buffa::types::put_bool_field(1u32, v, buf);
-        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -951,9 +848,6 @@ impl<'__a> ::serde::Serialize for FieldOptionsView<'__a> {
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        if let ::core::option::Option::Some(__v) = self.manifest_default_empty {
-            __map.serialize_entry("manifestDefaultEmpty", &__v)?;
-        }
         __map.end()
     }
 }
@@ -1046,14 +940,6 @@ impl FieldOptionsOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-    /// schemas): allow a repeated manifest field to default to empty when omitted.
-    ///
-    /// Field 1: `manifest_default_empty`
-    #[must_use]
-    pub fn manifest_default_empty(&self) -> ::core::option::Option<bool> {
-        self.0.reborrow().manifest_default_empty
-    }
 }
 impl ::core::convert::From<::buffa::OwnedView<FieldOptionsView<'static>>>
 for FieldOptionsOwnedView {
@@ -1105,11 +991,6 @@ const _: () = {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             match field.number() {
-                1u32 => {
-                    ::buffa_descriptor::reflect::ValueRef::Bool(
-                        self.manifest_default_empty.unwrap_or(false),
-                    )
-                }
                 _ => {
                     ::core::debug_assert!(
                         false,
@@ -1122,7 +1003,6 @@ const _: () = {
         }
         fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
             match field.number() {
-                1u32 => self.manifest_default_empty.is_some(),
                 _ => false,
             }
         }
@@ -1850,13 +1730,6 @@ const _: () = {
 /// Settings for the code generated from one enum value.
 #[derive(Clone, Debug, Default)]
 pub struct EnumValueOptionsView<'a> {
-    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-    /// schemas): project a nonzero discriminator into a tagged manifest variant.
-    ///
-    /// Field 1: `manifest_variant`
-    pub manifest_variant: ::buffa::MessageFieldView<
-        super::super::__buffa::view::ManifestVariantView<'a>,
-    >,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
@@ -1889,32 +1762,6 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
         let view = self;
         let mut cur = cur;
         match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                let __sub_ctx = ctx.descend()?;
-                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
-                match view.manifest_variant.as_mut() {
-                    ::core::option::Option::Some(existing) => {
-                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
-                    }
-                    ::core::option::Option::None => {
-                        ctx.register_element_memory(
-                            ::core::mem::size_of::<
-                                super::super::__buffa::view::ManifestVariantView,
-                            >(),
-                        )?;
-                        view.manifest_variant = ::buffa::MessageFieldView::set(
-                            <super::super::__buffa::view::ManifestVariantView as ::buffa::MessageView>::decode_view_ctx(
-                                sub,
-                                __sub_ctx,
-                            )?,
-                        );
-                    }
-                }
-            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -1941,15 +1788,6 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::EnumValueOptions {
-            manifest_variant: match self.manifest_variant.as_option() {
-                ::core::option::Option::Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::ManifestVariant,
-                        ::buffa::Inline<super::super::ManifestVariant>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                ::core::option::Option::None => ::buffa::MessageField::none(),
-            },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -1957,37 +1795,21 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
 }
 impl<'a> ::buffa::ViewEncode<'a> for EnumValueOptionsView<'a> {
     #[allow(clippy::needless_borrow, clippy::let_and_return)]
-    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option() {
-            let __slot = __cache.reserve();
-            let inner_size = __v.compute_size(__cache);
-            __cache.set(__slot, inner_size);
-            size
-                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
-                    + inner_size as u64;
-        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
     fn write_to(
         &self,
-        __cache: &mut ::buffa::SizeCache,
+        _cache: &mut ::buffa::SizeCache,
         buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option() {
-            ::buffa::types::put_len_delimited_header(
-                1u32,
-                u64::from(__cache.consume_next()),
-                buf,
-            );
-            __v.write_to(__cache, buf);
-        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -2010,12 +1832,6 @@ impl<'__a> ::serde::Serialize for EnumValueOptionsView<'__a> {
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        {
-            if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option()
-            {
-                __map.serialize_entry("manifestVariant", __v)?;
-            }
-        }
         __map.end()
     }
 }
@@ -2110,18 +1926,6 @@ impl EnumValueOptionsOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
-    /// schemas): project a nonzero discriminator into a tagged manifest variant.
-    ///
-    /// Field 1: `manifest_variant`
-    #[must_use]
-    pub fn manifest_variant(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::ManifestVariantView<'_>,
-    > {
-        &self.0.reborrow().manifest_variant
-    }
 }
 impl ::core::convert::From<::buffa::OwnedView<EnumValueOptionsView<'static>>>
 for EnumValueOptionsOwnedView {
@@ -2157,6 +1961,1217 @@ impl ::serde::Serialize for EnumValueOptionsOwnedView {
 #[cfg(feature = "reflect")]
 const _: () = {
     impl<'a> ::buffa_descriptor::reflect::ReflectMessage for EnumValueOptionsView<'a> {
+        fn message_descriptor(&self) -> &::buffa_descriptor::MessageDescriptor {
+            super::super::__buffa::reflect::descriptor_pool()
+                .message(Self::__buffa_reflect_message_index())
+        }
+        fn pool(
+            &self,
+        ) -> &::buffa::alloc::sync::Arc<::buffa_descriptor::DescriptorPool> {
+            super::super::__buffa::reflect::descriptor_pool()
+        }
+        fn get(
+            &self,
+            field: &::buffa_descriptor::FieldDescriptor,
+        ) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match field.number() {
+                _ => {
+                    ::core::debug_assert!(
+                        false,
+                        "field number {} is not a member of this view's reflect get()",
+                        field.number(),
+                    );
+                    ::buffa_descriptor::reflect::ValueRef::Bool(false)
+                }
+            }
+        }
+        fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
+            match field.number() {
+                _ => false,
+            }
+        }
+        fn for_each_set(
+            &self,
+            f: &mut dyn ::core::ops::FnMut(
+                &::buffa_descriptor::FieldDescriptor,
+                ::buffa_descriptor::reflect::ValueRef<'_>,
+            ),
+        ) {
+            let md = ::buffa_descriptor::reflect::ReflectMessage::message_descriptor(
+                self,
+            );
+            for fd in md.fields() {
+                if ::buffa_descriptor::reflect::ReflectMessage::has(self, fd) {
+                    f(fd, ::buffa_descriptor::reflect::ReflectMessage::get(self, fd));
+                }
+            }
+        }
+        fn to_dynamic(&self) -> ::buffa_descriptor::reflect::DynamicMessage {
+            let bytes = ::buffa::ViewEncode::encode_to_vec(self);
+            let options = ::buffa::DecodeOptions::new()
+                .with_element_memory_limit(
+                    bytes
+                        .len()
+                        .saturating_mul(512)
+                        .max(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT),
+                )
+                .with_unknown_field_limit(
+                    bytes.len().max(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT),
+                );
+            ::buffa_descriptor::reflect::DynamicMessage::decode_with_options(
+                    ::buffa::alloc::sync::Arc::clone(
+                        super::super::__buffa::reflect::descriptor_pool(),
+                    ),
+                    Self::__buffa_reflect_message_index(),
+                    &bytes,
+                    &options,
+                )
+                .expect("view re-encodes to bytes decodable against its own descriptor")
+        }
+    }
+    impl<'a> ::buffa_descriptor::reflect::ReflectElement for EnumValueOptionsView<'a> {
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::ReflectCow::Borrowed(self),
+            )
+        }
+    }
+    impl<'a> EnumValueOptionsView<'a> {
+        /// Memoized `MessageIndex` for this view's message type, resolved
+        /// once against the package's embedded descriptor pool. An inherent
+        /// associated fn (not a free fn) so sibling views in the same module
+        /// do not collide.
+        #[doc(hidden)]
+        fn __buffa_reflect_message_index() -> ::buffa_descriptor::MessageIndex {
+            static IDX: ::std::sync::OnceLock<::buffa_descriptor::MessageIndex> = ::std::sync::OnceLock::new();
+            *IDX
+                .get_or_init(|| {
+                    super::super::__buffa::reflect::descriptor_pool()
+                        .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                        .expect(
+                            "generated view type is registered in the embedded descriptor pool",
+                        )
+                })
+        }
+    }
+};
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+/// schemas). Uses Protobuf's private internal extension range (50001) so
+/// user-facing `MessageOptions` stays upstream-compatible.
+#[derive(Clone, Debug, Default)]
+pub struct ManifestMessageOptionsView<'a> {
+    /// Opt a descriptor into the object-only adapter manifest and name its Rust type.
+    ///
+    /// Field 1: `manifest_type`
+    pub manifest_type: ::core::option::Option<&'a str>,
+    /// Require a root `version` field with this exact value.
+    ///
+    /// Field 2: `manifest_version`
+    pub manifest_version: ::core::option::Option<u32>,
+    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::buffa::MessageView<'a> for ManifestMessageOptionsView<'a> {
+    type Owned = super::super::ManifestMessageOptions;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.manifest_type = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.manifest_version = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(&mut cur)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                let span_len = before_tag.len() - cur.len();
+                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::ManifestMessageOptions,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(::core::option::Option::None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::ManifestMessageOptions,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        ::core::result::Result::Ok(super::super::ManifestMessageOptions {
+            manifest_type: self.manifest_type.map(|s| s.to_string()),
+            manifest_version: self.manifest_version,
+            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            ..::core::default::Default::default()
+        })
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for ManifestMessageOptionsView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.manifest_type {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.manifest_version {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.manifest_type {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.manifest_version {
+            ::buffa::types::put_uint32_field(2u32, v, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+}
+#[cfg(feature = "json")]
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for ManifestMessageOptionsView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if let ::core::option::Option::Some(__v) = self.manifest_type {
+            __map.serialize_entry("manifestType", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.manifest_version {
+            __map
+                .serialize_entry(
+                    "manifestVersion",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for ManifestMessageOptionsView<'a> {
+    const PACKAGE: &'static str = "buffa.ext";
+    const NAME: &'static str = "ManifestMessageOptions";
+    const FULL_NAME: &'static str = "buffa.ext.ManifestMessageOptions";
+    const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.ManifestMessageOptions";
+}
+::buffa::impl_default_view_instance!(ManifestMessageOptionsView);
+::buffa::impl_view_reborrow!(ManifestMessageOptionsView);
+::buffa::unsafe_impl_view_lifetime_parametric!(ManifestMessageOptionsView);
+/** Self-contained, `'static` owned view of a `ManifestMessageOptions` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ManifestMessageOptionsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ManifestMessageOptionsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+#[derive(Clone, Debug)]
+pub struct ManifestMessageOptionsOwnedView(
+    ::buffa::OwnedView<ManifestMessageOptionsView<'static>>,
+);
+impl ManifestMessageOptionsOwnedView {
+    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+    ///
+    /// The view borrows directly from the buffer's data; the buffer is
+    /// retained inside the returned handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+    /// protobuf data.
+    pub fn decode(
+        bytes: ::buffa::bytes::Bytes,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestMessageOptionsOwnedView(::buffa::OwnedView::decode(bytes)?),
+        )
+    }
+    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+    /// max message size).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+    /// exceeds the configured limits.
+    pub fn decode_with_options(
+        bytes: ::buffa::bytes::Bytes,
+        opts: &::buffa::DecodeOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestMessageOptionsOwnedView(
+                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+            ),
+        )
+    }
+    /// Build from an owned message via an encode → decode round-trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+    /// message's encoded size exceeds the 2 GiB protobuf limit, or
+    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+    /// somehow invalid (should not happen for well-formed messages).
+    pub fn from_owned(
+        msg: &super::super::ManifestMessageOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestMessageOptionsOwnedView(::buffa::OwnedView::from_owned(msg)?),
+        )
+    }
+    /// Borrow the full [`ManifestMessageOptionsView`] with its lifetime tied to `&self`.
+    #[must_use]
+    pub fn view(&self) -> &ManifestMessageOptionsView<'_> {
+        self.0.reborrow()
+    }
+    /// Convert to the owned message type.
+    ///
+    /// Infallible: this type's constructors wire-decode their
+    /// buffer, and a view produced by wire decoding always
+    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+    /// whose contract also governs handles converted from a raw
+    /// [`::buffa::OwnedView`].
+    #[must_use]
+    pub fn to_owned_message(&self) -> super::super::ManifestMessageOptions {
+        self.0.to_owned_message()
+    }
+    /// The underlying bytes buffer.
+    #[must_use]
+    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+        self.0.bytes()
+    }
+    /// Consume the handle, returning the underlying bytes buffer.
+    #[must_use]
+    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+        self.0.into_bytes()
+    }
+    /// Opt a descriptor into the object-only adapter manifest and name its Rust type.
+    ///
+    /// Field 1: `manifest_type`
+    #[must_use]
+    pub fn manifest_type(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().manifest_type
+    }
+    /// Require a root `version` field with this exact value.
+    ///
+    /// Field 2: `manifest_version`
+    #[must_use]
+    pub fn manifest_version(&self) -> ::core::option::Option<u32> {
+        self.0.reborrow().manifest_version
+    }
+}
+impl ::core::convert::From<::buffa::OwnedView<ManifestMessageOptionsView<'static>>>
+for ManifestMessageOptionsOwnedView {
+    fn from(inner: ::buffa::OwnedView<ManifestMessageOptionsView<'static>>) -> Self {
+        ManifestMessageOptionsOwnedView(inner)
+    }
+}
+impl ::core::convert::From<ManifestMessageOptionsOwnedView>
+for ::buffa::OwnedView<ManifestMessageOptionsView<'static>> {
+    fn from(wrapper: ManifestMessageOptionsOwnedView) -> Self {
+        wrapper.0
+    }
+}
+impl ::core::convert::AsRef<::buffa::OwnedView<ManifestMessageOptionsView<'static>>>
+for ManifestMessageOptionsOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<ManifestMessageOptionsView<'static>> {
+        &self.0
+    }
+}
+impl ::buffa::HasMessageView for super::super::ManifestMessageOptions {
+    type View<'a> = ManifestMessageOptionsView<'a>;
+    type ViewHandle = ManifestMessageOptionsOwnedView;
+}
+#[cfg(feature = "json")]
+impl ::serde::Serialize for ManifestMessageOptionsOwnedView {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(&self.0, __s)
+    }
+}
+#[cfg(feature = "reflect")]
+const _: () = {
+    impl<'a> ::buffa_descriptor::reflect::ReflectMessage
+    for ManifestMessageOptionsView<'a> {
+        fn message_descriptor(&self) -> &::buffa_descriptor::MessageDescriptor {
+            super::super::__buffa::reflect::descriptor_pool()
+                .message(Self::__buffa_reflect_message_index())
+        }
+        fn pool(
+            &self,
+        ) -> &::buffa::alloc::sync::Arc<::buffa_descriptor::DescriptorPool> {
+            super::super::__buffa::reflect::descriptor_pool()
+        }
+        fn get(
+            &self,
+            field: &::buffa_descriptor::FieldDescriptor,
+        ) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match field.number() {
+                1u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::String(
+                        self.manifest_type.unwrap_or(""),
+                    )
+                }
+                2u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::U32(
+                        self.manifest_version.unwrap_or(0),
+                    )
+                }
+                _ => {
+                    ::core::debug_assert!(
+                        false,
+                        "field number {} is not a member of this view's reflect get()",
+                        field.number(),
+                    );
+                    ::buffa_descriptor::reflect::ValueRef::Bool(false)
+                }
+            }
+        }
+        fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
+            match field.number() {
+                1u32 => self.manifest_type.is_some(),
+                2u32 => self.manifest_version.is_some(),
+                _ => false,
+            }
+        }
+        fn for_each_set(
+            &self,
+            f: &mut dyn ::core::ops::FnMut(
+                &::buffa_descriptor::FieldDescriptor,
+                ::buffa_descriptor::reflect::ValueRef<'_>,
+            ),
+        ) {
+            let md = ::buffa_descriptor::reflect::ReflectMessage::message_descriptor(
+                self,
+            );
+            for fd in md.fields() {
+                if ::buffa_descriptor::reflect::ReflectMessage::has(self, fd) {
+                    f(fd, ::buffa_descriptor::reflect::ReflectMessage::get(self, fd));
+                }
+            }
+        }
+        fn to_dynamic(&self) -> ::buffa_descriptor::reflect::DynamicMessage {
+            let bytes = ::buffa::ViewEncode::encode_to_vec(self);
+            let options = ::buffa::DecodeOptions::new()
+                .with_element_memory_limit(
+                    bytes
+                        .len()
+                        .saturating_mul(512)
+                        .max(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT),
+                )
+                .with_unknown_field_limit(
+                    bytes.len().max(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT),
+                );
+            ::buffa_descriptor::reflect::DynamicMessage::decode_with_options(
+                    ::buffa::alloc::sync::Arc::clone(
+                        super::super::__buffa::reflect::descriptor_pool(),
+                    ),
+                    Self::__buffa_reflect_message_index(),
+                    &bytes,
+                    &options,
+                )
+                .expect("view re-encodes to bytes decodable against its own descriptor")
+        }
+    }
+    impl<'a> ::buffa_descriptor::reflect::ReflectElement
+    for ManifestMessageOptionsView<'a> {
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::ReflectCow::Borrowed(self),
+            )
+        }
+    }
+    impl<'a> ManifestMessageOptionsView<'a> {
+        /// Memoized `MessageIndex` for this view's message type, resolved
+        /// once against the package's embedded descriptor pool. An inherent
+        /// associated fn (not a free fn) so sibling views in the same module
+        /// do not collide.
+        #[doc(hidden)]
+        fn __buffa_reflect_message_index() -> ::buffa_descriptor::MessageIndex {
+            static IDX: ::std::sync::OnceLock<::buffa_descriptor::MessageIndex> = ::std::sync::OnceLock::new();
+            *IDX
+                .get_or_init(|| {
+                    super::super::__buffa::reflect::descriptor_pool()
+                        .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                        .expect(
+                            "generated view type is registered in the embedded descriptor pool",
+                        )
+                })
+        }
+    }
+};
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+/// schemas). Uses Protobuf's private internal extension range (50001) so
+/// user-facing `FieldOptions` stays upstream-compatible.
+#[derive(Clone, Debug, Default)]
+pub struct ManifestFieldOptionsView<'a> {
+    /// Allow a repeated manifest field to default to empty when omitted.
+    ///
+    /// Field 1: `manifest_default_empty`
+    pub manifest_default_empty: ::core::option::Option<bool>,
+    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::buffa::MessageView<'a> for ManifestFieldOptionsView<'a> {
+    type Owned = super::super::ManifestFieldOptions;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.manifest_default_empty = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                let span_len = before_tag.len() - cur.len();
+                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::ManifestFieldOptions,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(::core::option::Option::None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::ManifestFieldOptions,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        ::core::result::Result::Ok(super::super::ManifestFieldOptions {
+            manifest_default_empty: self.manifest_default_empty,
+            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            ..::core::default::Default::default()
+        })
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for ManifestFieldOptionsView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.manifest_default_empty.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(v) = self.manifest_default_empty {
+            ::buffa::types::put_bool_field(1u32, v, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+}
+#[cfg(feature = "json")]
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for ManifestFieldOptionsView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if let ::core::option::Option::Some(__v) = self.manifest_default_empty {
+            __map.serialize_entry("manifestDefaultEmpty", &__v)?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for ManifestFieldOptionsView<'a> {
+    const PACKAGE: &'static str = "buffa.ext";
+    const NAME: &'static str = "ManifestFieldOptions";
+    const FULL_NAME: &'static str = "buffa.ext.ManifestFieldOptions";
+    const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.ManifestFieldOptions";
+}
+::buffa::impl_default_view_instance!(ManifestFieldOptionsView);
+::buffa::impl_view_reborrow!(ManifestFieldOptionsView);
+::buffa::unsafe_impl_view_lifetime_parametric!(ManifestFieldOptionsView);
+/** Self-contained, `'static` owned view of a `ManifestFieldOptions` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ManifestFieldOptionsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ManifestFieldOptionsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+#[derive(Clone, Debug)]
+pub struct ManifestFieldOptionsOwnedView(
+    ::buffa::OwnedView<ManifestFieldOptionsView<'static>>,
+);
+impl ManifestFieldOptionsOwnedView {
+    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+    ///
+    /// The view borrows directly from the buffer's data; the buffer is
+    /// retained inside the returned handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+    /// protobuf data.
+    pub fn decode(
+        bytes: ::buffa::bytes::Bytes,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestFieldOptionsOwnedView(::buffa::OwnedView::decode(bytes)?),
+        )
+    }
+    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+    /// max message size).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+    /// exceeds the configured limits.
+    pub fn decode_with_options(
+        bytes: ::buffa::bytes::Bytes,
+        opts: &::buffa::DecodeOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestFieldOptionsOwnedView(
+                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+            ),
+        )
+    }
+    /// Build from an owned message via an encode → decode round-trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+    /// message's encoded size exceeds the 2 GiB protobuf limit, or
+    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+    /// somehow invalid (should not happen for well-formed messages).
+    pub fn from_owned(
+        msg: &super::super::ManifestFieldOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestFieldOptionsOwnedView(::buffa::OwnedView::from_owned(msg)?),
+        )
+    }
+    /// Borrow the full [`ManifestFieldOptionsView`] with its lifetime tied to `&self`.
+    #[must_use]
+    pub fn view(&self) -> &ManifestFieldOptionsView<'_> {
+        self.0.reborrow()
+    }
+    /// Convert to the owned message type.
+    ///
+    /// Infallible: this type's constructors wire-decode their
+    /// buffer, and a view produced by wire decoding always
+    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+    /// whose contract also governs handles converted from a raw
+    /// [`::buffa::OwnedView`].
+    #[must_use]
+    pub fn to_owned_message(&self) -> super::super::ManifestFieldOptions {
+        self.0.to_owned_message()
+    }
+    /// The underlying bytes buffer.
+    #[must_use]
+    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+        self.0.bytes()
+    }
+    /// Consume the handle, returning the underlying bytes buffer.
+    #[must_use]
+    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+        self.0.into_bytes()
+    }
+    /// Allow a repeated manifest field to default to empty when omitted.
+    ///
+    /// Field 1: `manifest_default_empty`
+    #[must_use]
+    pub fn manifest_default_empty(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().manifest_default_empty
+    }
+}
+impl ::core::convert::From<::buffa::OwnedView<ManifestFieldOptionsView<'static>>>
+for ManifestFieldOptionsOwnedView {
+    fn from(inner: ::buffa::OwnedView<ManifestFieldOptionsView<'static>>) -> Self {
+        ManifestFieldOptionsOwnedView(inner)
+    }
+}
+impl ::core::convert::From<ManifestFieldOptionsOwnedView>
+for ::buffa::OwnedView<ManifestFieldOptionsView<'static>> {
+    fn from(wrapper: ManifestFieldOptionsOwnedView) -> Self {
+        wrapper.0
+    }
+}
+impl ::core::convert::AsRef<::buffa::OwnedView<ManifestFieldOptionsView<'static>>>
+for ManifestFieldOptionsOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<ManifestFieldOptionsView<'static>> {
+        &self.0
+    }
+}
+impl ::buffa::HasMessageView for super::super::ManifestFieldOptions {
+    type View<'a> = ManifestFieldOptionsView<'a>;
+    type ViewHandle = ManifestFieldOptionsOwnedView;
+}
+#[cfg(feature = "json")]
+impl ::serde::Serialize for ManifestFieldOptionsOwnedView {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(&self.0, __s)
+    }
+}
+#[cfg(feature = "reflect")]
+const _: () = {
+    impl<'a> ::buffa_descriptor::reflect::ReflectMessage
+    for ManifestFieldOptionsView<'a> {
+        fn message_descriptor(&self) -> &::buffa_descriptor::MessageDescriptor {
+            super::super::__buffa::reflect::descriptor_pool()
+                .message(Self::__buffa_reflect_message_index())
+        }
+        fn pool(
+            &self,
+        ) -> &::buffa::alloc::sync::Arc<::buffa_descriptor::DescriptorPool> {
+            super::super::__buffa::reflect::descriptor_pool()
+        }
+        fn get(
+            &self,
+            field: &::buffa_descriptor::FieldDescriptor,
+        ) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match field.number() {
+                1u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Bool(
+                        self.manifest_default_empty.unwrap_or(false),
+                    )
+                }
+                _ => {
+                    ::core::debug_assert!(
+                        false,
+                        "field number {} is not a member of this view's reflect get()",
+                        field.number(),
+                    );
+                    ::buffa_descriptor::reflect::ValueRef::Bool(false)
+                }
+            }
+        }
+        fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
+            match field.number() {
+                1u32 => self.manifest_default_empty.is_some(),
+                _ => false,
+            }
+        }
+        fn for_each_set(
+            &self,
+            f: &mut dyn ::core::ops::FnMut(
+                &::buffa_descriptor::FieldDescriptor,
+                ::buffa_descriptor::reflect::ValueRef<'_>,
+            ),
+        ) {
+            let md = ::buffa_descriptor::reflect::ReflectMessage::message_descriptor(
+                self,
+            );
+            for fd in md.fields() {
+                if ::buffa_descriptor::reflect::ReflectMessage::has(self, fd) {
+                    f(fd, ::buffa_descriptor::reflect::ReflectMessage::get(self, fd));
+                }
+            }
+        }
+        fn to_dynamic(&self) -> ::buffa_descriptor::reflect::DynamicMessage {
+            let bytes = ::buffa::ViewEncode::encode_to_vec(self);
+            let options = ::buffa::DecodeOptions::new()
+                .with_element_memory_limit(
+                    bytes
+                        .len()
+                        .saturating_mul(512)
+                        .max(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT),
+                )
+                .with_unknown_field_limit(
+                    bytes.len().max(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT),
+                );
+            ::buffa_descriptor::reflect::DynamicMessage::decode_with_options(
+                    ::buffa::alloc::sync::Arc::clone(
+                        super::super::__buffa::reflect::descriptor_pool(),
+                    ),
+                    Self::__buffa_reflect_message_index(),
+                    &bytes,
+                    &options,
+                )
+                .expect("view re-encodes to bytes decodable against its own descriptor")
+        }
+    }
+    impl<'a> ::buffa_descriptor::reflect::ReflectElement
+    for ManifestFieldOptionsView<'a> {
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::ReflectCow::Borrowed(self),
+            )
+        }
+    }
+    impl<'a> ManifestFieldOptionsView<'a> {
+        /// Memoized `MessageIndex` for this view's message type, resolved
+        /// once against the package's embedded descriptor pool. An inherent
+        /// associated fn (not a free fn) so sibling views in the same module
+        /// do not collide.
+        #[doc(hidden)]
+        fn __buffa_reflect_message_index() -> ::buffa_descriptor::MessageIndex {
+            static IDX: ::std::sync::OnceLock<::buffa_descriptor::MessageIndex> = ::std::sync::OnceLock::new();
+            *IDX
+                .get_or_init(|| {
+                    super::super::__buffa::reflect::descriptor_pool()
+                        .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                        .expect(
+                            "generated view type is registered in the embedded descriptor pool",
+                        )
+                })
+        }
+    }
+};
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+/// schemas). Uses Protobuf's private internal extension range (50001) so
+/// user-facing `EnumValueOptions` stays upstream-compatible.
+#[derive(Clone, Debug, Default)]
+pub struct ManifestEnumValueOptionsView<'a> {
+    /// Project a nonzero discriminator into a tagged manifest variant.
+    ///
+    /// Field 1: `manifest_variant`
+    pub manifest_variant: ::buffa::MessageFieldView<
+        super::super::__buffa::view::ManifestVariantView<'a>,
+    >,
+    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::buffa::MessageView<'a> for ManifestEnumValueOptionsView<'a> {
+    type Owned = super::super::ManifestEnumValueOptions;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.manifest_variant.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::ManifestVariantView,
+                            >(),
+                        )?;
+                        view.manifest_variant = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::ManifestVariantView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                let span_len = before_tag.len() - cur.len();
+                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::ManifestEnumValueOptions,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(::core::option::Option::None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::ManifestEnumValueOptions,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        ::core::result::Result::Ok(super::super::ManifestEnumValueOptions {
+            manifest_variant: match self.manifest_variant.as_option() {
+                ::core::option::Option::Some(v) => {
+                    ::buffa::MessageField::<
+                        super::super::ManifestVariant,
+                        ::buffa::Inline<super::super::ManifestVariant>,
+                    >::some(v.to_owned_from_source(__buffa_src)?)
+                }
+                ::core::option::Option::None => ::buffa::MessageField::none(),
+            },
+            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            ..::core::default::Default::default()
+        })
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for ManifestEnumValueOptionsView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+}
+#[cfg(feature = "json")]
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for ManifestEnumValueOptionsView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        {
+            if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option()
+            {
+                __map.serialize_entry("manifestVariant", __v)?;
+            }
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for ManifestEnumValueOptionsView<'a> {
+    const PACKAGE: &'static str = "buffa.ext";
+    const NAME: &'static str = "ManifestEnumValueOptions";
+    const FULL_NAME: &'static str = "buffa.ext.ManifestEnumValueOptions";
+    const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.ManifestEnumValueOptions";
+}
+::buffa::impl_default_view_instance!(ManifestEnumValueOptionsView);
+::buffa::impl_view_reborrow!(ManifestEnumValueOptionsView);
+::buffa::unsafe_impl_view_lifetime_parametric!(ManifestEnumValueOptionsView);
+/** Self-contained, `'static` owned view of a `ManifestEnumValueOptions` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ManifestEnumValueOptionsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ManifestEnumValueOptionsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+#[derive(Clone, Debug)]
+pub struct ManifestEnumValueOptionsOwnedView(
+    ::buffa::OwnedView<ManifestEnumValueOptionsView<'static>>,
+);
+impl ManifestEnumValueOptionsOwnedView {
+    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+    ///
+    /// The view borrows directly from the buffer's data; the buffer is
+    /// retained inside the returned handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+    /// protobuf data.
+    pub fn decode(
+        bytes: ::buffa::bytes::Bytes,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestEnumValueOptionsOwnedView(::buffa::OwnedView::decode(bytes)?),
+        )
+    }
+    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+    /// max message size).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+    /// exceeds the configured limits.
+    pub fn decode_with_options(
+        bytes: ::buffa::bytes::Bytes,
+        opts: &::buffa::DecodeOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestEnumValueOptionsOwnedView(
+                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+            ),
+        )
+    }
+    /// Build from an owned message via an encode → decode round-trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+    /// message's encoded size exceeds the 2 GiB protobuf limit, or
+    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+    /// somehow invalid (should not happen for well-formed messages).
+    pub fn from_owned(
+        msg: &super::super::ManifestEnumValueOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestEnumValueOptionsOwnedView(::buffa::OwnedView::from_owned(msg)?),
+        )
+    }
+    /// Borrow the full [`ManifestEnumValueOptionsView`] with its lifetime tied to `&self`.
+    #[must_use]
+    pub fn view(&self) -> &ManifestEnumValueOptionsView<'_> {
+        self.0.reborrow()
+    }
+    /// Convert to the owned message type.
+    ///
+    /// Infallible: this type's constructors wire-decode their
+    /// buffer, and a view produced by wire decoding always
+    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+    /// whose contract also governs handles converted from a raw
+    /// [`::buffa::OwnedView`].
+    #[must_use]
+    pub fn to_owned_message(&self) -> super::super::ManifestEnumValueOptions {
+        self.0.to_owned_message()
+    }
+    /// The underlying bytes buffer.
+    #[must_use]
+    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+        self.0.bytes()
+    }
+    /// Consume the handle, returning the underlying bytes buffer.
+    #[must_use]
+    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+        self.0.into_bytes()
+    }
+    /// Project a nonzero discriminator into a tagged manifest variant.
+    ///
+    /// Field 1: `manifest_variant`
+    #[must_use]
+    pub fn manifest_variant(
+        &self,
+    ) -> &::buffa::MessageFieldView<
+        super::super::__buffa::view::ManifestVariantView<'_>,
+    > {
+        &self.0.reborrow().manifest_variant
+    }
+}
+impl ::core::convert::From<::buffa::OwnedView<ManifestEnumValueOptionsView<'static>>>
+for ManifestEnumValueOptionsOwnedView {
+    fn from(inner: ::buffa::OwnedView<ManifestEnumValueOptionsView<'static>>) -> Self {
+        ManifestEnumValueOptionsOwnedView(inner)
+    }
+}
+impl ::core::convert::From<ManifestEnumValueOptionsOwnedView>
+for ::buffa::OwnedView<ManifestEnumValueOptionsView<'static>> {
+    fn from(wrapper: ManifestEnumValueOptionsOwnedView) -> Self {
+        wrapper.0
+    }
+}
+impl ::core::convert::AsRef<::buffa::OwnedView<ManifestEnumValueOptionsView<'static>>>
+for ManifestEnumValueOptionsOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<ManifestEnumValueOptionsView<'static>> {
+        &self.0
+    }
+}
+impl ::buffa::HasMessageView for super::super::ManifestEnumValueOptions {
+    type View<'a> = ManifestEnumValueOptionsView<'a>;
+    type ViewHandle = ManifestEnumValueOptionsOwnedView;
+}
+#[cfg(feature = "json")]
+impl ::serde::Serialize for ManifestEnumValueOptionsOwnedView {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(&self.0, __s)
+    }
+}
+#[cfg(feature = "reflect")]
+const _: () = {
+    impl<'a> ::buffa_descriptor::reflect::ReflectMessage
+    for ManifestEnumValueOptionsView<'a> {
         fn message_descriptor(&self) -> &::buffa_descriptor::MessageDescriptor {
             super::super::__buffa::reflect::descriptor_pool()
                 .message(Self::__buffa_reflect_message_index())
@@ -2235,14 +3250,15 @@ const _: () = {
                 .expect("view re-encodes to bytes decodable against its own descriptor")
         }
     }
-    impl<'a> ::buffa_descriptor::reflect::ReflectElement for EnumValueOptionsView<'a> {
+    impl<'a> ::buffa_descriptor::reflect::ReflectElement
+    for ManifestEnumValueOptionsView<'a> {
         fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
             ::buffa_descriptor::reflect::ValueRef::Message(
                 ::buffa_descriptor::reflect::ReflectCow::Borrowed(self),
             )
         }
     }
-    impl<'a> EnumValueOptionsView<'a> {
+    impl<'a> ManifestEnumValueOptionsView<'a> {
         /// Memoized `MessageIndex` for this view's message type, resolved
         /// once against the package's embedded descriptor pool. An inherent
         /// associated fn (not a free fn) so sibling views in the same module
