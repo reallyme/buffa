@@ -7,10 +7,15 @@
 # which protoc is installed locally — only the protoc binary is needed,
 # not its bundled includes.
 #
-# Usage: scripts/gen-bootstrap-types.sh
+# Usage: scripts/gen-bootstrap-types.sh [--check]
 # Env:   PROTOC=/path/to/protoc   (default: from PATH)
 
 set -euo pipefail
+
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --check ) ]]; then
+    echo "usage: scripts/gen-bootstrap-types.sh [--check]" >&2
+    exit 2
+fi
 
 # Minimum protoc version. The vendored descriptor.proto uses option syntax
 # (edition_defaults, retention, declaration) that older protoc rejects.
@@ -36,7 +41,9 @@ echo "protoc: $PROTOC ($ver_str)"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-DESC=/tmp/buffa-descriptor-set.pb
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+DESC="$stage/descriptor.pb"
 "$PROTOC" --descriptor_set_out="$DESC" --include_imports --include_source_info \
     -I "$ROOT/buffa-descriptor/protos" \
     google/protobuf/descriptor.proto \
@@ -44,4 +51,16 @@ DESC=/tmp/buffa-descriptor-set.pb
 
 cd "$ROOT"
 cargo run -p reallyme-buffa-codegen --bin gen_descriptor_types -- \
-    "$DESC" buffa-descriptor/src/generated
+    "$DESC" "$stage/generated"
+target=buffa-descriptor/src/generated
+if [[ $# -eq 1 ]]; then
+    # `mod.rs` is hand-written rather than emitted by `gen_descriptor_types`.
+    if [[ -f "$target/mod.rs" ]]; then
+        cp "$target/mod.rs" "$stage/generated/mod.rs"
+    fi
+    git diff --no-index --exit-code --name-status -- "$target" "$stage/generated"
+else
+    mkdir -p "$target"
+    rm -f "$target"/google.protobuf*.rs
+    mv "$stage/generated/"*.rs "$target/"
+fi

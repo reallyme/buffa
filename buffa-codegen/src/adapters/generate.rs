@@ -230,7 +230,7 @@ pub fn generate_adapters(
     requested: &[String],
     config: &AdapterConfig,
 ) -> Result<Vec<GeneratedFile>, AdapterError> {
-    if config.version != 1 {
+    if config.version != config::MANIFEST_VERSION {
         return Err(ErrorReason::UnsupportedVersion.into());
     }
     let mut schema = Schema::new(files)?;

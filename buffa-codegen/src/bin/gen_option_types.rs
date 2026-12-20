@@ -15,13 +15,13 @@
 //! new output directory. The regeneration script installs the resulting
 //! files only after both representations have been generated successfully.
 
-use buffa_codegen::context::CodeGenContext;
-use buffa_codegen::generated::descriptor::field_descriptor_proto::{Label, Type};
-use buffa_codegen::generated::descriptor::{DescriptorProto, FileDescriptorSet};
-use proc_macro2::TokenStream;
-use quote::quote;
+use buffa_codegen::generated::descriptor::FileDescriptorSet;
+
+#[path = "gen_option_types/manifest.rs"]
+mod manifest;
 use std::fs;
-use std::path::PathBuf;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 
 const EXT_PROTO: &str = "buffa/ext/options.proto";
 
@@ -51,100 +51,35 @@ impl std::fmt::Debug for ErrorReason {
     }
 }
 
-// These projections deliberately have no ProtoJSON defaults, field aliases
-// or unknown-field storage. Selecting a message does not opt future messages
-// into the public API, and a shape change must be reviewed before generation.
-const MANIFEST_RECORDS: [&str; 4] = [
-    "NativeErrorMapping",
-    "NativeWireEnum",
-    "NativeNormalization",
-    "NativeCapabilityPort",
-];
+// This bootstrap input contains only options.proto and descriptor.proto.
+// Bound the bytes before decoding, even if the file grows after opening.
+const MAX_DESCRIPTOR_BYTES: usize = 64 * 1024 * 1024;
 
-fn manifest_record(
-    context: &CodeGenContext<'_>,
-    message: &DescriptorProto,
-) -> Result<TokenStream, ErrorReason> {
-    let source = message.name.as_deref().ok_or(ErrorReason::Manifest)?;
-    let name = source.strip_prefix("Native").ok_or(ErrorReason::Manifest)?;
-    let native = syn::parse_str::<syn::Ident>(name).map_err(|_| ErrorReason::Manifest)?;
-    let wire = syn::parse_str::<syn::Ident>(source).map_err(|_| ErrorReason::Manifest)?;
-    let fqn = format!("buffa.ext.{source}");
-    let docs = context
-        .comment(&fqn)
-        .ok_or(ErrorReason::MissingDocumentation)?;
-    let mut fields = Vec::new();
-    let mut names = std::collections::BTreeSet::new();
-    let mut members = Vec::new();
-    if message.field.is_empty()
-        || !message.oneof_decl.is_empty()
-        || !message.extension_range.is_empty()
-    {
-        return Err(ErrorReason::Manifest);
-    }
-    for field in &message.field {
-        let name = field.name.as_deref().ok_or(ErrorReason::Manifest)?;
-        if field.r#type != Some(Type::TYPE_STRING)
-            || field.label != Some(Label::LABEL_REQUIRED)
-            || field.default_value.is_some()
-            || field.oneof_index.is_some()
-            || !names.insert(name)
-        {
-            return Err(ErrorReason::Manifest);
-        }
-        let ident = syn::parse_str::<syn::Ident>(name).map_err(|_| ErrorReason::Manifest)?;
-        let field_docs = context
-            .comment(&format!("{fqn}.{name}"))
-            .ok_or(ErrorReason::MissingDocumentation)?;
-        fields.push(quote! { #[doc = #field_docs] pub #ident: ::std::string::String });
-        members.push(quote! { #ident: value.#ident.clone() });
-    }
-    Ok(quote! {
-        #[doc = #docs]
-        #[derive(Debug, Clone, ::serde::Deserialize)]
-        #[serde(deny_unknown_fields)]
-        pub struct #native { #(#fields,)* }
-
-        impl TryFrom<&::buffa_proto_options::#wire> for #native {
-            type Error = AdapterError;
-            fn try_from(value: &::buffa_proto_options::#wire) -> Result<Self, Self::Error> {
-                if !value.__buffa_unknown_fields.is_empty() {
-                    return Err(ErrorReason::InvalidManifest.into());
-                }
-                Ok(Self { #(#members,)* })
-            }
-        }
-    })
-}
-
-fn adapter_manifest(
-    descriptors: &FileDescriptorSet,
-    config: &buffa_codegen::CodeGenConfig,
-) -> Result<String, ErrorReason> {
-    let mut files = descriptors
-        .file
-        .iter()
-        .filter(|f| f.name.as_deref() == Some(EXT_PROTO));
-    let options = files.next().ok_or(ErrorReason::Descriptor)?;
-    if files.next().is_some() || options.package.as_deref() != Some("buffa.ext") {
+fn read_descriptor(path: &Path) -> Result<Vec<u8>, ErrorReason> {
+    let mut input = fs::File::open(path).map_err(|_| ErrorReason::File)?;
+    let metadata = input.metadata().map_err(|_| ErrorReason::File)?;
+    let size = usize::try_from(metadata.len()).map_err(|_| ErrorReason::Descriptor)?;
+    if !metadata.is_file() || size > MAX_DESCRIPTOR_BYTES {
         return Err(ErrorReason::Descriptor);
     }
-    let context = CodeGenContext::new(&descriptors.file, config, &[]);
-    let mut tokens = TokenStream::new();
-    for name in MANIFEST_RECORDS {
-        let mut declarations = options
-            .message_type
-            .iter()
-            .filter(|m| m.name.as_deref() == Some(name));
-        let message = declarations.next().ok_or(ErrorReason::Manifest)?;
-        if declarations.next().is_some() {
-            return Err(ErrorReason::Manifest);
-        }
-        tokens.extend(manifest_record(&context, message)?);
+    let mut bytes = Vec::new();
+    bytes
+        .try_reserve_exact(size)
+        .map_err(|_| ErrorReason::Descriptor)?;
+    bytes.resize(size, 0);
+    input
+        .read_exact(&mut bytes)
+        .map_err(|_| ErrorReason::File)?;
+    let mut trailing = Vec::new();
+    input
+        .by_ref()
+        .take(1)
+        .read_to_end(&mut trailing)
+        .map_err(|_| ErrorReason::File)?;
+    if !trailing.is_empty() {
+        return Err(ErrorReason::Descriptor);
     }
-    let file = syn::parse2(tokens).map_err(|_| ErrorReason::Generation)?;
-    let header = "// @generated by reallyme-buffa-codegen. DO NOT EDIT.\n// source: buffa/ext/options.proto\n\n";
-    Ok([header, &prettyplease::unparse(&file)].concat())
+    Ok(bytes)
 }
 
 fn main() -> Result<(), ErrorReason> {
@@ -159,7 +94,7 @@ fn main() -> Result<(), ErrorReason> {
     if args.next().is_some() {
         return Err(ErrorReason::Arguments);
     }
-    let descriptor_bytes = fs::read(input).map_err(|_| ErrorReason::File)?;
+    let descriptor_bytes = read_descriptor(&input)?;
     let descriptor_set = buffa_codegen::tooling_decode_options()
         .map_err(|_| ErrorReason::Descriptor)?
         .decode_from_slice::<FileDescriptorSet>(&descriptor_bytes)
@@ -189,16 +124,19 @@ fn main() -> Result<(), ErrorReason> {
     )
     .map_err(|_| ErrorReason::Generation)?;
     let manifest = with_manifest
-        .then(|| adapter_manifest(&descriptor_set, &config))
+        .then(|| manifest::generate(&descriptor_set, &config))
         .transpose()?;
     for warning in &warnings {
         eprintln!("warning: buffa: {warning}");
     }
-    if let Some(text) = manifest {
+    if let Some(projection) = manifest {
         // A fresh staging directory rules out aliases to the input,
         // existing outputs and symlinks from a previous generation.
         fs::create_dir(&out_dir).map_err(|_| ErrorReason::OutputDirectory)?;
-        fs::write(out_dir.join("manifest.generated.rs"), text).map_err(|_| ErrorReason::File)?;
+        fs::write(out_dir.join("manifest.generated.rs"), projection.objects)
+            .map_err(|_| ErrorReason::File)?;
+        fs::write(out_dir.join("variants.generated.rs"), projection.variants)
+            .map_err(|_| ErrorReason::File)?;
     } else {
         fs::create_dir_all(&out_dir).map_err(|_| ErrorReason::File)?;
     }

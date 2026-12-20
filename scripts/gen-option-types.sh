@@ -7,10 +7,15 @@
 # buffa-descriptor/protos/ (pinned), so the output does not depend on the
 # includes bundled with the local protoc.
 #
-# Usage: scripts/gen-option-types.sh
+# Usage: scripts/gen-option-types.sh [--check]
 # Env:   PROTOC=/path/to/protoc   (default: from PATH)
 
 set -euo pipefail
+
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --check ) ]]; then
+    echo "usage: scripts/gen-option-types.sh [--check]" >&2
+    exit 2
+fi
 
 # Minimum protoc version, as in gen-bootstrap-types.sh. The generated code
 # embeds descriptor.proto as protoc serialized it, and a protoc that predates
@@ -49,6 +54,20 @@ trap 'rm -rf "$desc_dir"' EXIT
 cargo run -p reallyme-buffa-codegen --bin gen_option_types -- \
     "$desc_dir/options.pb" "$desc_dir/generated" --adapter-manifest
 
-mkdir -p buffa-codegen/src/adapters/generated buffa-proto-options/src/generated
-mv "$desc_dir/generated/manifest.generated.rs" buffa-codegen/src/adapters/generated/manifest.rs
-mv "$desc_dir/generated/"*.rs buffa-proto-options/src/generated/
+mkdir "$desc_dir/adapters"
+mv "$desc_dir/generated/manifest.generated.rs" "$desc_dir/adapters/manifest.rs"
+mv "$desc_dir/generated/variants.generated.rs" "$desc_dir/adapters/variants.rs"
+
+adapters=buffa-codegen/src/adapters/generated
+options=buffa-proto-options/src/generated
+if [[ $# -eq 1 ]]; then
+    # Compare full inventories. An in-place regeneration cannot detect an
+    # obsolete output that the generator no longer produces.
+    git diff --no-index --exit-code --name-status -- "$adapters" "$desc_dir/adapters"
+    git diff --no-index --exit-code --name-status -- "$options" "$desc_dir/generated"
+else
+    mkdir -p "$adapters" "$options"
+    rm -f "$adapters/"*.rs "$options/"*.rs
+    mv "$desc_dir/adapters/"*.rs "$adapters/"
+    mv "$desc_dir/generated/"*.rs "$options/"
+fi

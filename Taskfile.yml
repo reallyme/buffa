@@ -614,6 +614,7 @@ tasks:
   #   - buffa-descriptor/src/generated/     (bootstrap descriptor types)
   #   - buffa-types/src/generated/          (well-known types)
   #   - buffa-proto-options/src/generated/  (buffa's custom options)
+  #   - buffa-codegen/src/adapters/generated/ (native adapter manifest projections)
   # CI (check-generated-code) fails if any of them is stale.
 
   gen-bootstrap-types:
@@ -679,11 +680,13 @@ tasks:
 
   gen-option-types:
     desc: >-
-      Regenerate buffa-proto-options/src/generated/ (the option messages and
-      extensions of buffa/ext/options.proto). Run this after editing
-      options.proto or after any codegen change that affects output format.
-      descriptor.proto is read from buffa-descriptor/protos/ (pinned), so only
-      a protoc binary (v27+) is required.
+      Regenerate buffa-proto-options/src/generated/ and
+      buffa-codegen/src/adapters/generated/ (the option messages, extensions,
+      and projected native adapter manifest types of buffa/ext/options.proto).
+      Run this after editing options.proto or after any codegen change that
+      affects output format. descriptor.proto is read from
+      buffa-descriptor/protos/ (pinned), so only a protoc binary (v27+) is
+      required.
     cmds:
       - scripts/gen-option-types.sh
 

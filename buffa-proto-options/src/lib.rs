@@ -78,8 +78,10 @@
 //!
 //! # Regenerating
 //!
-//! The generated code is checked in. After a change to `options.proto` or to
-//! codegen output, run `task gen-option-types` from the workspace root.
+//! The generated code is checked in under `buffa-proto-options/src/generated/`
+//! (along with the projected native adapter manifest types under
+//! `buffa-codegen/src/adapters/generated/`). After a change to `options.proto`
+//! or to codegen output, run `task gen-option-types` from the workspace root.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -181,9 +183,14 @@ mod tests {
     /// built against this one.
     #[test]
     fn unknown_setting_survives_a_round_trip() {
-        // Field 1, varint 1: a setting this version does not declare.
-        let newer = [0x08, 0x01];
+        // Field 99, varint 1: a setting this version does not declare.
+        // Tag: (99 << 3) | 0 = 792 = 0x318 -> varint [0x98, 0x06].
+        let newer = [0x98, 0x06, 0x01];
         let decoded = FieldOptions::decode_from_slice(&newer).unwrap();
+        assert!(
+            !decoded.__buffa_unknown_fields.is_empty(),
+            "undeclared field 99 must be retained in __buffa_unknown_fields"
+        );
         assert_eq!(decoded.encode_to_vec(), newer);
     }
 }

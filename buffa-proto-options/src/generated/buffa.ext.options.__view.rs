@@ -416,6 +416,17 @@ const _: () = {
 /// Settings for the code generated from one message.
 #[derive(Clone, Debug, Default)]
 pub struct MessageOptionsView<'a> {
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): opt a descriptor into the object-only adapter manifest and name
+    /// its Rust type.
+    ///
+    /// Field 1: `manifest_type`
+    pub manifest_type: ::core::option::Option<&'a str>,
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): require a root `version` field with this exact value.
+    ///
+    /// Field 2: `manifest_version`
+    pub manifest_version: ::core::option::Option<u32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
@@ -448,6 +459,24 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
         let view = self;
         let mut cur = cur;
         match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.manifest_type = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.manifest_version = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(&mut cur)?,
+                );
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -474,6 +503,8 @@ impl<'a> ::buffa::MessageView<'a> for MessageOptionsView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::MessageOptions {
+            manifest_type: self.manifest_type.map(|s| s.to_string()),
+            manifest_version: self.manifest_version,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -485,6 +516,12 @@ impl<'a> ::buffa::ViewEncode<'a> for MessageOptionsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.manifest_type {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.manifest_version {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -496,6 +533,12 @@ impl<'a> ::buffa::ViewEncode<'a> for MessageOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.manifest_type {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.manifest_version {
+            ::buffa::types::put_uint32_field(2u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -518,6 +561,16 @@ impl<'__a> ::serde::Serialize for MessageOptionsView<'__a> {
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if let ::core::option::Option::Some(__v) = self.manifest_type {
+            __map.serialize_entry("manifestType", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.manifest_version {
+            __map
+                .serialize_entry(
+                    "manifestVersion",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
         __map.end()
     }
 }
@@ -612,6 +665,23 @@ impl MessageOptionsOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): opt a descriptor into the object-only adapter manifest and name
+    /// its Rust type.
+    ///
+    /// Field 1: `manifest_type`
+    #[must_use]
+    pub fn manifest_type(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().manifest_type
+    }
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): require a root `version` field with this exact value.
+    ///
+    /// Field 2: `manifest_version`
+    #[must_use]
+    pub fn manifest_version(&self) -> ::core::option::Option<u32> {
+        self.0.reborrow().manifest_version
+    }
 }
 impl ::core::convert::From<::buffa::OwnedView<MessageOptionsView<'static>>>
 for MessageOptionsOwnedView {
@@ -663,6 +733,16 @@ const _: () = {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             match field.number() {
+                1u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::String(
+                        self.manifest_type.unwrap_or(""),
+                    )
+                }
+                2u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::U32(
+                        self.manifest_version.unwrap_or(0),
+                    )
+                }
                 _ => {
                     ::core::debug_assert!(
                         false,
@@ -675,6 +755,8 @@ const _: () = {
         }
         fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
             match field.number() {
+                1u32 => self.manifest_type.is_some(),
+                2u32 => self.manifest_version.is_some(),
                 _ => false,
             }
         }
@@ -746,6 +828,11 @@ const _: () = {
 /// Settings for the code generated from one field.
 #[derive(Clone, Debug, Default)]
 pub struct FieldOptionsView<'a> {
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): allow a repeated manifest field to default to empty when omitted.
+    ///
+    /// Field 1: `manifest_default_empty`
+    pub manifest_default_empty: ::core::option::Option<bool>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
@@ -778,6 +865,15 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
         let view = self;
         let mut cur = cur;
         match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.manifest_default_empty = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -804,6 +900,7 @@ impl<'a> ::buffa::MessageView<'a> for FieldOptionsView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::FieldOptions {
+            manifest_default_empty: self.manifest_default_empty,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -815,6 +912,9 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldOptionsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
+        if self.manifest_default_empty.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -826,6 +926,9 @@ impl<'a> ::buffa::ViewEncode<'a> for FieldOptionsView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(v) = self.manifest_default_empty {
+            ::buffa::types::put_bool_field(1u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -848,6 +951,9 @@ impl<'__a> ::serde::Serialize for FieldOptionsView<'__a> {
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if let ::core::option::Option::Some(__v) = self.manifest_default_empty {
+            __map.serialize_entry("manifestDefaultEmpty", &__v)?;
+        }
         __map.end()
     }
 }
@@ -940,6 +1046,14 @@ impl FieldOptionsOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): allow a repeated manifest field to default to empty when omitted.
+    ///
+    /// Field 1: `manifest_default_empty`
+    #[must_use]
+    pub fn manifest_default_empty(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().manifest_default_empty
+    }
 }
 impl ::core::convert::From<::buffa::OwnedView<FieldOptionsView<'static>>>
 for FieldOptionsOwnedView {
@@ -991,6 +1105,11 @@ const _: () = {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             match field.number() {
+                1u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Bool(
+                        self.manifest_default_empty.unwrap_or(false),
+                    )
+                }
                 _ => {
                     ::core::debug_assert!(
                         false,
@@ -1003,6 +1122,7 @@ const _: () = {
         }
         fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
             match field.number() {
+                1u32 => self.manifest_default_empty.is_some(),
                 _ => false,
             }
         }
@@ -1730,6 +1850,13 @@ const _: () = {
 /// Settings for the code generated from one enum value.
 #[derive(Clone, Debug, Default)]
 pub struct EnumValueOptionsView<'a> {
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): project a nonzero discriminator into a tagged manifest variant.
+    ///
+    /// Field 1: `manifest_variant`
+    pub manifest_variant: ::buffa::MessageFieldView<
+        super::super::__buffa::view::ManifestVariantView<'a>,
+    >,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
@@ -1762,6 +1889,32 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
         let view = self;
         let mut cur = cur;
         match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.manifest_variant.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    ::core::option::Option::None => {
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::ManifestVariantView,
+                            >(),
+                        )?;
+                        view.manifest_variant = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::ManifestVariantView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -1788,6 +1941,15 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::EnumValueOptions {
+            manifest_variant: match self.manifest_variant.as_option() {
+                ::core::option::Option::Some(v) => {
+                    ::buffa::MessageField::<
+                        super::super::ManifestVariant,
+                        ::buffa::Inline<super::super::ManifestVariant>,
+                    >::some(v.to_owned_from_source(__buffa_src)?)
+                }
+                ::core::option::Option::None => ::buffa::MessageField::none(),
+            },
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -1795,21 +1957,37 @@ impl<'a> ::buffa::MessageView<'a> for EnumValueOptionsView<'a> {
 }
 impl<'a> ::buffa::ViewEncode<'a> for EnumValueOptionsView<'a> {
     #[allow(clippy::needless_borrow, clippy::let_and_return)]
-    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
     fn write_to(
         &self,
-        _cache: &mut ::buffa::SizeCache,
+        __cache: &mut ::buffa::SizeCache,
         buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -1832,6 +2010,12 @@ impl<'__a> ::serde::Serialize for EnumValueOptionsView<'__a> {
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        {
+            if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option()
+            {
+                __map.serialize_entry("manifestVariant", __v)?;
+            }
+        }
         __map.end()
     }
 }
@@ -1926,6 +2110,18 @@ impl EnumValueOptionsOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): project a nonzero discriminator into a tagged manifest variant.
+    ///
+    /// Field 1: `manifest_variant`
+    #[must_use]
+    pub fn manifest_variant(
+        &self,
+    ) -> &::buffa::MessageFieldView<
+        super::super::__buffa::view::ManifestVariantView<'_>,
+    > {
+        &self.0.reborrow().manifest_variant
+    }
 }
 impl ::core::convert::From<::buffa::OwnedView<EnumValueOptionsView<'static>>>
 for EnumValueOptionsOwnedView {
@@ -1977,6 +2173,13 @@ const _: () = {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             match field.number() {
+                1u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Message(
+                        ::buffa_descriptor::reflect::ReflectCow::Borrowed(
+                            &*self.manifest_variant,
+                        ),
+                    )
+                }
                 _ => {
                     ::core::debug_assert!(
                         false,
@@ -1989,6 +2192,7 @@ const _: () = {
         }
         fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
             match field.number() {
+                1u32 => self.manifest_variant.is_set(),
                 _ => false,
             }
         }
@@ -2057,26 +2261,953 @@ const _: () = {
         }
     }
 };
-/// Explicit native API declarations; read only with adapters=true.
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+/// schemas). Each member is drawn from the message containing the discriminator;
+/// unlisted fields must be absent when this variant is selected.
+#[derive(Clone, Debug, Default)]
+pub struct ManifestVariantView<'a> {
+    /// Rust variant name and JSON `"kind"` string discriminator.
+    ///
+    /// Field 1: `name`
+    pub name: &'a str,
+    /// Ordered list of wire fields projected onto this variant.
+    ///
+    /// Field 2: `members`
+    pub members: ::buffa::RepeatedView<
+        'a,
+        super::super::__buffa::view::ManifestMemberView<'a>,
+    >,
+    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_required_seen_0: u64,
+}
+impl<'a> ManifestVariantView<'a> {
+    /**Whether required field `name` was present on the wire.
+
+Distinguishes a field that was absent from one explicitly encoded with its default value (required scalar fields are stored as bare, non-`Option` types, so the value alone cannot tell the two apart). Presence is recorded only by the wire decoder: a default or hand-built view reports `false`. Encoding is unaffected — required fields are always written.*/
+    #[must_use]
+    #[inline]
+    pub const fn has_name(&self) -> bool {
+        self.__buffa_required_seen_0 & 1u64 != 0
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for ManifestVariantView<'a> {
+    type Owned = super::super::ManifestVariant;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.name = ::buffa::types::borrow_str(&mut cur)?;
+                view.__buffa_required_seen_0 |= 1u64;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                ctx.register_element_memory(
+                    ::core::mem::size_of::<
+                        super::super::__buffa::view::ManifestMemberView,
+                    >(),
+                )?;
+                view.members
+                    .push(
+                        <super::super::__buffa::view::ManifestMemberView as ::buffa::MessageView>::decode_view_ctx(
+                            sub,
+                            __sub_ctx,
+                        )?,
+                    );
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                let span_len = before_tag.len() - cur.len();
+                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::ManifestVariant, ::buffa::DecodeError> {
+        self.to_owned_from_source(::core::option::Option::None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::ManifestVariant, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        ::core::result::Result::Ok(super::super::ManifestVariant {
+            name: self.name.to_string(),
+            members: self
+                .members
+                .iter()
+                .map(|v| v.to_owned_from_source(__buffa_src))
+                .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            ..::core::default::Default::default()
+        })
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for ManifestVariantView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        size += 1u64 + ::buffa::types::string_encoded_len(&self.name) as u64;
+        for v in &self.members {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        ::buffa::types::put_string_field(1u32, &self.name, buf);
+        for v in &self.members {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+}
+#[cfg(feature = "json")]
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for ManifestVariantView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        {
+            __map.serialize_entry("name", self.name)?;
+        }
+        if !self.members.is_empty() {
+            __map.serialize_entry("members", &*self.members)?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for ManifestVariantView<'a> {
+    const PACKAGE: &'static str = "buffa.ext";
+    const NAME: &'static str = "ManifestVariant";
+    const FULL_NAME: &'static str = "buffa.ext.ManifestVariant";
+    const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.ManifestVariant";
+}
+::buffa::impl_default_view_instance!(ManifestVariantView);
+::buffa::impl_view_reborrow!(ManifestVariantView);
+::buffa::unsafe_impl_view_lifetime_parametric!(ManifestVariantView);
+/** Self-contained, `'static` owned view of a `ManifestVariant` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ManifestVariantView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ManifestVariantView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+#[derive(Clone, Debug)]
+pub struct ManifestVariantOwnedView(::buffa::OwnedView<ManifestVariantView<'static>>);
+impl ManifestVariantOwnedView {
+    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+    ///
+    /// The view borrows directly from the buffer's data; the buffer is
+    /// retained inside the returned handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+    /// protobuf data.
+    pub fn decode(
+        bytes: ::buffa::bytes::Bytes,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestVariantOwnedView(::buffa::OwnedView::decode(bytes)?),
+        )
+    }
+    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+    /// max message size).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+    /// exceeds the configured limits.
+    pub fn decode_with_options(
+        bytes: ::buffa::bytes::Bytes,
+        opts: &::buffa::DecodeOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestVariantOwnedView(
+                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+            ),
+        )
+    }
+    /// Build from an owned message via an encode → decode round-trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+    /// message's encoded size exceeds the 2 GiB protobuf limit, or
+    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+    /// somehow invalid (should not happen for well-formed messages).
+    pub fn from_owned(
+        msg: &super::super::ManifestVariant,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestVariantOwnedView(::buffa::OwnedView::from_owned(msg)?),
+        )
+    }
+    /// Borrow the full [`ManifestVariantView`] with its lifetime tied to `&self`.
+    #[must_use]
+    pub fn view(&self) -> &ManifestVariantView<'_> {
+        self.0.reborrow()
+    }
+    /// Convert to the owned message type.
+    ///
+    /// Infallible: this type's constructors wire-decode their
+    /// buffer, and a view produced by wire decoding always
+    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+    /// whose contract also governs handles converted from a raw
+    /// [`::buffa::OwnedView`].
+    #[must_use]
+    pub fn to_owned_message(&self) -> super::super::ManifestVariant {
+        self.0.to_owned_message()
+    }
+    /// The underlying bytes buffer.
+    #[must_use]
+    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+        self.0.bytes()
+    }
+    /// Consume the handle, returning the underlying bytes buffer.
+    #[must_use]
+    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+        self.0.into_bytes()
+    }
+    /// Rust variant name and JSON `"kind"` string discriminator.
+    ///
+    /// Field 1: `name`
+    #[must_use]
+    pub fn name(&self) -> &'_ str {
+        self.0.reborrow().name
+    }
+    /// Ordered list of wire fields projected onto this variant.
+    ///
+    /// Field 2: `members`
+    #[must_use]
+    pub fn members(
+        &self,
+    ) -> &::buffa::RepeatedView<
+        '_,
+        super::super::__buffa::view::ManifestMemberView<'_>,
+    > {
+        &self.0.reborrow().members
+    }
+}
+impl ::core::convert::From<::buffa::OwnedView<ManifestVariantView<'static>>>
+for ManifestVariantOwnedView {
+    fn from(inner: ::buffa::OwnedView<ManifestVariantView<'static>>) -> Self {
+        ManifestVariantOwnedView(inner)
+    }
+}
+impl ::core::convert::From<ManifestVariantOwnedView>
+for ::buffa::OwnedView<ManifestVariantView<'static>> {
+    fn from(wrapper: ManifestVariantOwnedView) -> Self {
+        wrapper.0
+    }
+}
+impl ::core::convert::AsRef<::buffa::OwnedView<ManifestVariantView<'static>>>
+for ManifestVariantOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<ManifestVariantView<'static>> {
+        &self.0
+    }
+}
+impl ::buffa::HasMessageView for super::super::ManifestVariant {
+    type View<'a> = ManifestVariantView<'a>;
+    type ViewHandle = ManifestVariantOwnedView;
+}
+#[cfg(feature = "json")]
+impl ::serde::Serialize for ManifestVariantOwnedView {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(&self.0, __s)
+    }
+}
+#[cfg(feature = "reflect")]
+const _: () = {
+    impl<'a> ::buffa_descriptor::reflect::ReflectMessage for ManifestVariantView<'a> {
+        fn message_descriptor(&self) -> &::buffa_descriptor::MessageDescriptor {
+            super::super::__buffa::reflect::descriptor_pool()
+                .message(Self::__buffa_reflect_message_index())
+        }
+        fn pool(
+            &self,
+        ) -> &::buffa::alloc::sync::Arc<::buffa_descriptor::DescriptorPool> {
+            super::super::__buffa::reflect::descriptor_pool()
+        }
+        fn get(
+            &self,
+            field: &::buffa_descriptor::FieldDescriptor,
+        ) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match field.number() {
+                1u32 => ::buffa_descriptor::reflect::ValueRef::String(self.name),
+                2u32 => ::buffa_descriptor::reflect::ValueRef::List(&self.members),
+                _ => {
+                    ::core::debug_assert!(
+                        false,
+                        "field number {} is not a member of this view's reflect get()",
+                        field.number(),
+                    );
+                    ::buffa_descriptor::reflect::ValueRef::Bool(false)
+                }
+            }
+        }
+        fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
+            match field.number() {
+                1u32 => self.has_name(),
+                2u32 => !::buffa::RepeatedView::is_empty(&self.members),
+                _ => false,
+            }
+        }
+        fn for_each_set(
+            &self,
+            f: &mut dyn ::core::ops::FnMut(
+                &::buffa_descriptor::FieldDescriptor,
+                ::buffa_descriptor::reflect::ValueRef<'_>,
+            ),
+        ) {
+            let md = ::buffa_descriptor::reflect::ReflectMessage::message_descriptor(
+                self,
+            );
+            for fd in md.fields() {
+                if ::buffa_descriptor::reflect::ReflectMessage::has(self, fd) {
+                    f(fd, ::buffa_descriptor::reflect::ReflectMessage::get(self, fd));
+                }
+            }
+        }
+        fn to_dynamic(&self) -> ::buffa_descriptor::reflect::DynamicMessage {
+            let bytes = ::buffa::ViewEncode::encode_to_vec(self);
+            let options = ::buffa::DecodeOptions::new()
+                .with_element_memory_limit(
+                    bytes
+                        .len()
+                        .saturating_mul(512)
+                        .max(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT),
+                )
+                .with_unknown_field_limit(
+                    bytes.len().max(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT),
+                );
+            ::buffa_descriptor::reflect::DynamicMessage::decode_with_options(
+                    ::buffa::alloc::sync::Arc::clone(
+                        super::super::__buffa::reflect::descriptor_pool(),
+                    ),
+                    Self::__buffa_reflect_message_index(),
+                    &bytes,
+                    &options,
+                )
+                .expect("view re-encodes to bytes decodable against its own descriptor")
+        }
+    }
+    impl<'a> ::buffa_descriptor::reflect::ReflectElement for ManifestVariantView<'a> {
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::ReflectCow::Borrowed(self),
+            )
+        }
+    }
+    impl<'a> ManifestVariantView<'a> {
+        /// Memoized `MessageIndex` for this view's message type, resolved
+        /// once against the package's embedded descriptor pool. An inherent
+        /// associated fn (not a free fn) so sibling views in the same module
+        /// do not collide.
+        #[doc(hidden)]
+        fn __buffa_reflect_message_index() -> ::buffa_descriptor::MessageIndex {
+            static IDX: ::std::sync::OnceLock<::buffa_descriptor::MessageIndex> = ::std::sync::OnceLock::new();
+            *IDX
+                .get_or_init(|| {
+                    super::super::__buffa::reflect::descriptor_pool()
+                        .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                        .expect(
+                            "generated view type is registered in the embedded descriptor pool",
+                        )
+                })
+        }
+    }
+};
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+/// schemas). Describes one wire field projected onto a tagged manifest variant.
+#[derive(Clone, Debug, Default)]
+pub struct ManifestMemberView<'a> {
+    /// Name of the source field on the enclosing wire message.
+    ///
+    /// Field 1: `field`
+    pub field: &'a str,
+    /// Optional renamed field identifier in Rust and JSON.
+    ///
+    /// Field 2: `rename`
+    pub rename: ::core::option::Option<&'a str>,
+    /// Select exactly one element from a repeated wire field.
+    ///
+    /// Field 3: `singular`
+    pub singular: ::core::option::Option<bool>,
+    /// A missing capability is a payload error, distinct from missing metadata.
+    ///
+    /// Field 4: `missing_is_payload_error`
+    pub missing_is_payload_error: ::core::option::Option<bool>,
+    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_required_seen_0: u64,
+}
+impl<'a> ManifestMemberView<'a> {
+    /**Whether required field `field` was present on the wire.
+
+Distinguishes a field that was absent from one explicitly encoded with its default value (required scalar fields are stored as bare, non-`Option` types, so the value alone cannot tell the two apart). Presence is recorded only by the wire decoder: a default or hand-built view reports `false`. Encoding is unaffected — required fields are always written.*/
+    #[must_use]
+    #[inline]
+    pub const fn has_field(&self) -> bool {
+        self.__buffa_required_seen_0 & 1u64 != 0
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for ManifestMemberView<'a> {
+    type Owned = super::super::ManifestMember;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.field = ::buffa::types::borrow_str(&mut cur)?;
+                view.__buffa_required_seen_0 |= 1u64;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.rename = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.singular = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.missing_is_payload_error = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                let span_len = before_tag.len() - cur.len();
+                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::ManifestMember, ::buffa::DecodeError> {
+        self.to_owned_from_source(::core::option::Option::None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::ManifestMember, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        ::core::result::Result::Ok(super::super::ManifestMember {
+            field: self.field.to_string(),
+            rename: self.rename.map(|s| s.to_string()),
+            singular: self.singular,
+            missing_is_payload_error: self.missing_is_payload_error,
+            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            ..::core::default::Default::default()
+        })
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for ManifestMemberView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        size += 1u64 + ::buffa::types::string_encoded_len(&self.field) as u64;
+        if let ::core::option::Option::Some(ref v) = self.rename {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if self.singular.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
+        if self.missing_is_payload_error.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        ::buffa::types::put_string_field(1u32, &self.field, buf);
+        if let ::core::option::Option::Some(ref v) = self.rename {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.singular {
+            ::buffa::types::put_bool_field(3u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.missing_is_payload_error {
+            ::buffa::types::put_bool_field(4u32, v, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+}
+#[cfg(feature = "json")]
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for ManifestMemberView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        {
+            __map.serialize_entry("field", self.field)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.rename {
+            __map.serialize_entry("rename", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.singular {
+            __map.serialize_entry("singular", &__v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.missing_is_payload_error {
+            __map.serialize_entry("missingIsPayloadError", &__v)?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for ManifestMemberView<'a> {
+    const PACKAGE: &'static str = "buffa.ext";
+    const NAME: &'static str = "ManifestMember";
+    const FULL_NAME: &'static str = "buffa.ext.ManifestMember";
+    const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.ManifestMember";
+}
+::buffa::impl_default_view_instance!(ManifestMemberView);
+::buffa::impl_view_reborrow!(ManifestMemberView);
+::buffa::unsafe_impl_view_lifetime_parametric!(ManifestMemberView);
+/** Self-contained, `'static` owned view of a `ManifestMember` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ManifestMemberView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ManifestMemberView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+#[derive(Clone, Debug)]
+pub struct ManifestMemberOwnedView(::buffa::OwnedView<ManifestMemberView<'static>>);
+impl ManifestMemberOwnedView {
+    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+    ///
+    /// The view borrows directly from the buffer's data; the buffer is
+    /// retained inside the returned handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+    /// protobuf data.
+    pub fn decode(
+        bytes: ::buffa::bytes::Bytes,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestMemberOwnedView(::buffa::OwnedView::decode(bytes)?),
+        )
+    }
+    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+    /// max message size).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+    /// exceeds the configured limits.
+    pub fn decode_with_options(
+        bytes: ::buffa::bytes::Bytes,
+        opts: &::buffa::DecodeOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestMemberOwnedView(
+                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+            ),
+        )
+    }
+    /// Build from an owned message via an encode → decode round-trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+    /// message's encoded size exceeds the 2 GiB protobuf limit, or
+    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+    /// somehow invalid (should not happen for well-formed messages).
+    pub fn from_owned(
+        msg: &super::super::ManifestMember,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ManifestMemberOwnedView(::buffa::OwnedView::from_owned(msg)?),
+        )
+    }
+    /// Borrow the full [`ManifestMemberView`] with its lifetime tied to `&self`.
+    #[must_use]
+    pub fn view(&self) -> &ManifestMemberView<'_> {
+        self.0.reborrow()
+    }
+    /// Convert to the owned message type.
+    ///
+    /// Infallible: this type's constructors wire-decode their
+    /// buffer, and a view produced by wire decoding always
+    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+    /// whose contract also governs handles converted from a raw
+    /// [`::buffa::OwnedView`].
+    #[must_use]
+    pub fn to_owned_message(&self) -> super::super::ManifestMember {
+        self.0.to_owned_message()
+    }
+    /// The underlying bytes buffer.
+    #[must_use]
+    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+        self.0.bytes()
+    }
+    /// Consume the handle, returning the underlying bytes buffer.
+    #[must_use]
+    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+        self.0.into_bytes()
+    }
+    /// Name of the source field on the enclosing wire message.
+    ///
+    /// Field 1: `field`
+    #[must_use]
+    pub fn field(&self) -> &'_ str {
+        self.0.reborrow().field
+    }
+    /// Optional renamed field identifier in Rust and JSON.
+    ///
+    /// Field 2: `rename`
+    #[must_use]
+    pub fn rename(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().rename
+    }
+    /// Select exactly one element from a repeated wire field.
+    ///
+    /// Field 3: `singular`
+    #[must_use]
+    pub fn singular(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().singular
+    }
+    /// A missing capability is a payload error, distinct from missing metadata.
+    ///
+    /// Field 4: `missing_is_payload_error`
+    #[must_use]
+    pub fn missing_is_payload_error(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().missing_is_payload_error
+    }
+}
+impl ::core::convert::From<::buffa::OwnedView<ManifestMemberView<'static>>>
+for ManifestMemberOwnedView {
+    fn from(inner: ::buffa::OwnedView<ManifestMemberView<'static>>) -> Self {
+        ManifestMemberOwnedView(inner)
+    }
+}
+impl ::core::convert::From<ManifestMemberOwnedView>
+for ::buffa::OwnedView<ManifestMemberView<'static>> {
+    fn from(wrapper: ManifestMemberOwnedView) -> Self {
+        wrapper.0
+    }
+}
+impl ::core::convert::AsRef<::buffa::OwnedView<ManifestMemberView<'static>>>
+for ManifestMemberOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<ManifestMemberView<'static>> {
+        &self.0
+    }
+}
+impl ::buffa::HasMessageView for super::super::ManifestMember {
+    type View<'a> = ManifestMemberView<'a>;
+    type ViewHandle = ManifestMemberOwnedView;
+}
+#[cfg(feature = "json")]
+impl ::serde::Serialize for ManifestMemberOwnedView {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(&self.0, __s)
+    }
+}
+#[cfg(feature = "reflect")]
+const _: () = {
+    impl<'a> ::buffa_descriptor::reflect::ReflectMessage for ManifestMemberView<'a> {
+        fn message_descriptor(&self) -> &::buffa_descriptor::MessageDescriptor {
+            super::super::__buffa::reflect::descriptor_pool()
+                .message(Self::__buffa_reflect_message_index())
+        }
+        fn pool(
+            &self,
+        ) -> &::buffa::alloc::sync::Arc<::buffa_descriptor::DescriptorPool> {
+            super::super::__buffa::reflect::descriptor_pool()
+        }
+        fn get(
+            &self,
+            field: &::buffa_descriptor::FieldDescriptor,
+        ) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match field.number() {
+                1u32 => ::buffa_descriptor::reflect::ValueRef::String(self.field),
+                2u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::String(
+                        self.rename.unwrap_or(""),
+                    )
+                }
+                3u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Bool(
+                        self.singular.unwrap_or(false),
+                    )
+                }
+                4u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Bool(
+                        self.missing_is_payload_error.unwrap_or(false),
+                    )
+                }
+                _ => {
+                    ::core::debug_assert!(
+                        false,
+                        "field number {} is not a member of this view's reflect get()",
+                        field.number(),
+                    );
+                    ::buffa_descriptor::reflect::ValueRef::Bool(false)
+                }
+            }
+        }
+        fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
+            match field.number() {
+                1u32 => self.has_field(),
+                2u32 => self.rename.is_some(),
+                3u32 => self.singular.is_some(),
+                4u32 => self.missing_is_payload_error.is_some(),
+                _ => false,
+            }
+        }
+        fn for_each_set(
+            &self,
+            f: &mut dyn ::core::ops::FnMut(
+                &::buffa_descriptor::FieldDescriptor,
+                ::buffa_descriptor::reflect::ValueRef<'_>,
+            ),
+        ) {
+            let md = ::buffa_descriptor::reflect::ReflectMessage::message_descriptor(
+                self,
+            );
+            for fd in md.fields() {
+                if ::buffa_descriptor::reflect::ReflectMessage::has(self, fd) {
+                    f(fd, ::buffa_descriptor::reflect::ReflectMessage::get(self, fd));
+                }
+            }
+        }
+        fn to_dynamic(&self) -> ::buffa_descriptor::reflect::DynamicMessage {
+            let bytes = ::buffa::ViewEncode::encode_to_vec(self);
+            let options = ::buffa::DecodeOptions::new()
+                .with_element_memory_limit(
+                    bytes
+                        .len()
+                        .saturating_mul(512)
+                        .max(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT),
+                )
+                .with_unknown_field_limit(
+                    bytes.len().max(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT),
+                );
+            ::buffa_descriptor::reflect::DynamicMessage::decode_with_options(
+                    ::buffa::alloc::sync::Arc::clone(
+                        super::super::__buffa::reflect::descriptor_pool(),
+                    ),
+                    Self::__buffa_reflect_message_index(),
+                    &bytes,
+                    &options,
+                )
+                .expect("view re-encodes to bytes decodable against its own descriptor")
+        }
+    }
+    impl<'a> ::buffa_descriptor::reflect::ReflectElement for ManifestMemberView<'a> {
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::ReflectCow::Borrowed(self),
+            )
+        }
+    }
+    impl<'a> ManifestMemberView<'a> {
+        /// Memoized `MessageIndex` for this view's message type, resolved
+        /// once against the package's embedded descriptor pool. An inherent
+        /// associated fn (not a free fn) so sibling views in the same module
+        /// do not collide.
+        #[doc(hidden)]
+        fn __buffa_reflect_message_index() -> ::buffa_descriptor::MessageIndex {
+            static IDX: ::std::sync::OnceLock<::buffa_descriptor::MessageIndex> = ::std::sync::OnceLock::new();
+            *IDX
+                .get_or_init(|| {
+                    super::super::__buffa::reflect::descriptor_pool()
+                        .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                        .expect(
+                            "generated view type is registered in the embedded descriptor pool",
+                        )
+                })
+        }
+    }
+};
+/// Opt-in native API declarations (schema file options are read only with
+/// adapters=true; explicit `Config::adapters` / `adapter_manifest=` run directly).
+/// Store only metadata such as names and paths. Never include keys or
+/// application data. Unknown or duplicate manifest members are rejected.
 #[derive(Clone, Debug, Default)]
 pub struct NativeAdaptersView<'a> {
+    /// Manifest format. Currently must be 1.
+    ///
     /// Field 1: `version`
     pub version: u32,
+    /// Closed selectors with checked wire conversions.
+    ///
     /// Field 2: `selectors`
     pub selectors: ::buffa::RepeatedView<
         'a,
         super::super::__buffa::view::NativeClosedSelectorView<'a>,
     >,
+    /// Copy payload selectors. Payloads name a declared descriptor field.
+    ///
     /// Field 3: `payloads`
     pub payloads: ::buffa::RepeatedView<
         'a,
         super::super::__buffa::view::NativePayloadSelectorView<'a>,
     >,
+    /// Borrowed enums; never implement a wire codec or own caller buffers.
+    ///
     /// Field 4: `borrowed`
     pub borrowed: ::buffa::RepeatedView<
         'a,
         super::super::__buffa::view::NativeBorrowedAdapterView<'a>,
     >,
+    /// Process-local provider traits, explicitly declared by the application.
+    ///
     /// Field 5: `ports`
     pub ports: ::buffa::RepeatedView<
         'a,
@@ -2484,11 +3615,15 @@ impl NativeAdaptersOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Manifest format. Currently must be 1.
+    ///
     /// Field 1: `version`
     #[must_use]
     pub fn version(&self) -> u32 {
         self.0.reborrow().version
     }
+    /// Closed selectors with checked wire conversions.
+    ///
     /// Field 2: `selectors`
     #[must_use]
     pub fn selectors(
@@ -2499,6 +3634,8 @@ impl NativeAdaptersOwnedView {
     > {
         &self.0.reborrow().selectors
     }
+    /// Copy payload selectors. Payloads name a declared descriptor field.
+    ///
     /// Field 3: `payloads`
     #[must_use]
     pub fn payloads(
@@ -2509,6 +3646,8 @@ impl NativeAdaptersOwnedView {
     > {
         &self.0.reborrow().payloads
     }
+    /// Borrowed enums; never implement a wire codec or own caller buffers.
+    ///
     /// Field 4: `borrowed`
     #[must_use]
     pub fn borrowed(
@@ -2519,6 +3658,8 @@ impl NativeAdaptersOwnedView {
     > {
         &self.0.reborrow().borrowed
     }
+    /// Process-local provider traits, explicitly declared by the application.
+    ///
     /// Field 5: `ports`
     #[must_use]
     pub fn ports(
@@ -3483,12 +4624,20 @@ const _: () = {
 /// A canonical nonzero descriptor case, with optional external registration.
 #[derive(Clone, Debug, Default)]
 pub struct NativeSelectorVariantView<'a> {
+    /// Exact descriptor value name, without the enclosing enum name.
+    ///
     /// Field 1: `source`
     pub source: &'a str,
+    /// Public native variant name.
+    ///
     /// Field 2: `name`
     pub name: &'a str,
+    /// Compatibility associated constants for this native variant.
+    ///
     /// Field 3: `aliases`
     pub aliases: ::buffa::RepeatedView<'a, &'a str>,
+    /// Optional external protocol identity, distinct from the protobuf number.
+    ///
     /// Field 4: `identifier`
     pub identifier: ::core::option::Option<i64>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
@@ -3784,21 +4933,29 @@ impl NativeSelectorVariantOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Exact descriptor value name, without the enclosing enum name.
+    ///
     /// Field 1: `source`
     #[must_use]
     pub fn source(&self) -> &'_ str {
         self.0.reborrow().source
     }
+    /// Public native variant name.
+    ///
     /// Field 2: `name`
     #[must_use]
     pub fn name(&self) -> &'_ str {
         self.0.reborrow().name
     }
+    /// Compatibility associated constants for this native variant.
+    ///
     /// Field 3: `aliases`
     #[must_use]
     pub fn aliases(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().aliases
     }
+    /// Optional external protocol identity, distinct from the protobuf number.
+    ///
     /// Field 4: `identifier`
     #[must_use]
     pub fn identifier(&self) -> ::core::option::Option<i64> {
@@ -4366,15 +5523,21 @@ const _: () = {
 /// Additional checked input enum; reverse conversion stays canonical.
 #[derive(Clone, Debug, Default)]
 pub struct NativeLegacySelectorView<'a> {
+    /// Descriptor enum and Rust type for the legacy input.
+    ///
     /// Field 1: `wire`
     pub wire: ::buffa::MessageFieldView<
         super::super::__buffa::view::NativeWireEnumView<'a>,
     >,
+    /// Every accepted nonzero legacy case.
+    ///
     /// Field 2: `normalizations`
     pub normalizations: ::buffa::RepeatedView<
         'a,
         super::super::__buffa::view::NativeNormalizationView<'a>,
     >,
+    /// Nonzero cases deliberately rejected, rather than silently omitted.
+    ///
     /// Field 3: `rejected`
     pub rejected: ::buffa::RepeatedView<'a, &'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
@@ -4712,6 +5875,8 @@ impl NativeLegacySelectorOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Descriptor enum and Rust type for the legacy input.
+    ///
     /// Field 1: `wire`
     #[must_use]
     pub fn wire(
@@ -4721,6 +5886,8 @@ impl NativeLegacySelectorOwnedView {
     > {
         &self.0.reborrow().wire
     }
+    /// Every accepted nonzero legacy case.
+    ///
     /// Field 2: `normalizations`
     #[must_use]
     pub fn normalizations(
@@ -4731,6 +5898,8 @@ impl NativeLegacySelectorOwnedView {
     > {
         &self.0.reborrow().normalizations
     }
+    /// Nonzero cases deliberately rejected, rather than silently omitted.
+    ///
     /// Field 3: `rejected`
     #[must_use]
     pub fn rejected(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
@@ -4882,37 +6051,57 @@ const _: () = {
 /// Closed native enum with exhaustive metadata coverage.
 #[derive(Clone, Debug, Default)]
 pub struct NativeClosedSelectorView<'a> {
+    /// Bare sibling `.rs` filename, included explicitly by the application.
+    ///
     /// Field 1: `file`
     pub file: &'a str,
+    /// Native Rust enum name.
+    ///
     /// Field 2: `name`
     pub name: &'a str,
+    /// Authoritative wire enum.
+    ///
     /// Field 3: `wire`
     pub wire: ::buffa::MessageFieldView<
         super::super::__buffa::view::NativeWireEnumView<'a>,
     >,
+    /// Fixed error for unspecified, rejected and unknown inputs.
+    ///
     /// Field 4: `error`
     pub error: ::buffa::MessageFieldView<
         super::super::__buffa::view::NativeErrorMappingView<'a>,
     >,
+    /// Preserve an extensible public Rust matching surface.
+    ///
     /// Field 5: `non_exhaustive`
     pub non_exhaustive: ::core::option::Option<bool>,
+    /// Canonical cases in public `ALL` order.
+    ///
     /// Field 6: `variants`
     pub variants: ::buffa::RepeatedView<
         'a,
         super::super::__buffa::view::NativeSelectorVariantView<'a>,
     >,
+    /// Deprecated inputs accepted as canonical values.
+    ///
     /// Field 7: `normalizations`
     pub normalizations: ::buffa::RepeatedView<
         'a,
         super::super::__buffa::view::NativeNormalizationView<'a>,
     >,
+    /// Nonzero cases intentionally unsupported by this adapter.
+    ///
     /// Field 8: `rejected`
     pub rejected: ::buffa::RepeatedView<'a, &'a str>,
+    /// Additional checked conversions from legacy wire enums.
+    ///
     /// Field 9: `legacy`
     pub legacy: ::buffa::RepeatedView<
         'a,
         super::super::__buffa::view::NativeLegacySelectorView<'a>,
     >,
+    /// Error for `from_identifier`; required if identities are supplied.
+    ///
     /// Field 10: `identifier_error`
     pub identifier_error: ::buffa::MessageFieldView<
         super::super::__buffa::view::NativeErrorMappingView<'a>,
@@ -5526,16 +6715,22 @@ impl NativeClosedSelectorOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Bare sibling `.rs` filename, included explicitly by the application.
+    ///
     /// Field 1: `file`
     #[must_use]
     pub fn file(&self) -> &'_ str {
         self.0.reborrow().file
     }
+    /// Native Rust enum name.
+    ///
     /// Field 2: `name`
     #[must_use]
     pub fn name(&self) -> &'_ str {
         self.0.reborrow().name
     }
+    /// Authoritative wire enum.
+    ///
     /// Field 3: `wire`
     #[must_use]
     pub fn wire(
@@ -5545,6 +6740,8 @@ impl NativeClosedSelectorOwnedView {
     > {
         &self.0.reborrow().wire
     }
+    /// Fixed error for unspecified, rejected and unknown inputs.
+    ///
     /// Field 4: `error`
     #[must_use]
     pub fn error(
@@ -5554,11 +6751,15 @@ impl NativeClosedSelectorOwnedView {
     > {
         &self.0.reborrow().error
     }
+    /// Preserve an extensible public Rust matching surface.
+    ///
     /// Field 5: `non_exhaustive`
     #[must_use]
     pub fn non_exhaustive(&self) -> ::core::option::Option<bool> {
         self.0.reborrow().non_exhaustive
     }
+    /// Canonical cases in public `ALL` order.
+    ///
     /// Field 6: `variants`
     #[must_use]
     pub fn variants(
@@ -5569,6 +6770,8 @@ impl NativeClosedSelectorOwnedView {
     > {
         &self.0.reborrow().variants
     }
+    /// Deprecated inputs accepted as canonical values.
+    ///
     /// Field 7: `normalizations`
     #[must_use]
     pub fn normalizations(
@@ -5579,11 +6782,15 @@ impl NativeClosedSelectorOwnedView {
     > {
         &self.0.reborrow().normalizations
     }
+    /// Nonzero cases intentionally unsupported by this adapter.
+    ///
     /// Field 8: `rejected`
     #[must_use]
     pub fn rejected(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().rejected
     }
+    /// Additional checked conversions from legacy wire enums.
+    ///
     /// Field 9: `legacy`
     #[must_use]
     pub fn legacy(
@@ -5594,6 +6801,8 @@ impl NativeClosedSelectorOwnedView {
     > {
         &self.0.reborrow().legacy
     }
+    /// Error for `from_identifier`; required if identities are supplied.
+    ///
     /// Field 10: `identifier_error`
     #[must_use]
     pub fn identifier_error(
@@ -5777,8 +6986,12 @@ const _: () = {
 /// Schema field path through singular messages.
 #[derive(Clone, Debug, Default)]
 pub struct NativeFieldSourceView<'a> {
+    /// Fully-qualified root message name.
+    ///
     /// Field 1: `message`
     pub message: &'a str,
+    /// Nonempty field-name path, e.g. `["ecdsa_prehash", "digest"]`.
+    ///
     /// Field 2: `path`
     pub path: ::buffa::RepeatedView<'a, &'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
@@ -6026,11 +7239,15 @@ impl NativeFieldSourceOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Fully-qualified root message name.
+    ///
     /// Field 1: `message`
     #[must_use]
     pub fn message(&self) -> &'_ str {
         self.0.reborrow().message
     }
+    /// Nonempty field-name path, e.g. `["ecdsa_prehash", "digest"]`.
+    ///
     /// Field 2: `path`
     #[must_use]
     pub fn path(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
@@ -6171,8 +7388,11 @@ const _: () = {
         }
     }
 };
-/// Descriptor-checked type mapping. VALUE requires source and rust_type;
-/// BYTES forbids them and always means a borrowed byte slice.
+/// Descriptor-checked type mapping. `Bytes` (`"kind": "Bytes"`) always borrows a
+/// byte slice. `Value` (`"kind": "Value"`) carries `source` and `rust_type`,
+/// checking descriptor shape, Rust path syntax and generated `Copy` bounds.
+/// The application owns validation and lifetime invariants of opaque values.
+/// `Copy` alone permits references. Owning payloads also require `Eq`, `Hash` and `Debug`.
 #[derive(Clone, Debug, Default)]
 pub struct NativePayloadTypeView<'a> {
     /// Field 1: `kind`
@@ -6624,12 +7844,18 @@ const _: () = {
 /// One declared payload field.
 #[derive(Clone, Debug, Default)]
 pub struct NativePayloadFieldView<'a> {
+    /// Name used in a struct variant; also validated for tuple payloads.
+    ///
     /// Field 1: `name`
     pub name: &'a str,
+    /// Canonical source field.
+    ///
     /// Field 2: `source`
     pub source: ::buffa::MessageFieldView<
         super::super::__buffa::view::NativeFieldSourceView<'a>,
     >,
+    /// Restricted field representation.
+    ///
     /// Field 3: `representation`
     pub representation: ::buffa::MessageFieldView<
         super::super::__buffa::view::NativePayloadTypeView<'a>,
@@ -6986,11 +8212,15 @@ impl NativePayloadFieldOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Name used in a struct variant; also validated for tuple payloads.
+    ///
     /// Field 1: `name`
     #[must_use]
     pub fn name(&self) -> &'_ str {
         self.0.reborrow().name
     }
+    /// Canonical source field.
+    ///
     /// Field 2: `source`
     #[must_use]
     pub fn source(
@@ -7000,6 +8230,8 @@ impl NativePayloadFieldOwnedView {
     > {
         &self.0.reborrow().source
     }
+    /// Restricted field representation.
+    ///
     /// Field 3: `representation`
     #[must_use]
     pub fn representation(
@@ -7156,8 +8388,11 @@ const _: () = {
         }
     }
 };
-/// Only fields belonging to the selected shape may be present. TUPLE has one
-/// field, STRUCT has named fields, PORT has only port, UNIT has neither.
+/// Only fields belonging to the selected shape may be present. `Tuple`
+/// (`"kind": "Tuple"`) has one field (projected as singular `field` in Rust and
+/// JSON), `Struct` (`"kind": "Struct"`) has one or more named `fields`, `Unit`
+/// (`"kind": "Unit"`) has neither, and `Port` (`"kind": "Port"`) carries only
+/// `port` in protobuf, exposed as `name` in Rust and JSON.
 #[derive(Clone, Debug, Default)]
 pub struct NativePayloadView<'a> {
     /// Field 1: `kind`
@@ -7634,10 +8869,16 @@ const _: () = {
 /// A native case covering canonical descriptor cases exactly once.
 #[derive(Clone, Debug, Default)]
 pub struct NativePayloadVariantView<'a> {
+    /// Public Rust variant name.
+    ///
     /// Field 1: `name`
     pub name: &'a str,
+    /// Descriptor enum value names, or oneof member names.
+    ///
     /// Field 2: `cases`
     pub cases: ::buffa::RepeatedView<'a, &'a str>,
+    /// Checked payload shape.
+    ///
     /// Field 3: `payload`
     pub payload: ::buffa::MessageFieldView<
         super::super::__buffa::view::NativePayloadView<'a>,
@@ -7957,16 +9198,22 @@ impl NativePayloadVariantOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Public Rust variant name.
+    ///
     /// Field 1: `name`
     #[must_use]
     pub fn name(&self) -> &'_ str {
         self.0.reborrow().name
     }
+    /// Descriptor enum value names, or oneof member names.
+    ///
     /// Field 2: `cases`
     #[must_use]
     pub fn cases(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().cases
     }
+    /// Checked payload shape.
+    ///
     /// Field 3: `payload`
     #[must_use]
     pub fn payload(
@@ -8120,12 +9367,20 @@ const _: () = {
 /// Copy enum with a validated payload.
 #[derive(Clone, Debug, Default)]
 pub struct NativePayloadSelectorView<'a> {
+    /// Bare sibling output filename.
+    ///
     /// Field 1: `file`
     pub file: &'a str,
+    /// Public Rust enum name.
+    ///
     /// Field 2: `name`
     pub name: &'a str,
+    /// Fully-qualified descriptor enum name.
+    ///
     /// Field 3: `source`
     pub source: &'a str,
+    /// Complete nonzero case coverage.
+    ///
     /// Field 4: `variants`
     pub variants: ::buffa::RepeatedView<
         'a,
@@ -8449,21 +9704,29 @@ impl NativePayloadSelectorOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Bare sibling output filename.
+    ///
     /// Field 1: `file`
     #[must_use]
     pub fn file(&self) -> &'_ str {
         self.0.reborrow().file
     }
+    /// Public Rust enum name.
+    ///
     /// Field 2: `name`
     #[must_use]
     pub fn name(&self) -> &'_ str {
         self.0.reborrow().name
     }
+    /// Fully-qualified descriptor enum name.
+    ///
     /// Field 3: `source`
     #[must_use]
     pub fn source(&self) -> &'_ str {
         self.0.reborrow().source
     }
+    /// Complete nonzero case coverage.
+    ///
     /// Field 4: `variants`
     #[must_use]
     pub fn variants(
@@ -8615,7 +9878,8 @@ const _: () = {
         }
     }
 };
-/// ENUM uses source; ONEOF uses message and name. Extra members are rejected.
+/// `Enum` (`"kind": "Enum"`) uses `source`; `Oneof` (`"kind": "Oneof"`) uses
+/// `message` and `name`. Extra members are rejected.
 #[derive(Clone, Debug, Default)]
 pub struct NativeBorrowedSourceView<'a> {
     /// Field 1: `kind`
@@ -9107,14 +10371,22 @@ const _: () = {
 /// Borrowed API enum without wire, owning cleanup or diagnostic impls.
 #[derive(Clone, Debug, Default)]
 pub struct NativeBorrowedAdapterView<'a> {
+    /// Bare sibling output filename.
+    ///
     /// Field 1: `file`
     pub file: &'a str,
+    /// Public Rust enum name.
+    ///
     /// Field 2: `name`
     pub name: &'a str,
+    /// Authoritative enum or oneof cases.
+    ///
     /// Field 3: `source`
     pub source: ::buffa::MessageFieldView<
         super::super::__buffa::view::NativeBorrowedSourceView<'a>,
     >,
+    /// Complete case and (for a oneof) payload-field coverage.
+    ///
     /// Field 4: `variants`
     pub variants: ::buffa::RepeatedView<
         'a,
@@ -9480,16 +10752,22 @@ impl NativeBorrowedAdapterOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Bare sibling output filename.
+    ///
     /// Field 1: `file`
     #[must_use]
     pub fn file(&self) -> &'_ str {
         self.0.reborrow().file
     }
+    /// Public Rust enum name.
+    ///
     /// Field 2: `name`
     #[must_use]
     pub fn name(&self) -> &'_ str {
         self.0.reborrow().name
     }
+    /// Authoritative enum or oneof cases.
+    ///
     /// Field 3: `source`
     #[must_use]
     pub fn source(
@@ -9499,6 +10777,8 @@ impl NativeBorrowedAdapterOwnedView {
     > {
         &self.0.reborrow().source
     }
+    /// Complete case and (for a oneof) payload-field coverage.
+    ///
     /// Field 4: `variants`
     #[must_use]
     pub fn variants(

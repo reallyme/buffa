@@ -125,10 +125,10 @@ docker run --rm -v /tmp/conf:/out -e CONFORMANCE_OUT=/out buffa-conformance
 task tools-image               # rebuild and push the multi-arch tools image
 task vendor-bootstrap-protos   # re-fetch buffa-descriptor/protos/ from the new release tag
 task gen-bootstrap-types       # regenerate checked-in descriptor types
-task gen-option-types             # regenerate buffa-proto-options, which embeds descriptor.proto
+task gen-option-types          # regenerate buffa-proto-options and adapter manifest projections
 ```
 
-Commit the refreshed `buffa-descriptor/protos/`, `buffa-descriptor/src/generated/`, and `buffa-proto-options/src/generated/` alongside the version bump.
+Commit the refreshed `buffa-descriptor/protos/`, `buffa-descriptor/src/generated/`, `buffa-proto-options/src/generated/`, and `buffa-codegen/src/adapters/generated/` alongside the version bump.
 
 ## Checked-In Generated Code
 
@@ -138,7 +138,7 @@ These sets of generated code are checked into the repo and **must be regenerated
 
 2. **Well-known types** (`buffa-types/src/generated/`): `Timestamp`, `Duration`, `Any`, `Struct`/`Value`, `FieldMask`, `Empty`, wrappers, plus `Api`/`Type`/`Enum`/`SourceContext`. Checked in (rather than generated at build time) so that consumers of `buffa-types` don't need `protoc` or the `buffa-build`/`buffa-codegen` toolchain. Regenerate with `task gen-wkt-types`. The WKT `.proto` sources are vendored in `buffa-types/protos/` (not read from the protoc installation) so the output is pinned. **This is the one most likely to need regeneration** — WKTs use views, unknown-field preservation, and the `arbitrary` derive, so almost any codegen output-format change touches them. If in doubt, run it and check `git status`.
 
-3. **Custom option types** (`buffa-proto-options/src/generated/`): the messages and extensions of `buffa-proto-options/protos/buffa/ext/options.proto`. Checked in so that `buffa-codegen` can depend on `buffa-proto-options` without first generating it. Regenerate with `task gen-option-types` (requires protoc v27 or later on PATH or in `$PROTOC`; `descriptor.proto` is read from `buffa-descriptor/protos/`). Run it after an edit to `options.proto`, after a codegen output-format change, and after `task vendor-bootstrap-protos`. The types are generated with every impl kind (views, JSON, text, `arbitrary`, reflection), so most output changes reach them, and the reflection impls embed `descriptor.proto`.
+3. **Custom option types and adapter manifest projections** (`buffa-proto-options/src/generated/` and `buffa-codegen/src/adapters/generated/`): the messages and extensions of `buffa-proto-options/protos/buffa/ext/options.proto`, together with the strict native adapter manifest structs/enums projected from it. Checked in so that `buffa-codegen` can depend on `buffa-proto-options` without first generating it. Regenerate with `task gen-option-types` (requires protoc v27 or later on PATH or in `$PROTOC`; `descriptor.proto` is read from `buffa-descriptor/protos/`). Run it after an edit to `options.proto`, after a codegen output-format change, and after `task vendor-bootstrap-protos`. The types are generated with every impl kind (views, JSON, text, `arbitrary`, reflection), so most output changes reach them, and the reflection impls embed `descriptor.proto`.
 
 4. **Logging example** (`examples/logging/src/gen/`): Regenerate with `task gen-logging-example` (requires `buf` on PATH).
 

@@ -1,0 +1,13 @@
+kind: Changed
+body: >-
+  Native adapter manifests now require named objects and PascalCase string
+  `"kind"` discriminators at every level, and `Struct` payloads require at
+  least one field (empty `fields` in JSON now fails at parse time with
+  `ErrorReason::InvalidManifest` instead of `ErrorReason::InvalidPayload`).
+  Replace positional arrays and numeric variant tags with the documented object
+  form. `buffa/ext/options.proto` adds internal manifest-projection metadata
+  (ignored on user schemas) to `MessageOptions`, `FieldOptions`, and
+  `EnumValueOptions` (and their `*View` types under `views`), plus internal
+  `ManifestVariant` and `ManifestMember` types. Use `..Default::default()` in
+  Rust struct literals and `..` in patterns for those option types.
+time: 2026-12-20T23:08:00.000000+00:00

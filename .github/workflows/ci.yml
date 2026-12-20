@@ -504,17 +504,21 @@ jobs:
 
       - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1 (sha-pinned)
 
-      - name: Regenerate bootstrap descriptor types
+      - name: Check bootstrap descriptor types
         # Proto sources are vendored in buffa-descriptor/protos/ (pinned),
         # so this is independent of the installed protoc's bundled includes.
-        run: scripts/gen-bootstrap-types.sh
+        run: |
+          if ! scripts/gen-bootstrap-types.sh --check; then
+            echo "::error::Checked-in bootstrap descriptor code is stale. Run 'task gen-bootstrap-types' and commit."
+            exit 1
+          fi
 
       - name: Generate descriptor set (WKTs)
         run: |
           # WKT protos are vendored in buffa-types/protos (NOT read from
           # /usr/local/include) so the checked-in code is pinned to a
           # specific proto source, not whatever protoc version ships.
-          protoc --descriptor_set_out=/tmp/wkt.pb --include_imports \
+          protoc --descriptor_set_out="$RUNNER_TEMP/wkt.pb" --include_imports \
               --include_source_info \
               -I buffa-types/protos \
               google/protobuf/any.proto \
@@ -528,20 +532,39 @@ jobs:
               google/protobuf/type.proto \
               google/protobuf/wrappers.proto
 
-      - name: Regenerate WKT types
+      - name: Check WKT types
         run: |
-          cargo run -p reallyme-buffa-codegen --bin gen_wkt_types -- /tmp/wkt.pb buffa-types/src/generated
-          cargo run -p reallyme-buffa-codegen --bin gen_sensitive_wkt -- /tmp/wkt.pb buffa-types/src/sensitive/generated
+          stage="$(mktemp -d "$RUNNER_TEMP/wkt-stage.XXXXXX")"
+          trap 'rm -rf "$stage"' EXIT
+          cargo run -p reallyme-buffa-codegen --bin gen_wkt_types -- "$RUNNER_TEMP/wkt.pb" "$stage/wkt"
+          cargo run -p reallyme-buffa-codegen --bin gen_sensitive_wkt -- "$RUNNER_TEMP/wkt.pb" "$stage/sensitive"
+          if ! git diff --no-index --exit-code --name-status -- buffa-types/src/generated "$stage/wkt" \
+            || ! git diff --no-index --exit-code --name-status -- buffa-types/src/sensitive/generated "$stage/sensitive"; then
+            echo "::error::Checked-in WKT code is stale. Run 'task gen-wkt-types' and commit."
+            exit 1
+          fi
 
-      - name: Regenerate buffa-proto-options option types
+      - name: Check buffa-proto-options and adapter manifest types
         # descriptor.proto comes from buffa-descriptor/protos/ (pinned), so
         # this is independent of the installed protoc's bundled includes.
-        run: scripts/gen-option-types.sh
-
-      - name: Check for differences
         run: |
-          if ! git diff --exit-code buffa-descriptor/src/generated/ buffa-types/src/generated/ buffa-types/src/sensitive/generated/ buffa-proto-options/src/generated/ buffa-codegen/src/adapters/generated/; then
-            echo "::error::Checked-in generated code is stale. Run 'task gen-wkt-types', 'task gen-option-types' and/or regenerate bootstrap types, then commit."
+          if ! scripts/gen-option-types.sh --check; then
+            echo "::error::Checked-in option or adapter manifest code is stale. Run 'task gen-option-types' and commit."
+            exit 1
+          fi
+
+      - name: Check working tree remained clean
+        run: |
+          outputs=(
+            buffa-descriptor/src/generated/ buffa-types/src/generated/
+            buffa-types/src/sensitive/generated/ buffa-proto-options/src/generated/
+            buffa-codegen/src/adapters/generated/
+          )
+          # Sanity check that the --check steps left no untracked or modified files.
+          changes="$(git status --porcelain --untracked-files=all -- "${outputs[@]}")"
+          if [[ -n "$changes" ]]; then
+            printf '%s\n' "$changes"
+            echo "::error::Generated code check modified the working tree."
             exit 1
           fi
 

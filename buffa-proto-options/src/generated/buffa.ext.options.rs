@@ -9,7 +9,12 @@
 #[repr(i32)]
 pub enum NativePayloadTypeKind {
     NATIVE_PAYLOAD_TYPE_UNSPECIFIED = 0i32,
+    /// Borrow the original bytes without copying or exposing debug output.
     NATIVE_PAYLOAD_TYPE_BYTES = 1i32,
+    /// An application-supplied representation of the declared descriptor field.
+    /// rust_type must be a plain Rust path without generics or references.
+    /// For enum fields its final identifier must match the configured selector
+    /// for source. Renamed aliases are not resolved.
     NATIVE_PAYLOAD_TYPE_VALUE = 2i32,
 }
 impl NativePayloadTypeKind {
@@ -115,9 +120,13 @@ impl ::buffa_descriptor::reflect::ReflectElement for NativePayloadTypeKind {
 #[repr(i32)]
 pub enum NativePayloadKind {
     NATIVE_PAYLOAD_UNSPECIFIED = 0i32,
+    /// No payload.
     NATIVE_PAYLOAD_UNIT = 1i32,
+    /// A single tuple field.
     NATIVE_PAYLOAD_TUPLE = 2i32,
+    /// A set of named fields.
     NATIVE_PAYLOAD_STRUCT = 3i32,
+    /// A borrowed provider capability, never a portable field.
     NATIVE_PAYLOAD_PORT = 4i32,
 }
 impl NativePayloadKind {
@@ -241,7 +250,9 @@ impl ::buffa_descriptor::reflect::ReflectElement for NativePayloadKind {
 #[repr(i32)]
 pub enum NativeBorrowedSourceKind {
     NATIVE_BORROWED_SOURCE_UNSPECIFIED = 0i32,
+    /// All nonzero values of a descriptor enum.
     NATIVE_BORROWED_SOURCE_ENUM = 1i32,
+    /// Every case of a message containing only the specified oneof.
     NATIVE_BORROWED_SOURCE_ONEOF = 2i32,
 }
 impl NativeBorrowedSourceKind {
@@ -636,13 +647,47 @@ pub const __FILE_OPTIONS_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::buff
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct MessageOptions {
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): opt a descriptor into the object-only adapter manifest and name
+    /// its Rust type.
+    ///
+    /// Field 1: `manifest_type`
+    #[cfg_attr(
+        feature = "json",
+        serde(
+            rename = "manifestType",
+            alias = "manifest_type",
+            with = "::buffa::json_helpers::opt_string",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub manifest_type: ::core::option::Option<::buffa::alloc::string::String>,
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): require a root `version` field with this exact value.
+    ///
+    /// Field 2: `manifest_version`
+    #[cfg_attr(
+        feature = "json",
+        serde(
+            rename = "manifestVersion",
+            alias = "manifest_version",
+            with = "::buffa::json_helpers::opt_uint32",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub manifest_version: ::core::option::Option<u32>,
     #[cfg_attr(feature = "json", serde(skip))]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for MessageOptions {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("MessageOptions").finish()
+        f.debug_struct("MessageOptions")
+            .field("manifest_type", &self.manifest_type)
+            .field("manifest_version", &self.manifest_version)
+            .finish()
     }
 }
 impl MessageOptions {
@@ -651,6 +696,25 @@ impl MessageOptions {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.MessageOptions";
+}
+impl MessageOptions {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::manifest_type`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_manifest_type(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.manifest_type = ::core::option::Option::Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::manifest_version`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_manifest_version(mut self, value: u32) -> Self {
+        self.manifest_version = ::core::option::Option::Some(value);
+        self
+    }
 }
 ::buffa::impl_default_instance!(MessageOptions);
 #[cfg(feature = "reflect")]
@@ -675,6 +739,16 @@ const _: () = {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             match field.number() {
+                1u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::String(
+                        self.manifest_type.as_deref().unwrap_or(""),
+                    )
+                }
+                2u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::U32(
+                        self.manifest_version.unwrap_or(0),
+                    )
+                }
                 _ => {
                     ::core::debug_assert!(
                         false,
@@ -687,6 +761,8 @@ const _: () = {
         }
         fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
             match field.number() {
+                1u32 => self.manifest_type.is_some(),
+                2u32 => self.manifest_version.is_some(),
                 _ => false,
             }
         }
@@ -767,6 +843,12 @@ impl ::buffa::Message for MessageOptions {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.manifest_type {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.manifest_version {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -777,6 +859,12 @@ impl ::buffa::Message for MessageOptions {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.manifest_type {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.manifest_version {
+            ::buffa::types::put_uint32_field(2u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
@@ -790,6 +878,27 @@ impl ::buffa::Message for MessageOptions {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self
+                        .manifest_type
+                        .get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.manifest_version = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -798,6 +907,8 @@ impl ::buffa::Message for MessageOptions {
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        self.manifest_type = ::core::option::Option::None;
+        self.manifest_version = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -818,6 +929,14 @@ impl ::buffa::text::TextFormat for MessageOptions {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref __v) = self.manifest_type {
+            enc.write_field_name("manifest_type")?;
+            enc.write_string(__v)?;
+        }
+        if let ::core::option::Option::Some(ref __v) = self.manifest_version {
+            enc.write_field_name("manifest_version")?;
+            enc.write_u32(*__v)?;
+        }
         enc.write_unknown_fields(&self.__buffa_unknown_fields)?;
         ::core::result::Result::Ok(())
     }
@@ -827,8 +946,18 @@ impl ::buffa::text::TextFormat for MessageOptions {
     ) -> ::core::result::Result<(), ::buffa::text::ParseError> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if dec.read_field_name()?.is_some() {
-            return ::core::result::Result::Err(dec.unknown_field());
+        while let ::core::option::Option::Some(__name) = dec.read_field_name()? {
+            match __name {
+                "manifest_type" => {
+                    self.manifest_type = ::core::option::Option::Some(
+                        dec.read_string()?.into_owned(),
+                    );
+                }
+                "manifest_version" => {
+                    self.manifest_version = ::core::option::Option::Some(dec.read_u32()?);
+                }
+                _ => return ::core::result::Result::Err(dec.unknown_field()),
+            }
         }
         ::core::result::Result::Ok(())
     }
@@ -867,13 +996,30 @@ pub const __MESSAGE_OPTIONS_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::b
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct FieldOptions {
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): allow a repeated manifest field to default to empty when omitted.
+    ///
+    /// Field 1: `manifest_default_empty`
+    #[cfg_attr(
+        feature = "json",
+        serde(
+            rename = "manifestDefaultEmpty",
+            alias = "manifest_default_empty",
+            with = "::buffa::json_helpers::opt_bool",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub manifest_default_empty: ::core::option::Option<bool>,
     #[cfg_attr(feature = "json", serde(skip))]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for FieldOptions {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("FieldOptions").finish()
+        f.debug_struct("FieldOptions")
+            .field("manifest_default_empty", &self.manifest_default_empty)
+            .finish()
     }
 }
 impl FieldOptions {
@@ -882,6 +1028,15 @@ impl FieldOptions {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.FieldOptions";
+}
+impl FieldOptions {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::manifest_default_empty`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_manifest_default_empty(mut self, value: bool) -> Self {
+        self.manifest_default_empty = ::core::option::Option::Some(value);
+        self
+    }
 }
 ::buffa::impl_default_instance!(FieldOptions);
 #[cfg(feature = "reflect")]
@@ -906,6 +1061,11 @@ const _: () = {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             match field.number() {
+                1u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Bool(
+                        self.manifest_default_empty.unwrap_or(false),
+                    )
+                }
                 _ => {
                     ::core::debug_assert!(
                         false,
@@ -918,6 +1078,7 @@ const _: () = {
         }
         fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
             match field.number() {
+                1u32 => self.manifest_default_empty.is_some(),
                 _ => false,
             }
         }
@@ -998,6 +1159,9 @@ impl ::buffa::Message for FieldOptions {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
+        if self.manifest_default_empty.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -1008,6 +1172,9 @@ impl ::buffa::Message for FieldOptions {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(v) = self.manifest_default_empty {
+            ::buffa::types::put_bool_field(1u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
@@ -1021,6 +1188,15 @@ impl ::buffa::Message for FieldOptions {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.manifest_default_empty = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1029,6 +1205,7 @@ impl ::buffa::Message for FieldOptions {
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        self.manifest_default_empty = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1049,6 +1226,10 @@ impl ::buffa::text::TextFormat for FieldOptions {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref __v) = self.manifest_default_empty {
+            enc.write_field_name("manifest_default_empty")?;
+            enc.write_bool(*__v)?;
+        }
         enc.write_unknown_fields(&self.__buffa_unknown_fields)?;
         ::core::result::Result::Ok(())
     }
@@ -1058,8 +1239,15 @@ impl ::buffa::text::TextFormat for FieldOptions {
     ) -> ::core::result::Result<(), ::buffa::text::ParseError> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if dec.read_field_name()?.is_some() {
-            return ::core::result::Result::Err(dec.unknown_field());
+        while let ::core::option::Option::Some(__name) = dec.read_field_name()? {
+            match __name {
+                "manifest_default_empty" => {
+                    self.manifest_default_empty = ::core::option::Option::Some(
+                        dec.read_bool()?,
+                    );
+                }
+                _ => return ::core::result::Result::Err(dec.unknown_field()),
+            }
         }
         ::core::result::Result::Ok(())
     }
@@ -1560,13 +1748,32 @@ pub const __ENUM_OPTIONS_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::buff
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct EnumValueOptions {
+    /// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+    /// schemas): project a nonzero discriminator into a tagged manifest variant.
+    ///
+    /// Field 1: `manifest_variant`
+    #[cfg_attr(
+        feature = "json",
+        serde(
+            rename = "manifestVariant",
+            alias = "manifest_variant",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+        )
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub manifest_variant: ::buffa::MessageField<
+        ManifestVariant,
+        ::buffa::Inline<ManifestVariant>,
+    >,
     #[cfg_attr(feature = "json", serde(skip))]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for EnumValueOptions {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("EnumValueOptions").finish()
+        f.debug_struct("EnumValueOptions")
+            .field("manifest_variant", &self.manifest_variant)
+            .finish()
     }
 }
 impl EnumValueOptions {
@@ -1599,6 +1806,13 @@ const _: () = {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             match field.number() {
+                1u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Message(
+                        ::buffa_descriptor::reflect::Reflectable::reflect(
+                            &*self.manifest_variant,
+                        ),
+                    )
+                }
                 _ => {
                     ::core::debug_assert!(
                         false,
@@ -1611,6 +1825,7 @@ const _: () = {
         }
         fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
             match field.number() {
+                1u32 => self.manifest_variant.is_set(),
                 _ => false,
             }
         }
@@ -1687,20 +1902,36 @@ impl ::buffa::Message for EnumValueOptions {
     /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
     /// points reject, never a silently wrapped size.
     #[allow(clippy::let_and_return)]
-    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
         &self,
-        _cache: &mut ::buffa::SizeCache,
+        __cache: &mut ::buffa::SizeCache,
         buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
@@ -1714,6 +1945,17 @@ impl ::buffa::Message for EnumValueOptions {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.manifest_variant.get_or_insert_default_charged(ctx)?,
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1722,6 +1964,7 @@ impl ::buffa::Message for EnumValueOptions {
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        self.manifest_variant = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1742,6 +1985,10 @@ impl ::buffa::text::TextFormat for EnumValueOptions {
     ) -> ::core::fmt::Result {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.manifest_variant.as_option() {
+            enc.write_field_name("manifest_variant")?;
+            enc.write_message(__v)?;
+        }
         enc.write_unknown_fields(&self.__buffa_unknown_fields)?;
         ::core::result::Result::Ok(())
     }
@@ -1751,8 +1998,13 @@ impl ::buffa::text::TextFormat for EnumValueOptions {
     ) -> ::core::result::Result<(), ::buffa::text::ParseError> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if dec.read_field_name()?.is_some() {
-            return ::core::result::Result::Err(dec.unknown_field());
+        while let ::core::option::Option::Some(__name) = dec.read_field_name()? {
+            match __name {
+                "manifest_variant" => {
+                    dec.merge_message(self.manifest_variant.get_or_insert_default())?
+                }
+                _ => return ::core::result::Result::Err(dec.unknown_field()),
+            }
         }
         ::core::result::Result::Ok(())
     }
@@ -1786,11 +2038,757 @@ pub const __ENUM_VALUE_OPTIONS_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = 
     text_encode: ::buffa::type_registry::any_encode_text::<EnumValueOptions>,
     text_merge: ::buffa::type_registry::any_merge_text::<EnumValueOptions>,
 };
-/// Explicit native API declarations; read only with adapters=true.
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+/// schemas). Each member is drawn from the message containing the discriminator;
+/// unlisted fields must be absent when this variant is selected.
+#[derive(Clone, PartialEq, Default)]
+#[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
+#[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
+pub struct ManifestVariant {
+    /// Rust variant name and JSON `"kind"` string discriminator.
+    ///
+    /// Field 1: `name`
+    #[cfg_attr(
+        feature = "json",
+        serde(rename = "name", with = "::buffa::json_helpers::proto_string")
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub name: ::buffa::alloc::string::String,
+    /// Ordered list of wire fields projected onto this variant.
+    ///
+    /// Field 2: `members`
+    #[cfg_attr(
+        feature = "json",
+        serde(
+            rename = "members",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+            deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
+        )
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub members: ::buffa::alloc::vec::Vec<ManifestMember>,
+    #[cfg_attr(feature = "json", serde(skip))]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for ManifestVariant {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("ManifestVariant")
+            .field("name", &self.name)
+            .field("members", &self.members)
+            .finish()
+    }
+}
+impl ManifestVariant {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.ManifestVariant";
+}
+::buffa::impl_default_instance!(ManifestVariant);
+#[cfg(feature = "reflect")]
+const _: () = {
+    impl ::buffa_descriptor::reflect::ReflectMessage for ManifestVariant {
+        fn message_descriptor(&self) -> &::buffa_descriptor::MessageDescriptor {
+            __buffa::reflect::descriptor_pool()
+                .message(Self::__buffa_reflect_message_index())
+        }
+        fn pool(
+            &self,
+        ) -> &::buffa::alloc::sync::Arc<::buffa_descriptor::DescriptorPool> {
+            __buffa::reflect::descriptor_pool()
+        }
+        fn unknown_fields(&self) -> &::buffa::UnknownFields {
+            &self.__buffa_unknown_fields
+        }
+        fn get(
+            &self,
+            field: &::buffa_descriptor::FieldDescriptor,
+        ) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match field.number() {
+                1u32 => ::buffa_descriptor::reflect::ValueRef::String(&self.name),
+                2u32 => ::buffa_descriptor::reflect::ValueRef::List(&self.members),
+                _ => {
+                    ::core::debug_assert!(
+                        false,
+                        "field number {} is not a member of this message's reflect get()",
+                        field.number(),
+                    );
+                    ::buffa_descriptor::reflect::ValueRef::Bool(false)
+                }
+            }
+        }
+        fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
+            match field.number() {
+                1u32 => !self.name.is_empty(),
+                2u32 => !self.members.is_empty(),
+                _ => false,
+            }
+        }
+        fn for_each_set(
+            &self,
+            f: &mut dyn ::core::ops::FnMut(
+                &::buffa_descriptor::FieldDescriptor,
+                ::buffa_descriptor::reflect::ValueRef<'_>,
+            ),
+        ) {
+            let md = ::buffa_descriptor::reflect::ReflectMessage::message_descriptor(
+                self,
+            );
+            for fd in md.fields() {
+                if ::buffa_descriptor::reflect::ReflectMessage::has(self, fd) {
+                    f(fd, ::buffa_descriptor::reflect::ReflectMessage::get(self, fd));
+                }
+            }
+        }
+        fn to_dynamic(&self) -> ::buffa_descriptor::reflect::DynamicMessage {
+            ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                self,
+                ::buffa::alloc::sync::Arc::clone(__buffa::reflect::descriptor_pool()),
+                Self::__buffa_reflect_message_index(),
+            )
+        }
+    }
+    impl ::buffa_descriptor::reflect::ReflectElement for ManifestVariant {
+        #[inline]
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::ReflectCow::Borrowed(self),
+            )
+        }
+    }
+    impl ManifestVariant {
+        /// Memoized `MessageIndex` for this message type, resolved once
+        /// against the package's embedded descriptor pool.
+        #[doc(hidden)]
+        fn __buffa_reflect_message_index() -> ::buffa_descriptor::MessageIndex {
+            static IDX: ::std::sync::OnceLock<::buffa_descriptor::MessageIndex> = ::std::sync::OnceLock::new();
+            *IDX
+                .get_or_init(|| {
+                    __buffa::reflect::descriptor_pool()
+                        .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                        .expect(
+                            "generated message is registered in the embedded descriptor pool",
+                        )
+                })
+        }
+    }
+    impl ::buffa_descriptor::reflect::Reflectable for ManifestVariant {
+        /// Vtable-mode reflective handle: borrows `self` directly. No
+        /// encode/decode round-trip and no allocation — the reflective
+        /// accessors read this message's fields in place.
+        #[inline]
+        fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+            ::buffa_descriptor::reflect::ReflectCow::Borrowed(self)
+        }
+    }
+};
+impl ::buffa::MessageName for ManifestVariant {
+    const PACKAGE: &'static str = "buffa.ext";
+    const NAME: &'static str = "ManifestVariant";
+    const FULL_NAME: &'static str = "buffa.ext.ManifestVariant";
+    const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.ManifestVariant";
+}
+impl ::buffa::Message for ManifestVariant {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        size += 1u64 + ::buffa::types::string_encoded_len(&self.name) as u64;
+        for v in &self.members {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        ::buffa::types::put_string_field(1u32, &self.name, buf);
+        for v in &self.members {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.name, buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let mut elem = ::core::default::Default::default();
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&elem),
+                )?;
+                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                self.members.push(elem);
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.name.clear();
+        self.members.clear();
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for ManifestVariant {
+    const PROTO_FQN: &'static str = "buffa.ext.ManifestVariant";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+#[cfg(feature = "text")]
+impl ::buffa::text::TextFormat for ManifestVariant {
+    fn encode_text(
+        &self,
+        enc: &mut ::buffa::text::TextEncoder<'_>,
+    ) -> ::core::fmt::Result {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        enc.write_field_name("name")?;
+        enc.write_string(&self.name)?;
+        for __v in &*self.members {
+            enc.write_field_name("members")?;
+            enc.write_message(__v)?;
+        }
+        enc.write_unknown_fields(&self.__buffa_unknown_fields)?;
+        ::core::result::Result::Ok(())
+    }
+    fn merge_text(
+        &mut self,
+        dec: &mut ::buffa::text::TextDecoder<'_>,
+    ) -> ::core::result::Result<(), ::buffa::text::ParseError> {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        while let ::core::option::Option::Some(__name) = dec.read_field_name()? {
+            match __name {
+                "name" => self.name = dec.read_string()?.into_owned(),
+                "members" => {
+                    dec.read_repeated_into(
+                        &mut self.members,
+                        |__d| {
+                            let mut __m = ::core::default::Default::default();
+                            __d.merge_message(&mut __m)?;
+                            ::core::result::Result::Ok(__m)
+                        },
+                    )?
+                }
+                _ => return ::core::result::Result::Err(dec.unknown_field()),
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+#[cfg(feature = "json")]
+impl ::buffa::json_helpers::ProtoElemJson for ManifestVariant {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[cfg(feature = "json")]
+#[doc(hidden)]
+pub const __MANIFEST_VARIANT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/buffa.ext.ManifestVariant",
+    to_json: ::buffa::type_registry::any_to_json::<ManifestVariant>,
+    from_json: ::buffa::type_registry::any_from_json::<ManifestVariant>,
+    is_wkt: false,
+};
+#[cfg(feature = "text")]
+#[doc(hidden)]
+pub const __MANIFEST_VARIANT_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::buffa::type_registry::TextAnyEntry {
+    type_url: "type.googleapis.com/buffa.ext.ManifestVariant",
+    text_encode: ::buffa::type_registry::any_encode_text::<ManifestVariant>,
+    text_merge: ::buffa::type_registry::any_merge_text::<ManifestVariant>,
+};
+/// Internal to `buffa/ext/options.proto` manifest codegen (ignored on user
+/// schemas). Describes one wire field projected onto a tagged manifest variant.
+#[derive(Clone, PartialEq, Default)]
+#[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
+#[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
+pub struct ManifestMember {
+    /// Name of the source field on the enclosing wire message.
+    ///
+    /// Field 1: `field`
+    #[cfg_attr(
+        feature = "json",
+        serde(rename = "field", with = "::buffa::json_helpers::proto_string")
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub field: ::buffa::alloc::string::String,
+    /// Optional renamed field identifier in Rust and JSON.
+    ///
+    /// Field 2: `rename`
+    #[cfg_attr(
+        feature = "json",
+        serde(
+            rename = "rename",
+            with = "::buffa::json_helpers::opt_string",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub rename: ::core::option::Option<::buffa::alloc::string::String>,
+    /// Select exactly one element from a repeated wire field.
+    ///
+    /// Field 3: `singular`
+    #[cfg_attr(
+        feature = "json",
+        serde(
+            rename = "singular",
+            with = "::buffa::json_helpers::opt_bool",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub singular: ::core::option::Option<bool>,
+    /// A missing capability is a payload error, distinct from missing metadata.
+    ///
+    /// Field 4: `missing_is_payload_error`
+    #[cfg_attr(
+        feature = "json",
+        serde(
+            rename = "missingIsPayloadError",
+            alias = "missing_is_payload_error",
+            with = "::buffa::json_helpers::opt_bool",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )
+    )]
+    #[cfg_attr(feature = "json", serde(default))]
+    pub missing_is_payload_error: ::core::option::Option<bool>,
+    #[cfg_attr(feature = "json", serde(skip))]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for ManifestMember {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("ManifestMember")
+            .field("field", &self.field)
+            .field("rename", &self.rename)
+            .field("singular", &self.singular)
+            .field("missing_is_payload_error", &self.missing_is_payload_error)
+            .finish()
+    }
+}
+impl ManifestMember {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.ManifestMember";
+}
+impl ManifestMember {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::rename`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_rename(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.rename = ::core::option::Option::Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::singular`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_singular(mut self, value: bool) -> Self {
+        self.singular = ::core::option::Option::Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::missing_is_payload_error`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_missing_is_payload_error(mut self, value: bool) -> Self {
+        self.missing_is_payload_error = ::core::option::Option::Some(value);
+        self
+    }
+}
+::buffa::impl_default_instance!(ManifestMember);
+#[cfg(feature = "reflect")]
+const _: () = {
+    impl ::buffa_descriptor::reflect::ReflectMessage for ManifestMember {
+        fn message_descriptor(&self) -> &::buffa_descriptor::MessageDescriptor {
+            __buffa::reflect::descriptor_pool()
+                .message(Self::__buffa_reflect_message_index())
+        }
+        fn pool(
+            &self,
+        ) -> &::buffa::alloc::sync::Arc<::buffa_descriptor::DescriptorPool> {
+            __buffa::reflect::descriptor_pool()
+        }
+        fn unknown_fields(&self) -> &::buffa::UnknownFields {
+            &self.__buffa_unknown_fields
+        }
+        fn get(
+            &self,
+            field: &::buffa_descriptor::FieldDescriptor,
+        ) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match field.number() {
+                1u32 => ::buffa_descriptor::reflect::ValueRef::String(&self.field),
+                2u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::String(
+                        self.rename.as_deref().unwrap_or(""),
+                    )
+                }
+                3u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Bool(
+                        self.singular.unwrap_or(false),
+                    )
+                }
+                4u32 => {
+                    ::buffa_descriptor::reflect::ValueRef::Bool(
+                        self.missing_is_payload_error.unwrap_or(false),
+                    )
+                }
+                _ => {
+                    ::core::debug_assert!(
+                        false,
+                        "field number {} is not a member of this message's reflect get()",
+                        field.number(),
+                    );
+                    ::buffa_descriptor::reflect::ValueRef::Bool(false)
+                }
+            }
+        }
+        fn has(&self, field: &::buffa_descriptor::FieldDescriptor) -> bool {
+            match field.number() {
+                1u32 => !self.field.is_empty(),
+                2u32 => self.rename.is_some(),
+                3u32 => self.singular.is_some(),
+                4u32 => self.missing_is_payload_error.is_some(),
+                _ => false,
+            }
+        }
+        fn for_each_set(
+            &self,
+            f: &mut dyn ::core::ops::FnMut(
+                &::buffa_descriptor::FieldDescriptor,
+                ::buffa_descriptor::reflect::ValueRef<'_>,
+            ),
+        ) {
+            let md = ::buffa_descriptor::reflect::ReflectMessage::message_descriptor(
+                self,
+            );
+            for fd in md.fields() {
+                if ::buffa_descriptor::reflect::ReflectMessage::has(self, fd) {
+                    f(fd, ::buffa_descriptor::reflect::ReflectMessage::get(self, fd));
+                }
+            }
+        }
+        fn to_dynamic(&self) -> ::buffa_descriptor::reflect::DynamicMessage {
+            ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                self,
+                ::buffa::alloc::sync::Arc::clone(__buffa::reflect::descriptor_pool()),
+                Self::__buffa_reflect_message_index(),
+            )
+        }
+    }
+    impl ::buffa_descriptor::reflect::ReflectElement for ManifestMember {
+        #[inline]
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::ReflectCow::Borrowed(self),
+            )
+        }
+    }
+    impl ManifestMember {
+        /// Memoized `MessageIndex` for this message type, resolved once
+        /// against the package's embedded descriptor pool.
+        #[doc(hidden)]
+        fn __buffa_reflect_message_index() -> ::buffa_descriptor::MessageIndex {
+            static IDX: ::std::sync::OnceLock<::buffa_descriptor::MessageIndex> = ::std::sync::OnceLock::new();
+            *IDX
+                .get_or_init(|| {
+                    __buffa::reflect::descriptor_pool()
+                        .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                        .expect(
+                            "generated message is registered in the embedded descriptor pool",
+                        )
+                })
+        }
+    }
+    impl ::buffa_descriptor::reflect::Reflectable for ManifestMember {
+        /// Vtable-mode reflective handle: borrows `self` directly. No
+        /// encode/decode round-trip and no allocation — the reflective
+        /// accessors read this message's fields in place.
+        #[inline]
+        fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+            ::buffa_descriptor::reflect::ReflectCow::Borrowed(self)
+        }
+    }
+};
+impl ::buffa::MessageName for ManifestMember {
+    const PACKAGE: &'static str = "buffa.ext";
+    const NAME: &'static str = "ManifestMember";
+    const FULL_NAME: &'static str = "buffa.ext.ManifestMember";
+    const TYPE_URL: &'static str = "type.googleapis.com/buffa.ext.ManifestMember";
+}
+impl ::buffa::Message for ManifestMember {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        size += 1u64 + ::buffa::types::string_encoded_len(&self.field) as u64;
+        if let ::core::option::Option::Some(ref v) = self.rename {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if self.singular.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
+        if self.missing_is_payload_error.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        ::buffa::types::put_string_field(1u32, &self.field, buf);
+        if let ::core::option::Option::Some(ref v) = self.rename {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.singular {
+            ::buffa::types::put_bool_field(3u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.missing_is_payload_error {
+            ::buffa::types::put_bool_field(4u32, v, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.field, buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.rename.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.singular = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(buf)?,
+                );
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.missing_is_payload_error = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(buf)?,
+                );
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.field.clear();
+        self.rename = ::core::option::Option::None;
+        self.singular = ::core::option::Option::None;
+        self.missing_is_payload_error = ::core::option::Option::None;
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for ManifestMember {
+    const PROTO_FQN: &'static str = "buffa.ext.ManifestMember";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+#[cfg(feature = "text")]
+impl ::buffa::text::TextFormat for ManifestMember {
+    fn encode_text(
+        &self,
+        enc: &mut ::buffa::text::TextEncoder<'_>,
+    ) -> ::core::fmt::Result {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        enc.write_field_name("field")?;
+        enc.write_string(&self.field)?;
+        if let ::core::option::Option::Some(ref __v) = self.rename {
+            enc.write_field_name("rename")?;
+            enc.write_string(__v)?;
+        }
+        if let ::core::option::Option::Some(ref __v) = self.singular {
+            enc.write_field_name("singular")?;
+            enc.write_bool(*__v)?;
+        }
+        if let ::core::option::Option::Some(ref __v) = self.missing_is_payload_error {
+            enc.write_field_name("missing_is_payload_error")?;
+            enc.write_bool(*__v)?;
+        }
+        enc.write_unknown_fields(&self.__buffa_unknown_fields)?;
+        ::core::result::Result::Ok(())
+    }
+    fn merge_text(
+        &mut self,
+        dec: &mut ::buffa::text::TextDecoder<'_>,
+    ) -> ::core::result::Result<(), ::buffa::text::ParseError> {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        while let ::core::option::Option::Some(__name) = dec.read_field_name()? {
+            match __name {
+                "field" => self.field = dec.read_string()?.into_owned(),
+                "rename" => {
+                    self.rename = ::core::option::Option::Some(
+                        dec.read_string()?.into_owned(),
+                    );
+                }
+                "singular" => {
+                    self.singular = ::core::option::Option::Some(dec.read_bool()?);
+                }
+                "missing_is_payload_error" => {
+                    self.missing_is_payload_error = ::core::option::Option::Some(
+                        dec.read_bool()?,
+                    );
+                }
+                _ => return ::core::result::Result::Err(dec.unknown_field()),
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+}
+#[cfg(feature = "json")]
+impl ::buffa::json_helpers::ProtoElemJson for ManifestMember {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[cfg(feature = "json")]
+#[doc(hidden)]
+pub const __MANIFEST_MEMBER_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/buffa.ext.ManifestMember",
+    to_json: ::buffa::type_registry::any_to_json::<ManifestMember>,
+    from_json: ::buffa::type_registry::any_from_json::<ManifestMember>,
+    is_wkt: false,
+};
+#[cfg(feature = "text")]
+#[doc(hidden)]
+pub const __MANIFEST_MEMBER_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::buffa::type_registry::TextAnyEntry {
+    type_url: "type.googleapis.com/buffa.ext.ManifestMember",
+    text_encode: ::buffa::type_registry::any_encode_text::<ManifestMember>,
+    text_merge: ::buffa::type_registry::any_merge_text::<ManifestMember>,
+};
+/// Opt-in native API declarations (schema file options are read only with
+/// adapters=true; explicit `Config::adapters` / `adapter_manifest=` run directly).
+/// Store only metadata such as names and paths. Never include keys or
+/// application data. Unknown or duplicate manifest members are rejected.
 #[derive(Clone, PartialEq, Default)]
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeAdapters {
+    /// Manifest format. Currently must be 1.
+    ///
     /// Field 1: `version`
     #[cfg_attr(
         feature = "json",
@@ -1798,6 +2796,8 @@ pub struct NativeAdapters {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub version: u32,
+    /// Closed selectors with checked wire conversions.
+    ///
     /// Field 2: `selectors`
     #[cfg_attr(
         feature = "json",
@@ -1809,6 +2809,8 @@ pub struct NativeAdapters {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub selectors: ::buffa::alloc::vec::Vec<NativeClosedSelector>,
+    /// Copy payload selectors. Payloads name a declared descriptor field.
+    ///
     /// Field 3: `payloads`
     #[cfg_attr(
         feature = "json",
@@ -1820,6 +2822,8 @@ pub struct NativeAdapters {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub payloads: ::buffa::alloc::vec::Vec<NativePayloadSelector>,
+    /// Borrowed enums; never implement a wire codec or own caller buffers.
+    ///
     /// Field 4: `borrowed`
     #[cfg_attr(
         feature = "json",
@@ -1831,6 +2835,8 @@ pub struct NativeAdapters {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub borrowed: ::buffa::alloc::vec::Vec<NativeBorrowedAdapter>,
+    /// Process-local provider traits, explicitly declared by the application.
+    ///
     /// Field 5: `ports`
     #[cfg_attr(
         feature = "json",
@@ -2852,6 +3858,8 @@ pub const __NATIVE_WIRE_ENUM_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeSelectorVariant {
+    /// Exact descriptor value name, without the enclosing enum name.
+    ///
     /// Field 1: `source`
     #[cfg_attr(
         feature = "json",
@@ -2859,6 +3867,8 @@ pub struct NativeSelectorVariant {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub source: ::buffa::alloc::string::String,
+    /// Public native variant name.
+    ///
     /// Field 2: `name`
     #[cfg_attr(
         feature = "json",
@@ -2866,6 +3876,8 @@ pub struct NativeSelectorVariant {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub name: ::buffa::alloc::string::String,
+    /// Compatibility associated constants for this native variant.
+    ///
     /// Field 3: `aliases`
     #[cfg_attr(
         feature = "json",
@@ -2877,6 +3889,8 @@ pub struct NativeSelectorVariant {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub aliases: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// Optional external protocol identity, distinct from the protobuf number.
+    ///
     /// Field 4: `identifier`
     #[cfg_attr(
         feature = "json",
@@ -3508,10 +4522,14 @@ pub const __NATIVE_NORMALIZATION_TEXT_ANY: ::buffa::type_registry::TextAnyEntry 
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeLegacySelector {
+    /// Descriptor enum and Rust type for the legacy input.
+    ///
     /// Field 1: `wire`
     #[cfg_attr(feature = "json", serde(rename = "wire"))]
     #[cfg_attr(feature = "json", serde(default))]
     pub wire: ::buffa::MessageField<NativeWireEnum, ::buffa::Inline<NativeWireEnum>>,
+    /// Every accepted nonzero legacy case.
+    ///
     /// Field 2: `normalizations`
     #[cfg_attr(
         feature = "json",
@@ -3523,6 +4541,8 @@ pub struct NativeLegacySelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub normalizations: ::buffa::alloc::vec::Vec<NativeNormalization>,
+    /// Nonzero cases deliberately rejected, rather than silently omitted.
+    ///
     /// Field 3: `rejected`
     #[cfg_attr(
         feature = "json",
@@ -3885,6 +4905,8 @@ pub const __NATIVE_LEGACY_SELECTOR_TEXT_ANY: ::buffa::type_registry::TextAnyEntr
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeClosedSelector {
+    /// Bare sibling `.rs` filename, included explicitly by the application.
+    ///
     /// Field 1: `file`
     #[cfg_attr(
         feature = "json",
@@ -3892,6 +4914,8 @@ pub struct NativeClosedSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub file: ::buffa::alloc::string::String,
+    /// Native Rust enum name.
+    ///
     /// Field 2: `name`
     #[cfg_attr(
         feature = "json",
@@ -3899,10 +4923,14 @@ pub struct NativeClosedSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub name: ::buffa::alloc::string::String,
+    /// Authoritative wire enum.
+    ///
     /// Field 3: `wire`
     #[cfg_attr(feature = "json", serde(rename = "wire"))]
     #[cfg_attr(feature = "json", serde(default))]
     pub wire: ::buffa::MessageField<NativeWireEnum, ::buffa::Inline<NativeWireEnum>>,
+    /// Fixed error for unspecified, rejected and unknown inputs.
+    ///
     /// Field 4: `error`
     #[cfg_attr(feature = "json", serde(rename = "error"))]
     #[cfg_attr(feature = "json", serde(default))]
@@ -3910,6 +4938,8 @@ pub struct NativeClosedSelector {
         NativeErrorMapping,
         ::buffa::Inline<NativeErrorMapping>,
     >,
+    /// Preserve an extensible public Rust matching surface.
+    ///
     /// Field 5: `non_exhaustive`
     #[cfg_attr(
         feature = "json",
@@ -3922,6 +4952,8 @@ pub struct NativeClosedSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub non_exhaustive: ::core::option::Option<bool>,
+    /// Canonical cases in public `ALL` order.
+    ///
     /// Field 6: `variants`
     #[cfg_attr(
         feature = "json",
@@ -3933,6 +4965,8 @@ pub struct NativeClosedSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub variants: ::buffa::alloc::vec::Vec<NativeSelectorVariant>,
+    /// Deprecated inputs accepted as canonical values.
+    ///
     /// Field 7: `normalizations`
     #[cfg_attr(
         feature = "json",
@@ -3944,6 +4978,8 @@ pub struct NativeClosedSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub normalizations: ::buffa::alloc::vec::Vec<NativeNormalization>,
+    /// Nonzero cases intentionally unsupported by this adapter.
+    ///
     /// Field 8: `rejected`
     #[cfg_attr(
         feature = "json",
@@ -3955,6 +4991,8 @@ pub struct NativeClosedSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub rejected: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// Additional checked conversions from legacy wire enums.
+    ///
     /// Field 9: `legacy`
     #[cfg_attr(
         feature = "json",
@@ -3966,6 +5004,8 @@ pub struct NativeClosedSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub legacy: ::buffa::alloc::vec::Vec<NativeLegacySelector>,
+    /// Error for `from_identifier`; required if identities are supplied.
+    ///
     /// Field 10: `identifier_error`
     #[cfg_attr(
         feature = "json",
@@ -4578,6 +5618,8 @@ pub const __NATIVE_CLOSED_SELECTOR_TEXT_ANY: ::buffa::type_registry::TextAnyEntr
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeFieldSource {
+    /// Fully-qualified root message name.
+    ///
     /// Field 1: `message`
     #[cfg_attr(
         feature = "json",
@@ -4585,6 +5627,8 @@ pub struct NativeFieldSource {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub message: ::buffa::alloc::string::String,
+    /// Nonempty field-name path, e.g. `["ecdsa_prehash", "digest"]`.
+    ///
     /// Field 2: `path`
     #[cfg_attr(
         feature = "json",
@@ -4872,8 +5916,11 @@ pub const __NATIVE_FIELD_SOURCE_TEXT_ANY: ::buffa::type_registry::TextAnyEntry =
     text_encode: ::buffa::type_registry::any_encode_text::<NativeFieldSource>,
     text_merge: ::buffa::type_registry::any_merge_text::<NativeFieldSource>,
 };
-/// Descriptor-checked type mapping. VALUE requires source and rust_type;
-/// BYTES forbids them and always means a borrowed byte slice.
+/// Descriptor-checked type mapping. `Bytes` (`"kind": "Bytes"`) always borrows a
+/// byte slice. `Value` (`"kind": "Value"`) carries `source` and `rust_type`,
+/// checking descriptor shape, Rust path syntax and generated `Copy` bounds.
+/// The application owns validation and lifetime invariants of opaque values.
+/// `Copy` alone permits references. Owning payloads also require `Eq`, `Hash` and `Debug`.
 #[derive(Clone, PartialEq, Default)]
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
@@ -5267,6 +6314,8 @@ pub const __NATIVE_PAYLOAD_TYPE_TEXT_ANY: ::buffa::type_registry::TextAnyEntry =
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativePayloadField {
+    /// Name used in a struct variant; also validated for tuple payloads.
+    ///
     /// Field 1: `name`
     #[cfg_attr(
         feature = "json",
@@ -5274,6 +6323,8 @@ pub struct NativePayloadField {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub name: ::buffa::alloc::string::String,
+    /// Canonical source field.
+    ///
     /// Field 2: `source`
     #[cfg_attr(feature = "json", serde(rename = "source"))]
     #[cfg_attr(feature = "json", serde(default))]
@@ -5281,6 +6332,8 @@ pub struct NativePayloadField {
         NativeFieldSource,
         ::buffa::Inline<NativeFieldSource>,
     >,
+    /// Restricted field representation.
+    ///
     /// Field 3: `representation`
     #[cfg_attr(feature = "json", serde(rename = "representation"))]
     #[cfg_attr(feature = "json", serde(default))]
@@ -5617,8 +6670,11 @@ pub const __NATIVE_PAYLOAD_FIELD_TEXT_ANY: ::buffa::type_registry::TextAnyEntry 
     text_encode: ::buffa::type_registry::any_encode_text::<NativePayloadField>,
     text_merge: ::buffa::type_registry::any_merge_text::<NativePayloadField>,
 };
-/// Only fields belonging to the selected shape may be present. TUPLE has one
-/// field, STRUCT has named fields, PORT has only port, UNIT has neither.
+/// Only fields belonging to the selected shape may be present. `Tuple`
+/// (`"kind": "Tuple"`) has one field (projected as singular `field` in Rust and
+/// JSON), `Struct` (`"kind": "Struct"`) has one or more named `fields`, `Unit`
+/// (`"kind": "Unit"`) has neither, and `Port` (`"kind": "Port"`) carries only
+/// `port` in protobuf, exposed as `name` in Rust and JSON.
 #[derive(Clone, PartialEq, Default)]
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
@@ -6012,6 +7068,8 @@ pub const __NATIVE_PAYLOAD_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::bu
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativePayloadVariant {
+    /// Public Rust variant name.
+    ///
     /// Field 1: `name`
     #[cfg_attr(
         feature = "json",
@@ -6019,6 +7077,8 @@ pub struct NativePayloadVariant {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub name: ::buffa::alloc::string::String,
+    /// Descriptor enum value names, or oneof member names.
+    ///
     /// Field 2: `cases`
     #[cfg_attr(
         feature = "json",
@@ -6030,6 +7090,8 @@ pub struct NativePayloadVariant {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub cases: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// Checked payload shape.
+    ///
     /// Field 3: `payload`
     #[cfg_attr(feature = "json", serde(rename = "payload"))]
     #[cfg_attr(feature = "json", serde(default))]
@@ -6355,6 +7417,8 @@ pub const __NATIVE_PAYLOAD_VARIANT_TEXT_ANY: ::buffa::type_registry::TextAnyEntr
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativePayloadSelector {
+    /// Bare sibling output filename.
+    ///
     /// Field 1: `file`
     #[cfg_attr(
         feature = "json",
@@ -6362,6 +7426,8 @@ pub struct NativePayloadSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub file: ::buffa::alloc::string::String,
+    /// Public Rust enum name.
+    ///
     /// Field 2: `name`
     #[cfg_attr(
         feature = "json",
@@ -6369,6 +7435,8 @@ pub struct NativePayloadSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub name: ::buffa::alloc::string::String,
+    /// Fully-qualified descriptor enum name.
+    ///
     /// Field 3: `source`
     #[cfg_attr(
         feature = "json",
@@ -6376,6 +7444,8 @@ pub struct NativePayloadSelector {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub source: ::buffa::alloc::string::String,
+    /// Complete nonzero case coverage.
+    ///
     /// Field 4: `variants`
     #[cfg_attr(
         feature = "json",
@@ -6710,7 +7780,8 @@ pub const __NATIVE_PAYLOAD_SELECTOR_TEXT_ANY: ::buffa::type_registry::TextAnyEnt
     text_encode: ::buffa::type_registry::any_encode_text::<NativePayloadSelector>,
     text_merge: ::buffa::type_registry::any_merge_text::<NativePayloadSelector>,
 };
-/// ENUM uses source; ONEOF uses message and name. Extra members are rejected.
+/// `Enum` (`"kind": "Enum"`) uses `source`; `Oneof` (`"kind": "Oneof"`) uses
+/// `message` and `name`. Extra members are rejected.
 #[derive(Clone, PartialEq, Default)]
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
@@ -7156,6 +8227,8 @@ pub const __NATIVE_BORROWED_SOURCE_TEXT_ANY: ::buffa::type_registry::TextAnyEntr
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeBorrowedAdapter {
+    /// Bare sibling output filename.
+    ///
     /// Field 1: `file`
     #[cfg_attr(
         feature = "json",
@@ -7163,6 +8236,8 @@ pub struct NativeBorrowedAdapter {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub file: ::buffa::alloc::string::String,
+    /// Public Rust enum name.
+    ///
     /// Field 2: `name`
     #[cfg_attr(
         feature = "json",
@@ -7170,6 +8245,8 @@ pub struct NativeBorrowedAdapter {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub name: ::buffa::alloc::string::String,
+    /// Authoritative enum or oneof cases.
+    ///
     /// Field 3: `source`
     #[cfg_attr(feature = "json", serde(rename = "source"))]
     #[cfg_attr(feature = "json", serde(default))]
@@ -7177,6 +8254,8 @@ pub struct NativeBorrowedAdapter {
         NativeBorrowedSource,
         ::buffa::Inline<NativeBorrowedSource>,
     >,
+    /// Complete case and (for a oneof) payload-field coverage.
+    ///
     /// Field 4: `variants`
     #[cfg_attr(
         feature = "json",
