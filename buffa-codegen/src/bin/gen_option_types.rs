@@ -17,6 +17,8 @@
 
 use buffa_codegen::generated::descriptor::FileDescriptorSet;
 
+#[path = "../header.rs"]
+mod header;
 #[path = "gen_option_types/manifest.rs"]
 mod manifest;
 use std::fs;
