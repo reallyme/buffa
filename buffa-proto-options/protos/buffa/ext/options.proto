@@ -94,13 +94,17 @@ message NativeAdapters {
 
 // Fixed domain error construction. Both members are plain Rust paths.
 message NativeErrorMapping {
+  // Domain error type, e.g. `crate::ContractError`.
   required string rust_type = 1;
+  // Fixed enum variant or constant, converted with `Into` to `rust_type`.
   required string value = 2;
 }
 
 // Descriptor identity and an existing generated wire enum.
 message NativeWireEnum {
+  // Fully-qualified descriptor name, including its leading dot.
   required string source = 1;
+  // Rust path to the corresponding wire enum.
   required string rust_type = 2;
 }
 
@@ -114,7 +118,9 @@ message NativeSelectorVariant {
 
 // Explicit compatibility normalization, never inferred from names.
 message NativeNormalization {
+  // Descriptor value name in this source enum.
   required string source = 1;
+  // Canonical native variant name.
   required string target = 2;
 }
 
@@ -224,6 +230,8 @@ message NativeBorrowedAdapter {
 
 // Declared process-local object-safe capability. Never a wire field.
 message NativeCapabilityPort {
+  // Manifest-local port name.
   required string name = 1;
+  // Plain path to an existing object-safe Rust trait.
   required string rust_trait = 2;
 }

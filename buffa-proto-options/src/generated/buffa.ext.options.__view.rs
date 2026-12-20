@@ -2673,8 +2673,12 @@ const _: () = {
 /// Fixed domain error construction. Both members are plain Rust paths.
 #[derive(Clone, Debug, Default)]
 pub struct NativeErrorMappingView<'a> {
+    /// Domain error type, e.g. `crate::ContractError`.
+    ///
     /// Field 1: `rust_type`
     pub rust_type: &'a str,
+    /// Fixed enum variant or constant, converted with `Into` to `rust_type`.
+    ///
     /// Field 2: `value`
     pub value: &'a str,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
@@ -2923,11 +2927,15 @@ impl NativeErrorMappingOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Domain error type, e.g. `crate::ContractError`.
+    ///
     /// Field 1: `rust_type`
     #[must_use]
     pub fn rust_type(&self) -> &'_ str {
         self.0.reborrow().rust_type
     }
+    /// Fixed enum variant or constant, converted with `Into` to `rust_type`.
+    ///
     /// Field 2: `value`
     #[must_use]
     pub fn value(&self) -> &'_ str {
@@ -3071,8 +3079,12 @@ const _: () = {
 /// Descriptor identity and an existing generated wire enum.
 #[derive(Clone, Debug, Default)]
 pub struct NativeWireEnumView<'a> {
+    /// Fully-qualified descriptor name, including its leading dot.
+    ///
     /// Field 1: `source`
     pub source: &'a str,
+    /// Rust path to the corresponding wire enum.
+    ///
     /// Field 2: `rust_type`
     pub rust_type: &'a str,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
@@ -3319,11 +3331,15 @@ impl NativeWireEnumOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Fully-qualified descriptor name, including its leading dot.
+    ///
     /// Field 1: `source`
     #[must_use]
     pub fn source(&self) -> &'_ str {
         self.0.reborrow().source
     }
+    /// Rust path to the corresponding wire enum.
+    ///
     /// Field 2: `rust_type`
     #[must_use]
     pub fn rust_type(&self) -> &'_ str {
@@ -3936,8 +3952,12 @@ const _: () = {
 /// Explicit compatibility normalization, never inferred from names.
 #[derive(Clone, Debug, Default)]
 pub struct NativeNormalizationView<'a> {
+    /// Descriptor value name in this source enum.
+    ///
     /// Field 1: `source`
     pub source: &'a str,
+    /// Canonical native variant name.
+    ///
     /// Field 2: `target`
     pub target: &'a str,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
@@ -4192,11 +4212,15 @@ impl NativeNormalizationOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Descriptor value name in this source enum.
+    ///
     /// Field 1: `source`
     #[must_use]
     pub fn source(&self) -> &'_ str {
         self.0.reborrow().source
     }
+    /// Canonical native variant name.
+    ///
     /// Field 2: `target`
     #[must_use]
     pub fn target(&self) -> &'_ str {
@@ -9633,8 +9657,12 @@ const _: () = {
 /// Declared process-local object-safe capability. Never a wire field.
 #[derive(Clone, Debug, Default)]
 pub struct NativeCapabilityPortView<'a> {
+    /// Manifest-local port name.
+    ///
     /// Field 1: `name`
     pub name: &'a str,
+    /// Plain path to an existing object-safe Rust trait.
+    ///
     /// Field 2: `rust_trait`
     pub rust_trait: &'a str,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
@@ -9889,11 +9917,15 @@ impl NativeCapabilityPortOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
+    /// Manifest-local port name.
+    ///
     /// Field 1: `name`
     #[must_use]
     pub fn name(&self) -> &'_ str {
         self.0.reborrow().name
     }
+    /// Plain path to an existing object-safe Rust trait.
+    ///
     /// Field 2: `rust_trait`
     #[must_use]
     pub fn rust_trait(&self) -> &'_ str {

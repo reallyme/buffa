@@ -102,39 +102,6 @@ impl TryFrom<&pb::NativeAdapters> for AdapterConfig {
     }
 }
 
-impl TryFrom<&pb::NativeWireEnum> for WireEnum {
-    type Error = AdapterError;
-    fn try_from(v: &pb::NativeWireEnum) -> Result<Self, Self::Error> {
-        known!(v);
-        Ok(Self {
-            source: v.source.clone(),
-            rust_type: v.rust_type.clone(),
-        })
-    }
-}
-
-impl TryFrom<&pb::NativeErrorMapping> for ErrorMapping {
-    type Error = AdapterError;
-    fn try_from(v: &pb::NativeErrorMapping) -> Result<Self, Self::Error> {
-        known!(v);
-        Ok(Self {
-            rust_type: v.rust_type.clone(),
-            value: v.value.clone(),
-        })
-    }
-}
-
-impl TryFrom<&pb::NativeNormalization> for Normalization {
-    type Error = AdapterError;
-    fn try_from(v: &pb::NativeNormalization) -> Result<Self, Self::Error> {
-        known!(v);
-        Ok(Self {
-            source: v.source.clone(),
-            target: v.target.clone(),
-        })
-    }
-}
-
 impl TryFrom<&pb::NativeSelectorVariant> for SelectorVariant {
     type Error = AdapterError;
     fn try_from(v: &pb::NativeSelectorVariant) -> Result<Self, Self::Error> {
@@ -353,17 +320,6 @@ impl TryFrom<&pb::NativeBorrowedAdapter> for BorrowedAdapter {
                 .iter()
                 .map(PayloadVariant::try_from)
                 .collect::<Result<_, _>>()?,
-        })
-    }
-}
-
-impl TryFrom<&pb::NativeCapabilityPort> for CapabilityPort {
-    type Error = AdapterError;
-    fn try_from(v: &pb::NativeCapabilityPort) -> Result<Self, Self::Error> {
-        known!(v);
-        Ok(Self {
-            name: v.name.clone(),
-            rust_trait: v.rust_trait.clone(),
         })
     }
 }

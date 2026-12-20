@@ -2276,6 +2276,8 @@ pub const __NATIVE_ADAPTERS_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::b
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeErrorMapping {
+    /// Domain error type, e.g. `crate::ContractError`.
+    ///
     /// Field 1: `rust_type`
     #[cfg_attr(
         feature = "json",
@@ -2287,6 +2289,8 @@ pub struct NativeErrorMapping {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub rust_type: ::buffa::alloc::string::String,
+    /// Fixed enum variant or constant, converted with `Into` to `rust_type`.
+    ///
     /// Field 2: `value`
     #[cfg_attr(
         feature = "json",
@@ -2560,6 +2564,8 @@ pub const __NATIVE_ERROR_MAPPING_TEXT_ANY: ::buffa::type_registry::TextAnyEntry 
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeWireEnum {
+    /// Fully-qualified descriptor name, including its leading dot.
+    ///
     /// Field 1: `source`
     #[cfg_attr(
         feature = "json",
@@ -2567,6 +2573,8 @@ pub struct NativeWireEnum {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub source: ::buffa::alloc::string::String,
+    /// Rust path to the corresponding wire enum.
+    ///
     /// Field 2: `rust_type`
     #[cfg_attr(
         feature = "json",
@@ -3216,6 +3224,8 @@ pub const __NATIVE_SELECTOR_VARIANT_TEXT_ANY: ::buffa::type_registry::TextAnyEnt
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeNormalization {
+    /// Descriptor value name in this source enum.
+    ///
     /// Field 1: `source`
     #[cfg_attr(
         feature = "json",
@@ -3223,6 +3233,8 @@ pub struct NativeNormalization {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub source: ::buffa::alloc::string::String,
+    /// Canonical native variant name.
+    ///
     /// Field 2: `target`
     #[cfg_attr(
         feature = "json",
@@ -7528,6 +7540,8 @@ pub const __NATIVE_BORROWED_ADAPTER_TEXT_ANY: ::buffa::type_registry::TextAnyEnt
 #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct NativeCapabilityPort {
+    /// Manifest-local port name.
+    ///
     /// Field 1: `name`
     #[cfg_attr(
         feature = "json",
@@ -7535,6 +7549,8 @@ pub struct NativeCapabilityPort {
     )]
     #[cfg_attr(feature = "json", serde(default))]
     pub name: ::buffa::alloc::string::String,
+    /// Plain path to an existing object-safe Rust trait.
+    ///
     /// Field 2: `rust_trait`
     #[cfg_attr(
         feature = "json",

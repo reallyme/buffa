@@ -6,6 +6,10 @@ use serde::Deserialize;
 
 use super::{AdapterError, ErrorReason};
 
+// The wire options accept ProtoJSON. The bounded local manifest instead
+// requires every field and rejects unknown names and aliases.
+include!("generated/manifest.rs");
+
 /// Maximum encoded size of an adapter manifest (1 MiB).
 pub const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
 
@@ -67,26 +71,6 @@ impl AdapterConfig {
     }
 }
 
-/// Domain error construction using paths only, never expressions or messages.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ErrorMapping {
-    /// Domain error type, e.g. `crate::ContractError`.
-    pub rust_type: String,
-    /// Fixed enum variant or constant, converted with `Into` to `rust_type`.
-    pub value: String,
-}
-
-/// Descriptor enum and its already-generated Rust wire type.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct WireEnum {
-    /// Fully-qualified descriptor name, including its leading dot.
-    pub source: String,
-    /// Rust path to the corresponding wire enum.
-    pub rust_type: String,
-}
-
 /// A nonzero canonical selector case.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -100,16 +84,6 @@ pub struct SelectorVariant {
     pub aliases: Vec<String>,
     /// Optional external protocol identity, distinct from the protobuf number.
     pub identifier: Option<i64>,
-}
-
-/// Explicit normalization of a legacy value to an existing canonical case.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Normalization {
-    /// Descriptor value name in this source enum.
-    pub source: String,
-    /// Canonical native variant name.
-    pub target: String,
 }
 
 /// Additional legacy wire enum accepted by a closed selector.
@@ -303,14 +277,4 @@ pub struct BorrowedAdapter {
     pub source: BorrowedSource,
     /// Complete case and (for a oneof) payload-field coverage.
     pub variants: Vec<PayloadVariant>,
-}
-
-/// Process-local capability supplied by the application, never serialized.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CapabilityPort {
-    /// Manifest-local port name.
-    pub name: String,
-    /// Plain path to an existing object-safe Rust trait.
-    pub rust_trait: String,
 }

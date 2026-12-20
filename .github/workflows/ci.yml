@@ -540,7 +540,7 @@ jobs:
 
       - name: Check for differences
         run: |
-          if ! git diff --exit-code buffa-descriptor/src/generated/ buffa-types/src/generated/ buffa-types/src/sensitive/generated/ buffa-proto-options/src/generated/; then
+          if ! git diff --exit-code buffa-descriptor/src/generated/ buffa-types/src/generated/ buffa-types/src/sensitive/generated/ buffa-proto-options/src/generated/ buffa-codegen/src/adapters/generated/; then
             echo "::error::Checked-in generated code is stale. Run 'task gen-wkt-types', 'task gen-option-types' and/or regenerate bootstrap types, then commit."
             exit 1
           fi
