@@ -18,9 +18,9 @@ arbitrary = []
 [dependencies]
 arbitrary = { version = "1.5.0", features = ["derive"] }
 libfuzzer-sys = "0.4.13"
-buffa = { package = "reallyme-buffa", path = "../buffa", version = "=0.1.5", features = ["json", "text", "zeroize", "arbitrary"] }
-buffa-types = { package = "reallyme-buffa-types", path = "../buffa-types", version = "=0.1.5", features = ["json", "sensitive", "arbitrary"] }
-buffa-descriptor = { package = "reallyme-buffa-descriptor", path = "../buffa-descriptor", version = "=0.1.5", features = ["reflect", "json", "text"] }
+buffa = { package = "reallyme-buffa", path = "../buffa", version = "=0.1.6", features = ["json", "text", "zeroize", "arbitrary"] }
+buffa-types = { package = "reallyme-buffa-types", path = "../buffa-types", version = "=0.1.6", features = ["json", "sensitive", "arbitrary"] }
+buffa-descriptor = { package = "reallyme-buffa-descriptor", path = "../buffa-descriptor", version = "=0.1.6", features = ["reflect", "json", "text"] }
 buffa-yaml = { path = "../buffa-yaml" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.154"
@@ -32,7 +32,7 @@ test = false
 doc = false
 
 [build-dependencies]
-buffa-build = { package = "reallyme-buffa-build", path = "../buffa-build", version = "=0.1.5" }
+buffa-build = { package = "reallyme-buffa-build", path = "../buffa-build", version = "=0.1.6" }
 
 [[bin]]
 name = "decode_proto3"

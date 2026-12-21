@@ -16,6 +16,8 @@ The fork has an independent version line. Compatible fixes can be released as 0.
 
 **0.1.5** adds generated-message JSON and YAML resource-limit enforcement (`DecodeOptions::decode_json_from_slice` / `decode_json_from_str`, `JsonParseOptions::{element_memory_limit, recursion_limit}`, `buffa::json::{is_element_memory_limit_error, is_recursion_limit_error}`, and `buffa-yaml` document-wide alias-bomb budgeting), with full guarded/sensitive parity, RAII zeroize wiping across temporary JSON/extension/`Any`/WKT buffers, `$serde_json::private::Number` rejection in maps, and `MapStorage::ENTRY_FOOTPRINT` accounting.
 
+**0.1.6** eliminates panicking slice indexing in generated binary/view/reflection code and `buffa::map_codec`, adds bounded two-pass guarded JSON encoding helpers (`buffa::json::{encode_guarded_json, encode_guarded_json_array, encode_guarded_json_object, GuardedJsonMessage, JsonEncodeError, Zeroizing}`), projects strict native adapter manifest records and conversions directly from `buffa/ext/options.proto` descriptors with tightened scope/descriptor/path validation, initializes `no_std` global JSON parse options atomically via `OnceBox::get_or_init`, and fixes single-feature rustdoc builds.
+
 ## Packages and Rust names
 
 | Registry package | Dependency alias / Rust library |
@@ -30,7 +32,7 @@ The fork has an independent version line. Compatible fixes can be released as 0.
 | `reallyme-protoc-gen-buffa` | binary `protoc-gen-reallyme-buffa` |
 | `reallyme-protoc-gen-buffa-packaging` | binary `protoc-gen-reallyme-buffa-packaging` |
 
-The source directories and protobuf package names are unchanged. Generated Rust still refers to `::buffa`, `::buffa_types` and `::buffa_descriptor`. All published internal dependencies select the ReallyMe packages at exactly 0.1.5. The test, YAML and reference example crates remain unpublished.
+The source directories and protobuf package names are unchanged. Generated Rust still refers to `::buffa`, `::buffa_types` and `::buffa_descriptor`. All published internal dependencies select the ReallyMe packages at exactly 0.1.6. The test, YAML and reference example crates remain unpublished.
 
 ## Consumer migration
 
@@ -38,12 +40,12 @@ Change the workspace dependencies and regenerate every schema with this generato
 
 ```toml
 [workspace.dependencies]
-buffa = { package = "reallyme-buffa", version = "=0.1.5" }
-buffa-types = { package = "reallyme-buffa-types", version = "=0.1.5" }
-buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "=0.1.5" }
-buffa-proto-options = { package = "reallyme-buffa-proto-options", version = "=0.1.5" }
-buffa-build = { package = "reallyme-buffa-build", version = "=0.1.5" }
-buffa-remote-derive = { package = "reallyme-buffa-remote-derive", version = "=0.1.5" }
+buffa = { package = "reallyme-buffa", version = "=0.1.6" }
+buffa-types = { package = "reallyme-buffa-types", version = "=0.1.6" }
+buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "=0.1.6" }
+buffa-proto-options = { package = "reallyme-buffa-proto-options", version = "=0.1.6" }
+buffa-build = { package = "reallyme-buffa-build", version = "=0.1.6" }
+buffa-remote-derive = { package = "reallyme-buffa-remote-derive", version = "=0.1.6" }
 ```
 
 Add only the crates and features that the application uses. For guarded fields, enable `buffa/zeroize`; the guarded WKT family needs `buffa-types/sensitive`. JSON and reflection features remain explicit. Preserve any `default-features = false` needed for `no_std`.
@@ -53,13 +55,13 @@ Use the ReallyMe package family consistently across generated proto crates and t
 Install both tools from the same release:
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.5' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.5' --locked
+cargo install reallyme-protoc-gen-buffa --version '=0.1.6' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.6' --locked
 protoc-gen-reallyme-buffa --version
 protoc-gen-reallyme-buffa-packaging --version
 ```
 
-The expected outputs are `protoc-gen-reallyme-buffa 0.1.5` and `protoc-gen-reallyme-buffa-packaging 0.1.5`. A generation guard should require these exact names and versions. The binaries can coexist with the upstream binaries.
+The expected outputs are `protoc-gen-reallyme-buffa 0.1.6` and `protoc-gen-reallyme-buffa-packaging 0.1.6`. A generation guard should require these exact names and versions. The binaries can coexist with the upstream binaries.
 
 ```yaml
 version: v2

@@ -12,7 +12,7 @@ Please do **not** open public GitHub issues for undisclosed security vulnerabili
 
 When reporting a vulnerability, please include:
 
-- The affected crate(s) and version(s) (e.g., `reallyme-buffa 0.1.5`)
+- The affected crate(s) and version(s) (e.g., `reallyme-buffa 0.1.6`)
 - The enabled Cargo features (e.g., `zeroize`, `json`, `text`, `views`, `reflect`)
 - A minimal reproduction case or proof-of-concept input
 - Impact assessment (e.g., secret retention in memory, redaction leak, DoS / stack overflow / unbounded allocation, code injection)

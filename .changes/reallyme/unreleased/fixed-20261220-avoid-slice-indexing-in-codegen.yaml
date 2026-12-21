@@ -1,3 +1,0 @@
-kind: Fixed
-body: Replace panicking slice indexing (`&buf.chunk()[..len]`, `&[][..]`, `&self.<bytes>[..]`, `&#literal[..]`, and `&buf.chunk()[..entry_len]`) in generated binary/view/reflection code and `buffa::map_codec` with single-lookup checked `.get(..len)` and `.as_slice()` / `AsRef::<[u8]>::as_ref`, eliminating redundant `Buf::chunk()` calls and `clippy::indexing_slicing` findings in downstream generated code.
-time: 2026-12-20T21:20:00.000000+00:00

@@ -6,8 +6,8 @@ edition = "2021"
 publish = false
 
 [dependencies]
-buffa = { package = "reallyme-buffa", path = "../../buffa", version = "=0.1.5", features = ["text"] }
-buffa-types = { package = "reallyme-buffa-types", path = "../../buffa-types", version = "=0.1.5" }
+buffa = { package = "reallyme-buffa", path = "../../buffa", version = "=0.1.6", features = ["text"] }
+buffa-types = { package = "reallyme-buffa-types", path = "../../buffa-types", version = "=0.1.6" }
 
 [build-dependencies]
-buffa-build = { package = "reallyme-buffa-build", path = "../../buffa-build", version = "=0.1.5" }
+buffa-build = { package = "reallyme-buffa-build", path = "../../buffa-build", version = "=0.1.6" }
