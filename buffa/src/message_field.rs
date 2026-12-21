@@ -39,7 +39,7 @@ use core::ops::{Deref, DerefMut};
 /// }
 /// ```
 ///
-/// In `std`-only environments [`std::sync::OnceLock`] is also available and
+/// In `std`-only environments `std::sync::OnceLock` is also available and
 /// avoids the `alloc::boxed::Box` wrapping:
 ///
 /// ```rust,ignore

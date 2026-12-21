@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Optional impls for the trait families outside buffa's binary codec.
 //!
 //! A family is selected with a bare `#[buffa(<name>)]` key and its impl is
@@ -12,18 +13,18 @@ use crate::remote_field::RemoteField;
 
 /// Which optional impls a newtype asked for.
 #[derive(Default)]
-pub struct Flags {
+pub(crate) struct Flags {
     /// The span of the `arbitrary` key, when the newtype carries
     /// `#[buffa(arbitrary)]` — see [`arbitrary`].
-    pub arbitrary: Option<Span>,
+    pub(crate) arbitrary: Option<Span>,
     /// The span of the `serde` key, when the newtype carries
     /// `#[buffa(serde)]` — see [`serde`].
-    pub serde: Option<Span>,
+    pub(crate) serde: Option<Span>,
 }
 
 /// The JSON form the `serde` impls give a newtype, chosen per family.
 #[derive(Clone, Copy)]
-pub enum SerdeForm {
+pub(crate) enum SerdeForm {
     /// A JSON string, for the string family.
     String,
     /// A base64 JSON string, for the bytes family.
@@ -41,7 +42,7 @@ pub enum SerdeForm {
 ///
 /// The wrapped form bounds each impl on the field type's own serde impl. So
 /// the binary codec can use the newtype when that bound does not hold.
-pub fn serde(remote: &RemoteField, form: SerdeForm) -> TokenStream {
+pub(crate) fn serde(remote: &RemoteField, form: SerdeForm) -> TokenStream {
     let Some(span) = remote.flags.serde else {
         return quote! {};
     };
@@ -200,7 +201,7 @@ fn string_only_deserialize(
 /// Whether the impl overrides `arbitrary_take_rest`, chosen per family so
 /// the newtype consumes input as the representation it replaces does.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum TakeRest {
+pub(crate) enum TakeRest {
     /// Forward to the seed's. `String`, `Vec<u8>`, `Vec<T>` and `Vec<(K, V)>`
     /// override `arbitrary_take_rest` to run to the end of the input, where
     /// the trait default stops short.
@@ -233,7 +234,7 @@ pub enum TakeRest {
 /// `try_size_hint`, and a plain forward to the pointee's `size_hint` swallows
 /// that error at each box and walks a recursive message's other fields again
 /// at every level.
-pub fn arbitrary(
+pub(crate) fn arbitrary(
     remote: &RemoteField,
     seed: &TokenStream,
     build: &TokenStream,

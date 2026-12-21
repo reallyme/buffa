@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Import management for generated code.
 //!
 //! Prelude types like `Option` are always emitted as fully-qualified paths
@@ -56,29 +57,41 @@ use quote::quote;
 pub(crate) struct ImportResolver;
 
 impl ImportResolver {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self
     }
 
     // ── Prelude type tokens ─────────────────────────────────────────────
 
-    pub fn option_at(&self, ctx: &crate::context::CodeGenContext, nesting: usize) -> TokenStream {
+    pub(crate) fn option_at(
+        &self,
+        ctx: &crate::context::CodeGenContext,
+        nesting: usize,
+    ) -> TokenStream {
         ctx.root_runtime_path(OPTION_PATH, nesting)
     }
 
     // ── Alloc types (no_std-safe via ::buffa::alloc) ─────────────────────
 
-    pub fn string_at(&self, ctx: &crate::context::CodeGenContext, nesting: usize) -> TokenStream {
+    pub(crate) fn string_at(
+        &self,
+        ctx: &crate::context::CodeGenContext,
+        nesting: usize,
+    ) -> TokenStream {
         ctx.root_runtime_path(STRING_PATH, nesting)
     }
 
-    pub fn vec_at(&self, ctx: &crate::context::CodeGenContext, nesting: usize) -> TokenStream {
+    pub(crate) fn vec_at(
+        &self,
+        ctx: &crate::context::CodeGenContext,
+        nesting: usize,
+    ) -> TokenStream {
         ctx.root_runtime_path(VEC_PATH, nesting)
     }
 
     // ── Buffa runtime types ──────────────────────────────────────────────
 
-    pub fn message_field_at(
+    pub(crate) fn message_field_at(
         &self,
         ctx: &crate::context::CodeGenContext,
         nesting: usize,
@@ -86,7 +99,7 @@ impl ImportResolver {
         ctx.root_runtime_path(MESSAGE_FIELD_PATH, nesting)
     }
 
-    pub fn enum_value_at(
+    pub(crate) fn enum_value_at(
         &self,
         ctx: &crate::context::CodeGenContext,
         nesting: usize,
@@ -94,7 +107,11 @@ impl ImportResolver {
         ctx.root_runtime_path(ENUM_VALUE_PATH, nesting)
     }
 
-    pub fn hashmap_at(&self, ctx: &crate::context::CodeGenContext, nesting: usize) -> TokenStream {
+    pub(crate) fn hashmap_at(
+        &self,
+        ctx: &crate::context::CodeGenContext,
+        nesting: usize,
+    ) -> TokenStream {
         ctx.root_runtime_path(HASHMAP_PATH, nesting)
     }
 }
@@ -222,7 +239,7 @@ impl RootImports {
     /// proto-type paths then walk the alias ladder in sorted order — bare
     /// leaf name, parent-module qualification, fully qualified — making the
     /// result independent of the order paths were requested in.
-    pub fn assign(collected: &BTreeSet<String>, occupied: &BTreeSet<String>) -> Self {
+    pub(crate) fn assign(collected: &BTreeSet<String>, occupied: &BTreeSet<String>) -> Self {
         let mut imports = RootImports {
             resolved: BTreeMap::new(),
             bindings: BTreeMap::new(),
@@ -310,14 +327,14 @@ impl RootImports {
     }
 
     /// The short form assigned to `path`, if any.
-    pub fn resolve(&self, path: &str) -> Option<&str> {
+    pub(crate) fn resolve(&self, path: &str) -> Option<&str> {
         self.resolved.get(path).map(String::as_str)
     }
 
     /// Emit the `use` block backing the assigned short names, in
     /// deterministic (alphabetical-by-short-name) order. Every binding was
     /// recorded from a collected use site, so `unused_imports` cannot fire.
-    pub fn use_items(&self) -> TokenStream {
+    pub(crate) fn use_items(&self) -> TokenStream {
         let mut out = TokenStream::new();
         for target in self.bindings.values() {
             let path = rust_path_to_tokens(target);

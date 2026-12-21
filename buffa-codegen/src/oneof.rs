@@ -488,7 +488,7 @@ fn collect_variant_info(
 /// `Deserialize` impl that handles oneof fields inline (`generate_custom_deserialize`
 /// in `message.rs`), so the oneof enum only needs `Serialize`.
 #[allow(clippy::too_many_arguments)]
-pub fn generate_oneof_enum(
+pub(crate) fn generate_oneof_enum(
     ctx: &CodeGenContext,
     msg: &DescriptorProto,
     idx: usize,

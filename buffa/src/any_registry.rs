@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Type registry for `google.protobuf.Any` proto3 JSON serialization.
 //!
 //! Proto3 JSON encoding of `Any` requires knowing how to serialize and
@@ -20,11 +21,13 @@ use hashbrown::HashMap;
 
 /// JSON-specific registry entry for proto3 JSON ↔ `Any` conversion.
 ///
-/// Text-format conversion lives in a separate [`TextAnyEntry`] — the two
+/// Text-format conversion lives in a separate `TextAnyEntry`. The two
 /// entry types are per-feature split so `json` and `text` are independently
 /// enableable.
-///
-/// [`TextAnyEntry`]: crate::type_registry::TextAnyEntry
+#[cfg_attr(
+    feature = "text",
+    doc = "\nSee [`crate::type_registry::TextAnyEntry`]."
+)]
 pub struct JsonAnyEntry {
     /// The full type URL (e.g. `"type.googleapis.com/google.protobuf.Duration"`).
     ///

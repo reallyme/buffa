@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::DeriveInput;
@@ -5,7 +6,7 @@ use syn::DeriveInput;
 use crate::forwarders;
 use crate::remote_field::{self, RemoteField};
 
-pub fn derive(input: DeriveInput) -> syn::Result<TokenStream> {
+pub(crate) fn derive(input: DeriveInput) -> syn::Result<TokenStream> {
     let remote = remote_field::parse(&input)?;
     let RemoteField {
         ident,

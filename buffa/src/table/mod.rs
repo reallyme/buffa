@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Table-driven message codec: the runtime behind the table codec strategy of
 //! code generation.
 //!
@@ -323,7 +324,7 @@ macro_rules! define_kind {
             use super::*;
 
             $(
-                #[doc = concat!("The type-level name of [`Kind::", stringify!($name), "`](super::Kind::", stringify!($name), ").")]
+                #[doc = concat!("The type-level name of [`Kind::", stringify!($name), "`].")]
                 pub struct $name;
                 impl KindMarker for $name { const KIND: Kind = Kind::$name; }
                 define_kind!(@slot $name $fam $ty $card);

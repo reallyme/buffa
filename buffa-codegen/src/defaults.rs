@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Parsing of proto `default_value` strings into Rust expression `TokenStream`s.
 
 use crate::generated::descriptor::FieldDescriptorProto;
@@ -17,7 +18,7 @@ use crate::CodeGenError;
 ///
 /// Returns an error if the default value cannot be parsed for the field's type,
 /// or if the enum variant lookup fails.
-pub fn parse_default_value(
+pub(crate) fn parse_default_value(
     field: &FieldDescriptorProto,
     ctx: &CodeGenContext,
     current_package: &str,
@@ -170,7 +171,7 @@ pub fn parse_default_value(
 /// first declared value is unknown; an opened extern required enum field
 /// falls back to the wire-zero default (consistently across all surfaces)
 /// unless it carries an explicit `default_value`.
-pub fn open_enum_bare_default_value(
+pub(crate) fn open_enum_bare_default_value(
     field: &FieldDescriptorProto,
     ctx: &CodeGenContext,
     current_package: &str,
@@ -284,7 +285,7 @@ where
 /// # Errors
 ///
 /// Returns an error for invalid escape sequences instead of panicking.
-pub fn unescape_c_escape_string(s: &str) -> Result<Vec<u8>, CodeGenError> {
+pub(crate) fn unescape_c_escape_string(s: &str) -> Result<Vec<u8>, CodeGenError> {
     let src = s.as_bytes();
     let len = src.len();
     let mut dst = Vec::with_capacity(len);

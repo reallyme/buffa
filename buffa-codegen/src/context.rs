@@ -1881,7 +1881,11 @@ pub(crate) struct MessageScope<'a> {
 
 impl<'a> MessageScope<'a> {
     /// Create a child scope for a nested message (increments nesting by 1).
-    pub fn nested(&self, proto_fqn: &'a str, features: &'a ResolvedFeatures) -> MessageScope<'a> {
+    pub(crate) fn nested(
+        &self,
+        proto_fqn: &'a str,
+        features: &'a ResolvedFeatures,
+    ) -> MessageScope<'a> {
         MessageScope {
             ctx: self.ctx,
             current_package: self.current_package,
@@ -1893,7 +1897,7 @@ impl<'a> MessageScope<'a> {
 
     /// Whether this message stores unknown fields. See
     /// [`CodeGenContext::preserve_unknown_fields`].
-    pub fn preserve_unknown_fields(&self) -> bool {
+    pub(crate) fn preserve_unknown_fields(&self) -> bool {
         self.ctx.preserve_unknown_fields(self.proto_fqn)
     }
 
@@ -1903,7 +1907,7 @@ impl<'a> MessageScope<'a> {
     /// Gated on [`CodeGenConfig::generate_json`](crate::CodeGenConfig::generate_json):
     /// with JSON off there is no deserializer to make strict, so every
     /// emission site asking through here agrees without repeating the check.
-    pub fn deny_unknown_json_fields(&self) -> bool {
+    pub(crate) fn deny_unknown_json_fields(&self) -> bool {
         self.ctx.config.generate_json && self.ctx.deny_unknown_json_fields(self.proto_fqn)
     }
 }

@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 
@@ -10,22 +11,22 @@ use crate::forwarders::Flags;
 
 /// The single field a remote-derive newtype wraps, plus the struct's name and
 /// generics.
-pub struct RemoteField {
-    pub ident: syn::Ident,
-    pub generics: syn::Generics,
+pub(crate) struct RemoteField {
+    pub(crate) ident: syn::Ident,
+    pub(crate) generics: syn::Generics,
     /// The wrapped field's actual type — not the type written in the
     /// `#[buffa(remote = ...)]` attribute, which is documentation only and
     /// never read for codegen (see [`parse`]).
-    pub field_ty: syn::Type,
+    pub(crate) field_ty: syn::Type,
     /// `self.0` for a tuple struct, `self.field_name` for a named-field one.
-    pub accessor: TokenStream,
+    pub(crate) accessor: TokenStream,
     /// `Some(name)` for a named-field struct, `None` for a tuple struct —
     /// used to build a `Self { name: value }` vs. `Self(value)` constructor.
-    pub field_name: Option<syn::Ident>,
+    pub(crate) field_name: Option<syn::Ident>,
     /// The optional impls asked for with bare `#[buffa(..)]` keys (see
     /// [`crate::forwarders`]). Every derive honors them, so they are parsed
     /// here rather than per-derive.
-    pub flags: Flags,
+    pub(crate) flags: Flags,
 }
 
 /// Extracts the single field from a tuple or named-field struct, and the
@@ -41,7 +42,7 @@ pub struct RemoteField {
 /// content is not checked against the field.
 ///
 /// Requires the struct to have exactly one field (newtype shape).
-pub fn parse(input: &DeriveInput) -> syn::Result<RemoteField> {
+pub(crate) fn parse(input: &DeriveInput) -> syn::Result<RemoteField> {
     parse_with_overrides(input, &[]).map(|(remote, _)| remote)
 }
 
@@ -53,7 +54,7 @@ pub fn parse(input: &DeriveInput) -> syn::Result<RemoteField> {
 /// through [`overridable_call`]), and enabling an optional hook with no
 /// default at all (`ProtoBytes`'s `as_shared`, where an absent key means the
 /// method is not generated and the trait default applies).
-pub fn parse_with_overrides(
+pub(crate) fn parse_with_overrides(
     input: &DeriveInput,
     allowed_overrides: &[&str],
 ) -> syn::Result<(RemoteField, HashMap<String, syn::Path>)> {
@@ -240,7 +241,7 @@ fn path_text(path: &syn::Path) -> String {
 /// than one type parameter (e.g. a custom hasher parameter) is out of scope;
 /// hand-write the impl in that case. Lifetime and const generics don't count
 /// toward the limit.
-pub fn single_type_param(generics: &syn::Generics) -> syn::Result<syn::Ident> {
+pub(crate) fn single_type_param(generics: &syn::Generics) -> syn::Result<syn::Ident> {
     match type_params(generics).as_slice() {
         [single] => Ok(single.clone()),
         _ => Err(syn::Error::new_spanned(
@@ -252,7 +253,7 @@ pub fn single_type_param(generics: &syn::Generics) -> syn::Result<syn::Ident> {
 
 /// Like [`single_type_param`], but for derives keyed on two type parameters
 /// in declaration order (`MapStorage`'s `Key`, `Value`).
-pub fn two_type_params(generics: &syn::Generics) -> syn::Result<(syn::Ident, syn::Ident)> {
+pub(crate) fn two_type_params(generics: &syn::Generics) -> syn::Result<(syn::Ident, syn::Ident)> {
     match type_params(generics).as_slice() {
         [key, value] => Ok((key.clone(), value.clone())),
         _ => Err(syn::Error::new_spanned(
@@ -276,7 +277,11 @@ fn type_params(generics: &syn::Generics) -> Vec<syn::Ident> {
 
 /// Renders a `<Remote as Trait>::method` fully-qualified call path, for
 /// disambiguating which impl a generated body invokes.
-pub fn qualified_call(field_ty: &syn::Type, trait_path: TokenStream, method: &str) -> TokenStream {
+pub(crate) fn qualified_call(
+    field_ty: &syn::Type,
+    trait_path: TokenStream,
+    method: &str,
+) -> TokenStream {
     let method = syn::Ident::new(method, proc_macro2::Span::call_site());
     quote! { <#field_ty as #trait_path>::#method }
 }
@@ -288,7 +293,7 @@ pub fn qualified_call(field_ty: &syn::Type, trait_path: TokenStream, method: &st
 /// valid as a qualified-path *expression*, so the default has to be assembled
 /// as a `TokenStream` directly rather than round-tripped through `syn::Path`
 /// like the override is.
-pub fn overridable_call(
+pub(crate) fn overridable_call(
     overrides: &HashMap<String, syn::Path>,
     key: &str,
     field_ty: &syn::Type,
@@ -306,7 +311,7 @@ pub fn overridable_call(
 impl RemoteField {
     /// Builds `Self(value)` or `Self { field_name: value }`, matching whichever
     /// shape the wrapped struct uses.
-    pub fn construct(&self, value: TokenStream) -> TokenStream {
+    pub(crate) fn construct(&self, value: TokenStream) -> TokenStream {
         match &self.field_name {
             Some(name) => quote! { Self { #name: #value } },
             None => quote! { Self(#value) },

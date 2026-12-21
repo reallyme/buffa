@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Unified type registry for `Any` expansion and extension brackets — JSON + text.
 //!
 //! `google.protobuf.Any` in both proto3 JSON and textproto needs to know how
@@ -27,11 +28,16 @@
 //!
 //! # Codegen helpers
 //!
-//! [`any_to_json`] / [`any_from_json`] (under `json`) and [`any_encode_text`] /
-//! [`any_merge_text`] (under `text`) are generic function pointers emitted by
-//! codegen into each message's entry consts. They compose
-//! `Message::decode_from_slice` / `encode_to_vec` with the message's own
-//! `Serialize`/`Deserialize` or `TextFormat` impl.
+//! Generated entries compose `Message::decode_from_slice` and `encode_to_vec`
+//! with the message's format-specific implementations.
+#![cfg_attr(
+    feature = "json",
+    doc = "\n* JSON uses [`any_to_json`] and [`any_from_json`]."
+)]
+#![cfg_attr(
+    feature = "text",
+    doc = "\n* Text uses [`any_encode_text`] and [`any_merge_text`]."
+)]
 
 use alloc::boxed::Box;
 
@@ -437,8 +443,7 @@ impl TextExtMap {
 ///
 /// Populate with generated `register_types(&mut reg)` functions, then
 /// install once with [`set_type_registry`]. The JSON half delegates to the
-/// existing [`AnyRegistry`](crate::any_registry::AnyRegistry) and
-/// [`ExtensionRegistry`](crate::extension_registry::ExtensionRegistry) types;
+/// existing `AnyRegistry` and `ExtensionRegistry` types;
 /// the text half uses parallel maps. Both axes' lookup indirection
 /// (`by_name` → `by_number`) is preserved.
 #[derive(Default)]
@@ -532,7 +537,7 @@ impl TypeRegistry {
     /// A registered URL finds its own entry. Any other URL is matched by the
     /// message full name after its last `/`. A string without a `/` is found
     /// only by an exact match, unlike in
-    /// [`json_any_by_url`](Self::json_any_by_url). The entry's `type_url` is
+    /// `json_any_by_url`. The entry's `type_url` is
     /// the registered one, so keep the URL you looked up as the `Any`'s
     /// `type_url`.
     #[cfg(feature = "text")]
@@ -577,23 +582,24 @@ static TEXT_EXT: core::sync::atomic::AtomicPtr<TextExtMap> =
 /// Install the global type registry.
 ///
 /// Decomposes into separate installs per format:
-/// - Under `json`: delegates to the existing [`AnyRegistry`] and
-///   [`ExtensionRegistry`] `AtomicPtr` globals, which generated serde impls
-///   and `Any`'s serde impl consult directly.
-/// - Under `text`: installs parallel text-only maps consulted by
-///   [`TextEncoder::try_write_any_expanded`] / [`TextDecoder::read_any_expansion`]
-///   and the extension bracket methods.
+/// - Under `json`, generated serde implementations and `Any` consult
+///   the existing `AnyRegistry` and `ExtensionRegistry` globals.
+/// - Under `text`, the text encoder and decoder consult parallel maps
+///   for `Any` expansion and extension brackets.
 ///
 /// Call once at startup, before any serialization involving `Any` fields or
 /// extension fields. All halves are leaked (live for the program lifetime);
 /// subsequent calls leak the old allocations — same rationale as the
 /// pre-existing `set_any_registry`: avoids use-after-free races with
 /// concurrent readers.
-///
-/// [`AnyRegistry`]: crate::any_registry::AnyRegistry
-/// [`ExtensionRegistry`]: crate::extension_registry::ExtensionRegistry
-/// [`TextEncoder::try_write_any_expanded`]: crate::text::TextEncoder::try_write_any_expanded
-/// [`TextDecoder::read_any_expansion`]: crate::text::TextDecoder::read_any_expansion
+#[cfg_attr(
+    feature = "json",
+    doc = "\nSee [`crate::any_registry::AnyRegistry`] and [`crate::extension_registry::ExtensionRegistry`]."
+)]
+#[cfg_attr(
+    feature = "text",
+    doc = "\nSee [`crate::text::TextEncoder::try_write_any_expanded`] and [`crate::text::TextDecoder::read_any_expansion`]."
+)]
 pub fn set_type_registry(reg: TypeRegistry) {
     // Destructure once, with each binding cfg'd to match its field. This is
     // the ergonomic form of per-feature field extraction — the binding only

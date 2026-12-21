@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! JSON parse options and bounded guarded JSON output helpers for protobuf JSON.
 //!
 //! When the `std` and `zeroize` features are enabled, this module also exports
@@ -548,7 +549,7 @@ mod std_impl {
     }
 
     #[must_use]
-    pub struct RecursionGuard {
+    pub(crate) struct RecursionGuard {
         scope_id: Option<u64>,
     }
 
@@ -657,18 +658,15 @@ mod global {
     /// }
     /// ```
     pub fn set_global_json_parse_options(opts: &JsonParseOptions) {
-        if OPTS.set(Box::new(*opts)).is_err() {
-            // Already set. OnceBox::set returned our rejected Box (which it
-            // drops internally); the first caller's options remain in effect.
-            // Idempotent re-init with the same options is fine; mismatch is a bug.
-            let existing = OPTS.get().expect("set() returned Err ⇒ get() is Some");
-            debug_assert_eq!(
-                existing, opts,
-                "set_global_json_parse_options called with options that differ from the \
-                 first call. The first call's options remain in effect. \
-                 (existing: {existing:?}, new: {opts:?})"
-            );
-        }
+        // OnceBox returns the winning value even when initializers race. Repeated
+        // setup after initialization needs neither a fresh allocation nor a second lookup.
+        let existing = OPTS.get_or_init(|| Box::new(*opts));
+        debug_assert_eq!(
+            existing, opts,
+            "set_global_json_parse_options called with options that differ from the \
+             first call. The first call's options remain in effect. \
+             (existing: {existing:?}, new: {opts:?})"
+        );
     }
 
     /// Get the currently-active options (global or defaults if never set).
@@ -711,7 +709,7 @@ mod global {
     }
 
     #[must_use]
-    pub struct RecursionGuard {
+    pub(crate) struct RecursionGuard {
         _private: (),
     }
 
@@ -959,9 +957,18 @@ mod tests {
         );
         assert_eq!(*global::get(), JsonParseOptions::default());
 
-        // Phase 2: first set wins, locks in.
+        // Phase 2: independent modules may initialize the same policy concurrently.
         let lenient = JsonParseOptions::new().ignore_unknown_enum_values(true);
-        global::set_global_json_parse_options(&lenient);
+        let start = std::sync::Barrier::new(2);
+        let initialize = || {
+            start.wait();
+            global::set_global_json_parse_options(&lenient);
+            assert_eq!(*global::get(), lenient);
+        };
+        std::thread::scope(|scope| {
+            scope.spawn(initialize);
+            initialize();
+        });
         assert!(global::ignore_unknown_enum_values());
 
         // Phase 3: idempotent re-init with identical options — no panic.

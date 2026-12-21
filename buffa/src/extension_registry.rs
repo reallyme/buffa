@@ -41,11 +41,13 @@ use crate::unknown_fields::{UnknownField, UnknownFields};
 /// decode/encode with the proto3 JSON rules for that type (int64 stringify,
 /// bytes base64, message-as-object, etc.).
 ///
-/// Text-format conversion lives in a separate [`TextExtEntry`] — the two
+/// Text-format conversion lives in a separate `TextExtEntry`. The two
 /// entry types are per-feature split so `json` and `text` are independently
 /// enableable.
-///
-/// [`TextExtEntry`]: crate::type_registry::TextExtEntry
+#[cfg_attr(
+    feature = "text",
+    doc = "\nSee [`crate::type_registry::TextExtEntry`]."
+)]
 pub struct JsonExtEntry {
     /// Field number on the extendee.
     pub number: u32,

@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Derive macros that implement buffa's pluggable owned-type traits for a
 //! newtype wrapping a **foreign** ("remote") type.
 //!
@@ -366,6 +367,8 @@
 //! reading the field declaration, the same role `serde`'s `remote` attribute
 //! plays. The value still has to parse as a type, so a typo is caught even
 //! though its content isn't otherwise used.
+
+#![deny(unreachable_pub)]
 
 use proc_macro::TokenStream;
 use syn::{parse_macro_input, DeriveInput};

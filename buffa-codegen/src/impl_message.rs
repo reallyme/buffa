@@ -394,7 +394,7 @@ pub(crate) fn message_name_impl(
 /// unknown fields into `self.__buffa_unknown_fields` and both `compute_size` and
 /// `write_to` include them.
 #[allow(clippy::too_many_arguments)]
-pub fn generate_message_impl(
+pub(crate) fn generate_message_impl(
     ctx: &CodeGenContext,
     msg: &DescriptorProto,
     preserve_unknown_fields: bool,

@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Source code comment extraction from protobuf descriptors.
 //!
 //! Protobuf stores source comments in `SourceCodeInfo`, attached to each
@@ -41,7 +42,7 @@ const ENUM_VALUE: i32 = 2;
 /// enums, enum values, and oneofs. FQNs use the same dotted form as `proto_fqn`
 /// throughout codegen (no leading dot), e.g. `"example.v1.Person"`,
 /// `"example.v1.Person.name"`.
-pub fn fqn_comments(file: &FileDescriptorProto) -> HashMap<String, String> {
+pub(crate) fn fqn_comments(file: &FileDescriptorProto) -> HashMap<String, String> {
     let path_map = build_path_map(file);
     if path_map.is_empty() {
         return HashMap::new();

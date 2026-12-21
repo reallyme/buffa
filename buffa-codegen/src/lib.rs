@@ -21,6 +21,8 @@
 //!
 //! All of that is handled upstream (by protoc, buf, or a future parser).
 
+#![deny(unreachable_pub)]
+
 pub mod adapters;
 pub(crate) mod comments;
 pub mod context;

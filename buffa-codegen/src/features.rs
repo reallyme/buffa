@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Edition feature resolution for code generation.
 //!
 //! The shared core (file/message/enum/oneof feature resolution) lives in
@@ -12,7 +13,7 @@
 //! That overlay needs [`CodeGenContext::is_enum_closed`], which is built
 //! during codegen and not available to the runtime pool.
 
-pub use buffa_descriptor::features::*;
+pub(crate) use buffa_descriptor::features::*;
 
 use crate::context::CodeGenContext;
 use crate::generated::descriptor::field_descriptor_proto::Type;
@@ -41,7 +42,7 @@ use crate::generated::descriptor::{DescriptorProto, FieldDescriptorProto};
 /// honored (the only value the pass injects); any other stray field-level
 /// `enum_type` from a foreign descriptor set is ignored by the overlay,
 /// preserving the referenced enum's semantics.
-pub fn resolve_field(
+pub(crate) fn resolve_field(
     ctx: &CodeGenContext,
     field: &FieldDescriptorProto,
     parent: &ResolvedFeatures,

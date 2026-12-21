@@ -3,19 +3,19 @@
 #[cfg(feature = "zeroize")]
 pub use guarded::Erasing;
 #[cfg(not(feature = "zeroize"))]
-pub use plain::Erasing;
+pub(crate) use plain::Erasing;
 
 // The ordinary codec retains a move-only slot with no destructor or unsafe
 // storage access. The optimizer can remove this wrapper entirely.
 #[cfg(not(feature = "zeroize"))]
 mod plain {
     use core::ops::{Deref, DerefMut};
-    pub struct Erasing<T>(T);
+    pub(crate) struct Erasing<T>(T);
     impl<T> Erasing<T> {
-        pub fn new(value: T, _erase: fn(&mut T)) -> Self {
+        pub(crate) fn new(value: T, _erase: fn(&mut T)) -> Self {
             Self(value)
         }
-        pub fn into_inner(self) -> T {
+        pub(crate) fn into_inner(self) -> T {
             self.0
         }
     }

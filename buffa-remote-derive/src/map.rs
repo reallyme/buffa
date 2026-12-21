@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{parse_quote, DeriveInput};
@@ -5,7 +6,7 @@ use syn::{parse_quote, DeriveInput};
 use crate::forwarders;
 use crate::remote_field::{self, RemoteField};
 
-pub fn derive(input: DeriveInput) -> syn::Result<TokenStream> {
+pub(crate) fn derive(input: DeriveInput) -> syn::Result<TokenStream> {
     let (remote, overrides) =
         remote_field::parse_with_overrides(&input, &["len", "insert", "clear", "iter"])?;
     let RemoteField {

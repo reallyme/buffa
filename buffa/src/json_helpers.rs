@@ -3473,7 +3473,7 @@ where
 ///
 /// Used by `repeated_closed_enum` and `map_closed_enum` serialize functions
 /// where elements need proto JSON encoding (name string, not integer).
-pub(crate) struct EnumProtoNameRef<'a, E: crate::Enumeration>(pub &'a E);
+pub(crate) struct EnumProtoNameRef<'a, E: crate::Enumeration>(&'a E);
 
 impl<E: crate::Enumeration> serde::Serialize for EnumProtoNameRef<'_, E> {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {

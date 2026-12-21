@@ -636,7 +636,7 @@ impl<'a> TextDecoder<'a> {
     /// Consume `{` or `<`, run `f` over the body, then consume the close.
     ///
     /// Closure-taking counterpart to [`merge_message`](Self::merge_message) —
-    /// same rationale as [`TextEncoder::write_map_entry`]. Generated
+    /// same rationale as [`crate::text::TextEncoder::write_map_entry`]. Generated
     /// `map<K, V>` decode captures `&mut Option<K>` / `&mut Option<V>` and
     /// dispatches on `"key"` / `"value"` inside the closure without naming a
     /// concrete entry type.

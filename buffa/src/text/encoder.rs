@@ -1,3 +1,4 @@
+// Modified by ReallyMe Technologies Limited.
 //! Textproto encoder.
 //!
 //! A thin wrapper around a [`core::fmt::Write`] sink that emits fields in
@@ -210,10 +211,10 @@ impl<'a> TextEncoder<'a> {
         self.write_map_entry(|enc| msg.encode_text(enc))
     }
 
-    /// Write a `{ ... }` block via a closure instead of a [`TextFormat`] impl.
+    /// Write a `{ ... }` block via a closure instead of a [`crate::text::TextFormat`] impl.
     ///
     /// Exists so generated map-entry encoding doesn't need a full
-    /// [`Message`](crate::Message) type per `map<K, V>` field. [`TextFormat`]
+    /// [`Message`](crate::Message) type per `map<K, V>` field. [`crate::text::TextFormat`]
     /// has a `Message` supertrait bound, and `Message` requires `Default +
     /// 'static + Clone + PartialEq + Send + Sync` — bounds that a
     /// closure-over-references adapter can't satisfy. Taking a closure
