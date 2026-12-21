@@ -1,13 +1,15 @@
 kind: Changed
 body: >-
-  Native adapter manifests now require named objects and PascalCase string
-  `"kind"` discriminators at every level, and `Struct` payloads require at
-  least one field (empty `fields` in JSON now fails at parse time with
-  `ErrorReason::InvalidManifest` instead of `ErrorReason::InvalidPayload`).
-  Replace positional arrays and numeric variant tags with the documented object
-  form. `buffa/ext/options.proto` adds internal manifest-projection extensions
-  at private extension number `50001` (`manifest_message`, `manifest_field`,
-  `manifest_enum_value`, ignored on user schemas), leaving user-facing
-  `MessageOptions`, `FieldOptions`, and `EnumValueOptions` unchanged and
-  upstream-compatible.
+  Native adapter manifest records and `TryFrom` conversions are now projected
+  directly from `buffa/ext/options.proto` descriptors and require named JSON
+  objects with PascalCase string `"kind"` discriminators at every level;
+  `Struct` payloads require at least one field (empty `fields` in JSON fails
+  at parse time with `ErrorReason::InvalidManifest`). Adapter validation is
+  also tightened: `ClosedSelector.legacy` wire enum sources must be in the
+  requested file set (`ErrorReason::GenerationScope`), Rust paths reject
+  `Self::...` and misplaced `self`/`super`/`crate` segments
+  (`ErrorReason::InvalidRustPath`), and in-memory descriptors with invalid
+  package/message/enum names, duplicate or invalid field numbers, invalid
+  oneof indices or labels, or mutually exclusive nested oneof payload fields
+  are rejected.
 time: 2026-12-20T23:52:00.000000+00:00

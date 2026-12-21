@@ -1,10 +1,11 @@
 //! The local adapter manifest has a stricter input grammar than ProtoJSON.
 
-use buffa::{ExtensionSet, Message};
+use buffa::Message;
 use buffa_codegen::adapters::{AdapterConfig, CapabilityPort, ErrorReason};
 use buffa_codegen::generated::descriptor::field_descriptor_proto::Label;
-use buffa_codegen::generated::descriptor::FileDescriptorSet;
-use buffa_proto_options as pb;
+use buffa_codegen::generated::descriptor::{
+    DescriptorProto, EnumValueDescriptorProto, FileDescriptorSet,
+};
 use buffa_proto_options::NativeCapabilityPort;
 use std::process::Command;
 
@@ -139,10 +140,6 @@ fn manifest_regeneration_matches_the_checked_in_projection_and_fails_on_drift() 
     }
 
     let descriptors = FileDescriptorSet::decode_from_slice(&original).unwrap();
-    let wrong_wire = |number| buffa::UnknownField {
-        number,
-        data: buffa::UnknownFieldData::Varint(1),
-    };
     let reject_change =
         |edit: &dyn Fn(&mut buffa_codegen::generated::descriptor::FileDescriptorProto)| {
             let mut altered = descriptors.clone();
@@ -160,52 +157,27 @@ fn manifest_regeneration_matches_the_checked_in_projection_and_fails_on_drift() 
                 .contains("unsupported native manifest declaration"));
             assert!(!tmp.path().join("invalid").exists());
         };
-    for invalid_name in ["String", "gen", "r#name", "Rust()"] {
-        reject_change(&|file| {
-            let root = file
-                .message_type
-                .iter_mut()
-                .find(|m| m.name.as_deref() == Some("NativeAdapters"))
-                .unwrap();
-            let options = root.options.as_option_mut().unwrap();
-            let mut spec = options.extension(&pb::MANIFEST_MESSAGE).unwrap();
-            spec.manifest_type = Some(invalid_name.into());
-            options.set_extension(&pb::MANIFEST_MESSAGE, spec);
+    // An unprojected `Native*` message must fail closed rather than silently skip.
+    reject_change(&|file| {
+        file.message_type.push(DescriptorProto {
+            name: Some("NativeUnexpected".into()),
+            ..Default::default()
         });
-    }
-    reject_change(&|file| {
-        let root = file
-            .message_type
-            .iter_mut()
-            .find(|m| m.name.as_deref() == Some("NativeAdapters"))
-            .unwrap();
-        let options = root.options.as_option_mut().unwrap();
-        options
-            .__buffa_unknown_fields
-            .push(wrong_wire(pb::MANIFEST_MESSAGE.number()));
     });
-    reject_change(&|file| {
-        let root = file
-            .message_type
-            .iter_mut()
-            .find(|m| m.name.as_deref() == Some("NativeAdapters"))
-            .unwrap();
-        let options = root.field[1].options.as_option_mut().unwrap();
-        options
-            .__buffa_unknown_fields
-            .push(wrong_wire(pb::MANIFEST_FIELD.number()));
-    });
+    // An unprojected discriminator case must fail closed.
     reject_change(&|file| {
         let kind = file
             .enum_type
             .iter_mut()
             .find(|e| e.name.as_deref() == Some("NativePayloadKind"))
             .unwrap();
-        let options = kind.value[1].options.as_option_mut().unwrap();
-        options
-            .__buffa_unknown_fields
-            .push(wrong_wire(pb::MANIFEST_ENUM_VALUE.number()));
+        kind.value.push(EnumValueDescriptorProto {
+            name: Some("NATIVE_PAYLOAD_FUTURE".into()),
+            number: Some(99),
+            ..Default::default()
+        });
     });
+    // Swapping the zero default out of slot 0 must fail closed.
     reject_change(&|file| {
         let kind = file
             .enum_type

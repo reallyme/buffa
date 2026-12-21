@@ -1,3 +1,3 @@
 kind: Added
-body: Add bounded two-pass guarded JSON encoding helpers (`buffa::json::{encode_guarded_json, encode_guarded_json_array, encode_guarded_json_object, GuardedJsonMessage, JsonEncodeError, Zeroizing}` under `json` + `std` + `zeroize`) that serialize messages, views, slices, and `Borrow<str>`-keyed `BTreeMap`s into exact-capacity wiping buffers without reallocating plaintext, and generate strict native adapter manifest records and `TryFrom` conversions from `buffa/ext/options.proto`.
+body: Add bounded two-pass guarded JSON encoding helpers (`buffa::json::{encode_guarded_json, encode_guarded_json_array, encode_guarded_json_object, GuardedJsonMessage, JsonEncodeError, Zeroizing}` under `json` + `std` + `zeroize`) that serialize messages, views, slices, and `Borrow<str>`-keyed `BTreeMap`s into exact-capacity wiping buffers without reallocating plaintext.
 time: 2026-12-20T22:53:00.000000+00:00

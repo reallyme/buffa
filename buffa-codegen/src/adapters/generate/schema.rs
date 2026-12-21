@@ -35,6 +35,9 @@ impl<'a> Schema<'a> {
                 return Err(ErrorReason::InvalidDescriptor.into());
             }
             let package = file.package.as_deref().unwrap_or_default();
+            if !package.is_empty() && package.split('.').any(str::is_empty) {
+                return Err(ErrorReason::InvalidDescriptor.into());
+            }
             let prefix = if package.is_empty() {
                 String::new()
             } else {
@@ -53,6 +56,9 @@ impl<'a> Schema<'a> {
                     .name
                     .as_deref()
                     .ok_or(ErrorReason::InvalidDescriptor)?;
+                if name.is_empty() || name.contains('.') {
+                    return Err(ErrorReason::InvalidDescriptor.into());
+                }
                 validate_fields(message)?;
                 let fqn = format!("{parent}.{name}");
                 if schema
@@ -87,6 +93,9 @@ impl<'a> Schema<'a> {
                 .name
                 .as_deref()
                 .ok_or(ErrorReason::InvalidDescriptor)?;
+            if name.is_empty() || name.contains('.') {
+                return Err(ErrorReason::InvalidDescriptor.into());
+            }
             if self
                 .enums
                 .insert(format!("{parent}.{name}"), (descriptor, file))

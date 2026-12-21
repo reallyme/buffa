@@ -18,6 +18,7 @@ fixture first/a.rs new
 fixture first/new.rs added
 fixture second/b.rs updated
 fixture a/generated/a.rs old
+fixture a/generated/stale.rs obsolete
 fixture b/generated/b.rs previous
 printf 'handwritten\n' > a/generated/mod.rs
 printf 'local\n' > b/generated/notes.rs
@@ -26,13 +27,15 @@ cp -R b before-b
 
 cat > bin/mv <<'FAIL'
 #!/usr/bin/env bash
-if [[ $2 == */b.rs.next ]]; then
-    touch rename-attempted
-    if [[ ${CONCURRENT_EDIT:-} == yes ]]; then
-        printf 'edited\n' > a/generated/new.rs
+for arg in "$@"; do
+    if [[ $arg == */b.rs.next ]]; then
+        touch rename-attempted
+        if [[ ${CONCURRENT_EDIT:-} == yes ]]; then
+            printf 'edited\n' > a/generated/new.rs
+        fi
+        exit 1
     fi
-    exit 1
-fi
+done
 exec "$SYSTEM_MV" "$@"
 FAIL
 chmod +x bin/mv
@@ -58,10 +61,24 @@ cp -R a b first second conflict/
     fi
     test -f rename-attempted
     cmp ../before-a/generated/a.rs a/generated/a.rs
+    cmp ../before-a/generated/stale.rs a/generated/stale.rs
     grep -qx edited a/generated/new.rs
     cmp ../before-b/generated/b.rs b/generated/b.rs
     cmp ../before-b/generated/b.rs b/generated/.install.*/b.rs.previous
 )
+
+# Reject leading-hyphen source or target directory arguments.
+mkdir -p -- -bad -tgt/generated
+fixture -bad/a.rs bad
+if bash "$installer" -bad a/generated; then
+    echo "error: accepted leading-hyphen source directory" >&2
+    exit 1
+fi
+if bash "$installer" first -tgt/generated; then
+    echo "error: accepted leading-hyphen target directory" >&2
+    exit 1
+fi
+rm -rf -- -bad -tgt
 
 ln -s "$scratch/b/generated/b.rs" first/link.rs
 if bash "$installer" "${files[@]}"; then
@@ -90,6 +107,7 @@ bash "$installer" "${files[@]}"
 bash "$installer" "${files[@]}"
 cmp first/a.rs a/generated/a.rs
 cmp first/new.rs a/generated/new.rs
+test ! -e a/generated/stale.rs
 cmp second/b.rs b/generated/b.rs
 cmp before-a/generated/mod.rs a/generated/mod.rs
 cmp before-b/generated/notes.rs b/generated/notes.rs

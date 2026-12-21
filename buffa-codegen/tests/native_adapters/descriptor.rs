@@ -197,3 +197,21 @@ fn symbolic_field_types_are_permitted_outside_the_projection() {
     input.field[0].r#type = None;
     assert_eq!(rejected(&files), ErrorReason::UncoveredField);
 }
+
+#[test]
+fn malformed_descriptor_package_message_and_enum_names_are_rejected() {
+    for bad_pkg in [".pkg", "pkg.", "a..b"] {
+        let mut files = descriptors().clone();
+        fixture(&mut files).package = Some(bad_pkg.into());
+        assert_eq!(rejected(&files), ErrorReason::InvalidDescriptor);
+    }
+    for bad_name in ["", "a.b"] {
+        let mut files = descriptors().clone();
+        fixture(&mut files).message_type[0].name = Some(bad_name.into());
+        assert_eq!(rejected(&files), ErrorReason::InvalidDescriptor);
+
+        let mut files = descriptors().clone();
+        fixture(&mut files).enum_type[0].name = Some(bad_name.into());
+        assert_eq!(rejected(&files), ErrorReason::InvalidDescriptor);
+    }
+}

@@ -4,43 +4,62 @@
 # Install generated Rust from one or more (staging, destination) pairs.
 # Bootstrap types are dependencies of the generator itself. Stage on each
 # target filesystem before renaming anything and retain the previous bytes
-# until every target has been installed. Leave stale files for --check.
+# until every target has been installed. Obsolete generated `.rs` files are
+# also removed transactionally while handwritten files are left untouched.
 
 set -euo pipefail
+shopt -s nullglob
 
 if (( $# < 2 || $# % 2 )); then
     echo "usage: install-generated-rust.sh <source> <target> [<source> <target> ...]" >&2
     exit 2
 fi
 
-declare -a directories inputs originals replacements destinations
+declare -a directories actions expected originals replacements destinations
 dir_count=0
 file_count=0
 pending=0
 committed=false
 
 finish() {
-    local result=$? index target original restore_failed=false
+    local result=$? index action target original restore_failed=false
     trap - EXIT
     trap '' HUP INT TERM
     if [[ $committed != true ]]; then
         for ((index=pending-1; index>=0; index--)); do
-            # A failed rename leaves its input in staging.
-            [[ ! -e ${replacements[index]} ]] || continue
+            action=${actions[index]}
             target=${destinations[index]}
             original=${originals[index]}
+            if [[ $action == delete ]]; then
+                if [[ -e $target || -L $target ]]; then
+                    if [[ ! -L $target && -f $target ]] && cmp -s -- "$original" "$target"; then
+                        # Removal never occurred; original file is still intact.
+                        continue
+                    fi
+                    echo "error: concurrent edit during rollback of $target" >&2
+                    restore_failed=true
+                    continue
+                fi
+                if ! mv -f -- "$original" "$target"; then
+                    echo "error: restore failed for $target" >&2
+                    restore_failed=true
+                fi
+                continue
+            fi
+            # A failed rename leaves its input in staging.
+            [[ ! -e ${replacements[index]} ]] || continue
             # An editor may have saved a newer version since the rename.
-            if [[ -L $target || ! -f $target ]] || ! cmp -s "${inputs[index]}" "$target"; then
+            if [[ -L $target || ! -f $target ]] || ! cmp -s -- "${expected[index]}" "$target"; then
                 echo "error: concurrent edit during rollback of $target" >&2
                 restore_failed=true
                 continue
             fi
             if [[ -e $original ]]; then
-                if ! mv -f "$original" "$target"; then
+                if ! mv -f -- "$original" "$target"; then
                     echo "error: restore failed for $target" >&2
                     restore_failed=true
                 fi
-            elif ! rm -f "$target"; then
+            elif ! rm -f -- "$target"; then
                 echo "error: failed to roll back new file $target" >&2
                 restore_failed=true
             fi
@@ -51,7 +70,7 @@ finish() {
         exit 1
     fi
     for ((index=0; index<dir_count; index++)); do
-        rm -rf "${directories[index]}"
+        rm -rf -- "${directories[index]}"
     done
     exit "$result"
 }
@@ -70,7 +89,7 @@ while (( $# )); do
     source_dir=$1
     target_dir=$2
     shift 2
-    if [[ ! -d $source_dir || -L $source_dir || ! $target_dir =~ ^([a-zA-Z0-9_-]+/)*generated$ ]]; then
+    if [[ $source_dir == -* || ! -d $source_dir || -L $source_dir || ! $target_dir =~ ^([a-zA-Z0-9_][a-zA-Z0-9_-]*/)*generated$ ]]; then
         echo "error: invalid Rust generation directory" >&2
         exit 1
     fi
@@ -80,13 +99,18 @@ while (( $# )); do
             echo "error: symlink in generated destination" >&2
             exit 1
         fi
-        parent="$(dirname "$parent")"
+        parent="$(dirname -- "$parent")"
     done
-    mkdir -p "$target_dir"
+    source_files=("$source_dir"/*.rs)
+    if (( ${#source_files[@]} == 0 )); then
+        echo "error: no generated Rust files in source directory" >&2
+        exit 1
+    fi
+    mkdir -p -- "$target_dir"
     stage="$(mktemp -d "$target_dir/.install.XXXXXXXX")"
     directories[dir_count]=$stage
     dir_count=$((dir_count + 1))
-    for input in "$source_dir"/*.rs; do
+    for input in "${source_files[@]}"; do
         name=${input##*/}
         target="$target_dir/$name"
         if ! generated_file "$input" || [[ $name == mod.rs || -L $target ]]; then
@@ -98,25 +122,53 @@ while (( $# )); do
                 echo "error: refusing to replace a non-generated file" >&2
                 exit 1
             fi
-            if cmp -s "$input" "$target"; then
+            if cmp -s -- "$input" "$target"; then
                 continue
             fi
-            cp -p "$target" "$stage/$name.previous"
+            cp -p -- "$target" "$stage/$name.previous"
         fi
-        cp "$input" "$stage/$name.next"
-        inputs[file_count]=$input
+        cp -- "$input" "$stage/$name.expected"
+        cp -- "$stage/$name.expected" "$stage/$name.next"
+        actions[file_count]=install
+        expected[file_count]="$stage/$name.expected"
         originals[file_count]="$stage/$name.previous"
         replacements[file_count]="$stage/$name.next"
         destinations[file_count]=$target
         file_count=$((file_count + 1))
     done
+    for existing in "$target_dir"/*.rs; do
+        name=${existing##*/}
+        if [[ $name == mod.rs || -e "$source_dir/$name" ]]; then
+            continue
+        fi
+        if ! generated_file "$existing"; then
+            continue
+        fi
+        cp -p -- "$existing" "$stage/$name.previous"
+        actions[file_count]=delete
+        expected[file_count]=""
+        originals[file_count]="$stage/$name.previous"
+        replacements[file_count]=""
+        destinations[file_count]=$existing
+        file_count=$((file_count + 1))
+    done
 done
 
 for ((index=0; index<file_count; index++)); do
+    action=${actions[index]}
     original=${originals[index]}
     target=${destinations[index]}
+    if [[ $action == delete ]]; then
+        if [[ -L $target || ! -f $target ]] || ! cmp -s -- "$original" "$target"; then
+            echo "error: generated file changed during installation" >&2
+            exit 1
+        fi
+        pending=$((index + 1))
+        rm -f -- "$target"
+        continue
+    fi
     if [[ -e $original ]]; then
-        if [[ -L $target || ! -f $target ]] || ! cmp -s "$original" "$target"; then
+        if [[ -L $target || ! -f $target ]] || ! cmp -s -- "$original" "$target"; then
             echo "error: generated file changed during installation" >&2
             exit 1
         fi
@@ -125,6 +177,6 @@ for ((index=0; index<file_count; index++)); do
         exit 1
     fi
     pending=$((index + 1))
-    mv -f "${replacements[index]}" "${destinations[index]}"
+    mv -f -- "${replacements[index]}" "${destinations[index]}"
 done
 committed=true

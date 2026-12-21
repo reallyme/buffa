@@ -1,0 +1,3 @@
+kind: Fixed
+body: Initialize `no_std` global JSON parse options atomically via `OnceBox::get_or_init` in `buffa::json::set_global_json_parse_options` (avoiding concurrent initialization races and spurious allocations on idempotent re-initialization), and fix broken intra-doc links in single-feature rustdoc builds (`json` without `text`, `text` without `json`, and `no_std`).
+time: 2026-12-21T01:15:00.000000+00:00

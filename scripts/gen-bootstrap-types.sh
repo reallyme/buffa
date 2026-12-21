@@ -22,11 +22,12 @@ fi
 # This matches the repo's general floor (CONTRIBUTING.md Prerequisites).
 readonly PROTOC_MIN=27
 
-PROTOC="${PROTOC:-$(command -v protoc || true)}"
+PROTOC="$(command -v -- "${PROTOC:-protoc}" || true)"
 if [ -z "$PROTOC" ] || [ ! -x "$PROTOC" ]; then
     echo "error: protoc not found. Install it or set PROTOC=/path/to/protoc." >&2
     exit 1
 fi
+[[ $PROTOC == /* ]] || PROTOC="$PWD/$PROTOC"
 
 # protoc --version output: "libprotoc X.Y" (or "libprotoc X.Y.Z")
 ver_str="$("$PROTOC" --version)"

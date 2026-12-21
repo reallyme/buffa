@@ -1,16 +1,38 @@
-//! A tagged variant authorizes exactly the fields named by its schema option.
+//! A tagged variant authorizes exactly the fields named by its projection spec.
 
 use super::{conversion, ident, referenced, ErrorReason, Record, Records};
-use buffa::ExtensionSet;
 use buffa_codegen::context::CodeGenContext;
 use buffa_codegen::generated::descriptor::field_descriptor_proto::{Label, Type};
 use buffa_codegen::generated::descriptor::{
     EnumDescriptorProto, FieldDescriptorProto, FileDescriptorProto,
 };
-use buffa_proto_options as pb;
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) struct VariantSpec {
+    pub(super) wire_value: &'static str,
+    pub(super) name: &'static str,
+    pub(super) members: &'static [MemberSpec],
+}
+
+pub(super) struct MemberSpec {
+    pub(super) field: &'static str,
+    pub(super) rename: Option<&'static str>,
+    pub(super) singular: bool,
+    pub(super) missing_is_payload_error: bool,
+}
+
+impl MemberSpec {
+    pub(super) const fn plain(field: &'static str) -> Self {
+        Self {
+            field,
+            rename: None,
+            singular: false,
+            missing_is_payload_error: false,
+        }
+    }
+}
 
 struct Shape<'a> {
     discriminator: &'a EnumDescriptorProto,
@@ -22,7 +44,9 @@ fn shape<'a>(file: &'a FileDescriptorProto, record: &Record<'a>) -> Result<Shape
     let mut fields = BTreeMap::new();
     for field in &record.descriptor.field {
         let name = field.name.as_deref().ok_or(ErrorReason::Manifest)?;
-        if record.version.is_some() || field.default_value.is_some() || super::default_empty(field)?
+        if record.version.is_some()
+            || field.default_value.is_some()
+            || super::default_empty(record, field)?
         {
             return Err(ErrorReason::Manifest);
         }
@@ -69,33 +93,27 @@ struct Members {
 
 fn members(
     fields: &BTreeMap<&str, &FieldDescriptorProto>,
-    spec: &pb::ManifestVariant,
+    spec: &VariantSpec,
     records: &Records<'_>,
 ) -> Result<Members, ErrorReason> {
     let mut result = Members::default();
     let mut selected = BTreeSet::new();
     let mut names = BTreeSet::new();
-    for member in &spec.members {
-        let field = fields
-            .get(member.field.as_str())
-            .ok_or(ErrorReason::Manifest)?;
-        let label = member.rename.as_ref().unwrap_or(&member.field);
-        if !member.__buffa_unknown_fields.is_empty()
-            || !selected.insert(member.field.as_str())
-            || !names.insert(label)
-            || label == "kind"
-        {
+    for member in spec.members {
+        let field = fields.get(member.field).ok_or(ErrorReason::Manifest)?;
+        let label = member.rename.unwrap_or(member.field);
+        if !selected.insert(member.field) || !names.insert(label) || label == "kind" {
             return Err(ErrorReason::Manifest);
         }
         let name = ident(label)?;
-        let src = ident(&member.field)?;
-        let singular = member.singular.unwrap_or(false);
-        if field.r#type != Some(Type::TYPE_STRING) && member.missing_is_payload_error.is_some() {
+        let src = ident(member.field)?;
+        let singular = member.singular;
+        if field.r#type != Some(Type::TYPE_STRING) && member.missing_is_payload_error {
             return Err(ErrorReason::Manifest);
         }
         let (ty, convert) = match field.r#type {
             Some(Type::TYPE_STRING) if !singular => {
-                let missing = if member.missing_is_payload_error.unwrap_or(false) {
+                let missing = if member.missing_is_payload_error {
                     quote!(ErrorReason::InvalidPayload)
                 } else {
                     quote!(ErrorReason::InvalidManifest)
@@ -154,6 +172,12 @@ pub(super) fn tagged(
     } = shape(file, record)?;
     let kind = ident(discriminator.name.as_deref().ok_or(ErrorReason::Manifest)?)?;
     let native = &record.native;
+    let mut specs_by_value = BTreeMap::new();
+    for spec in record.spec.variants {
+        if specs_by_value.insert(spec.wire_value, spec).is_some() {
+            return Err(ErrorReason::Manifest);
+        }
+    }
     let mut cases = Vec::new();
     let mut inputs = BTreeMap::<Ident, TokenStream>::new();
     let mut mappings = Vec::new();
@@ -167,40 +191,25 @@ pub(super) fn tagged(
         return Err(ErrorReason::Manifest);
     }
     for case in &discriminator.value {
-        if let Some(options) = case.options.as_option() {
-            super::check_wire(options, pb::MANIFEST_ENUM_VALUE.number())?;
-        }
+        let case_name = case.name.as_deref().ok_or(ErrorReason::Manifest)?;
         let number = case.number.ok_or(ErrorReason::Manifest)?;
         if !numbers.insert(number) {
             return Err(ErrorReason::Manifest);
         }
         if number == 0 {
-            if case
-                .options
-                .as_option()
-                .is_some_and(|o| o.has_extension(&pb::MANIFEST_ENUM_VALUE))
-            {
+            if specs_by_value.contains_key(case_name) {
                 return Err(ErrorReason::Manifest);
             }
             continue;
         }
-        let option = case
-            .options
-            .as_option()
-            .and_then(|o| o.extension(&pb::MANIFEST_ENUM_VALUE))
+        let spec = specs_by_value
+            .remove(case_name)
             .ok_or(ErrorReason::Manifest)?;
-        let spec = option
-            .manifest_variant
-            .as_option()
-            .ok_or(ErrorReason::Manifest)?;
-        if !option.__buffa_unknown_fields.is_empty()
-            || !spec.__buffa_unknown_fields.is_empty()
-            || !variants.insert(spec.name.clone())
-        {
+        if !variants.insert(spec.name.to_owned()) {
             return Err(ErrorReason::Manifest);
         }
-        let name = ident(&spec.name)?;
-        let value = ident(case.name.as_deref().ok_or(ErrorReason::Manifest)?)?;
+        let name = ident(spec.name)?;
+        let value = ident(case_name)?;
         let comment = context
             .comment(&format!("buffa.ext.{kind}.{value}"))
             .ok_or(ErrorReason::MissingDocumentation)?;
@@ -212,7 +221,7 @@ pub(super) fn tagged(
             constraints,
             manifest_constraints,
         } = members(&fields, spec, records)?;
-        used.extend(spec.members.iter().map(|m| m.field.clone()));
+        used.extend(spec.members.iter().map(|m| m.field));
         // A slot shared by two variants must have the same representation.
         // Each arm below also checks absence of all other slots.
         for (field, ty) in input {
@@ -235,11 +244,15 @@ pub(super) fn tagged(
         cases.push(quote!(#[doc = #comment] #variant));
         let condition =
             (!manifest_constraints.is_empty()).then(|| quote!(if #(#manifest_constraints)&&*));
-        mappings.push((spec.name.clone(), names, condition, construction));
+        mappings.push((spec.name.to_owned(), names, condition, construction));
         let guard = (!constraints.is_empty()).then(|| quote!(if #(#constraints)&&*));
         wire.push(quote!(::buffa_proto_options::#kind::#value #guard => Ok(#conversion)));
     }
-    if !numbers.contains(&0) || cases.is_empty() || fields.is_empty() || used.len() != fields.len()
+    if !specs_by_value.is_empty()
+        || !numbers.contains(&0)
+        || cases.is_empty()
+        || fields.is_empty()
+        || used.len() != fields.len()
     {
         return Err(ErrorReason::Manifest);
     }
