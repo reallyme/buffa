@@ -4,7 +4,7 @@
 
 /// The version number of protocol compiler.
 #[derive(Clone, PartialEq, Default)]
-#[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
+#[cfg_attr(feature = "json", derive(::serde::Serialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct Version {
     /// Field 1: `major`
@@ -16,7 +16,6 @@ pub struct Version {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub major: ::core::option::Option<i32>,
     /// Field 2: `minor`
     #[cfg_attr(
@@ -27,7 +26,6 @@ pub struct Version {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub minor: ::core::option::Option<i32>,
     /// Field 3: `patch`
     #[cfg_attr(
@@ -38,7 +36,6 @@ pub struct Version {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub patch: ::core::option::Option<i32>,
     /// A suffix for alpha, beta or rc release, e.g., "alpha-1", "rc2". It should
     /// be empty for mainline stable releases.
@@ -52,7 +49,6 @@ pub struct Version {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub suffix: ::core::option::Option<::buffa::alloc::string::String>,
     #[cfg_attr(feature = "json", serde(skip))]
     #[doc(hidden)]
@@ -277,6 +273,137 @@ impl ::buffa::text::TextFormat for Version {
     }
 }
 #[cfg(feature = "json")]
+impl<'de> ::serde::Deserialize<'de> for Version {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        let mut result = Self::default();
+        Self::deserialize_in_place(d, &mut result)?;
+        ::core::result::Result::Ok(result)
+    }
+    fn deserialize_in_place<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+        place: &mut Self,
+    ) -> ::core::result::Result<(), __D::Error> {
+        struct __BuffaVisitor<'a>(&'a mut Version);
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor<'_> {
+            type Value = ();
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct Version")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<(), __E> {
+                ::core::result::Result::Ok(())
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<(), __A::Error> {
+                let __r = self.0;
+                let mut __f_major = false;
+                let mut __f_minor = false;
+                let mut __f_patch = false;
+                let mut __f_suffix = false;
+                while let ::core::option::Option::Some(key) = map
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
+                {
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &"a message object",
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "major" => {
+                            if __f_major {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("major"),
+                                );
+                            }
+                            __f_major = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.major, ::core::option::Option < i32 >,
+                                ::buffa::json_helpers::opt_int32::deserialize
+                            );
+                        }
+                        "minor" => {
+                            if __f_minor {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("minor"),
+                                );
+                            }
+                            __f_minor = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.minor, ::core::option::Option < i32 >,
+                                ::buffa::json_helpers::opt_int32::deserialize
+                            );
+                        }
+                        "patch" => {
+                            if __f_patch {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("patch"),
+                                );
+                            }
+                            __f_patch = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.patch, ::core::option::Option < i32 >,
+                                ::buffa::json_helpers::opt_int32::deserialize
+                            );
+                        }
+                        "suffix" => {
+                            if __f_suffix {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "suffix",
+                                    ),
+                                );
+                            }
+                            __f_suffix = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.suffix, ::core::option::Option <
+                                ::buffa::alloc::string::String >,
+                                ::buffa::json_helpers::opt_string::deserialize
+                            );
+                        }
+                        _ => {
+                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(())
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        ::buffa::Message::clear(place);
+        let __visitor = __BuffaVisitor(place);
+        if d.is_human_readable() {
+            d.deserialize_any(__visitor)
+        } else {
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "Version",
+                &["major", "minor", "patch", "suffix"],
+                __visitor,
+            )
+        }
+    }
+}
+#[cfg(feature = "json")]
 impl ::buffa::json_helpers::ProtoElemJson for Version {
     fn serialize_proto_json<__S: ::serde::Serializer>(
         v: &Self,
@@ -307,7 +434,7 @@ pub const __VERSION_TEXT_ANY: ::buffa::type_registry::TextAnyEntry = ::buffa::ty
 };
 /// An encoded CodeGeneratorRequest is written to the plugin's stdin.
 #[derive(Clone, PartialEq, Default)]
-#[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
+#[cfg_attr(feature = "json", derive(::serde::Serialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct CodeGeneratorRequest {
     /// The .proto files that were explicitly listed on the command-line.  The
@@ -324,7 +451,6 @@ pub struct CodeGeneratorRequest {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub file_to_generate: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     /// The generator parameter passed on the command-line.
     ///
@@ -337,7 +463,6 @@ pub struct CodeGeneratorRequest {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub parameter: ::core::option::Option<::buffa::alloc::string::String>,
     /// FileDescriptorProtos for all files in files_to_generate and everything
     /// they import.  The files will appear in topological order, so each file
@@ -369,7 +494,6 @@ pub struct CodeGeneratorRequest {
             deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub proto_file: ::buffa::alloc::vec::Vec<super::FileDescriptorProto>,
     /// File descriptors with all options, including source-retention options.
     /// These descriptors are only provided for the files listed in
@@ -385,7 +509,6 @@ pub struct CodeGeneratorRequest {
             deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub source_file_descriptors: ::buffa::alloc::vec::Vec<super::FileDescriptorProto>,
     /// The version number of protocol compiler.
     ///
@@ -398,7 +521,6 @@ pub struct CodeGeneratorRequest {
             skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub compiler_version: ::buffa::MessageField<Version, ::buffa::Inline<Version>>,
     #[cfg_attr(feature = "json", serde(skip))]
     #[doc(hidden)]
@@ -687,6 +809,167 @@ impl ::buffa::text::TextFormat for CodeGeneratorRequest {
     }
 }
 #[cfg(feature = "json")]
+impl<'de> ::serde::Deserialize<'de> for CodeGeneratorRequest {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        let mut result = Self::default();
+        Self::deserialize_in_place(d, &mut result)?;
+        ::core::result::Result::Ok(result)
+    }
+    fn deserialize_in_place<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+        place: &mut Self,
+    ) -> ::core::result::Result<(), __D::Error> {
+        struct __BuffaVisitor<'a>(&'a mut CodeGeneratorRequest);
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor<'_> {
+            type Value = ();
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct CodeGeneratorRequest")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<(), __E> {
+                ::core::result::Result::Ok(())
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<(), __A::Error> {
+                let __r = self.0;
+                let mut __f_file_to_generate = false;
+                let mut __f_parameter = false;
+                let mut __f_proto_file = false;
+                let mut __f_source_file_descriptors = false;
+                let mut __f_compiler_version = false;
+                while let ::core::option::Option::Some(key) = map
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
+                {
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &"a message object",
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "fileToGenerate" | "file_to_generate" => {
+                            if __f_file_to_generate {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "file_to_generate",
+                                    ),
+                                );
+                            }
+                            __f_file_to_generate = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.file_to_generate, ::buffa::alloc::vec::Vec <
+                                ::buffa::alloc::string::String >,
+                                ::buffa::json_helpers::native_seq::deserialize
+                            );
+                        }
+                        "parameter" => {
+                            if __f_parameter {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "parameter",
+                                    ),
+                                );
+                            }
+                            __f_parameter = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.parameter, ::core::option::Option <
+                                ::buffa::alloc::string::String >,
+                                ::buffa::json_helpers::opt_string::deserialize
+                            );
+                        }
+                        "protoFile" | "proto_file" => {
+                            if __f_proto_file {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "proto_file",
+                                    ),
+                                );
+                            }
+                            __f_proto_file = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.proto_file, ::buffa::alloc::vec::Vec <
+                                super::FileDescriptorProto >,
+                                ::buffa::json_helpers::repeated_message
+                            );
+                        }
+                        "sourceFileDescriptors" | "source_file_descriptors" => {
+                            if __f_source_file_descriptors {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "source_file_descriptors",
+                                    ),
+                                );
+                            }
+                            __f_source_file_descriptors = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.source_file_descriptors, ::buffa::alloc::vec::Vec <
+                                super::FileDescriptorProto >,
+                                ::buffa::json_helpers::repeated_message
+                            );
+                        }
+                        "compilerVersion" | "compiler_version" => {
+                            if __f_compiler_version {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "compiler_version",
+                                    ),
+                                );
+                            }
+                            __f_compiler_version = true;
+                            ::buffa::json_helpers::next_value_into(
+                                &mut map,
+                                &mut __r.compiler_version,
+                            )?;
+                        }
+                        _ => {
+                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(())
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        ::buffa::Message::clear(place);
+        let __visitor = __BuffaVisitor(place);
+        if d.is_human_readable() {
+            d.deserialize_any(__visitor)
+        } else {
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "CodeGeneratorRequest",
+                &[
+                    "fileToGenerate",
+                    "parameter",
+                    "protoFile",
+                    "sourceFileDescriptors",
+                    "compilerVersion",
+                ],
+                __visitor,
+            )
+        }
+    }
+}
+#[cfg(feature = "json")]
 impl ::buffa::json_helpers::ProtoElemJson for CodeGeneratorRequest {
     fn serialize_proto_json<__S: ::serde::Serializer>(
         v: &Self,
@@ -717,7 +1000,7 @@ pub const __CODE_GENERATOR_REQUEST_TEXT_ANY: ::buffa::type_registry::TextAnyEntr
 };
 /// The plugin writes an encoded CodeGeneratorResponse to stdout.
 #[derive(Clone, PartialEq, Default)]
-#[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
+#[cfg_attr(feature = "json", derive(::serde::Serialize))]
 #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
 pub struct CodeGeneratorResponse {
     /// Error message.  If non-empty, code generation failed.  The plugin process
@@ -738,7 +1021,6 @@ pub struct CodeGeneratorResponse {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub error: ::core::option::Option<::buffa::alloc::string::String>,
     /// A bitmask of supported features that the code generator supports.
     /// This is a bitwise "or" of values from the Feature enum.
@@ -753,7 +1035,6 @@ pub struct CodeGeneratorResponse {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub supported_features: ::core::option::Option<u64>,
     /// The minimum edition this plugin supports.  This will be treated as an
     /// Edition enum, but we want to allow unknown values.  It should be specified
@@ -770,7 +1051,6 @@ pub struct CodeGeneratorResponse {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub minimum_edition: ::core::option::Option<i32>,
     /// The maximum edition this plugin supports.  This will be treated as an
     /// Edition enum, but we want to allow unknown values.  It should be specified
@@ -787,7 +1067,6 @@ pub struct CodeGeneratorResponse {
             skip_serializing_if = "::core::option::Option::is_none"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub maximum_edition: ::core::option::Option<i32>,
     /// Field 15: `file`
     #[cfg_attr(
@@ -798,7 +1077,6 @@ pub struct CodeGeneratorResponse {
             deserialize_with = "::buffa::json_helpers::repeated_null_as_default"
         )
     )]
-    #[cfg_attr(feature = "json", serde(default))]
     pub file: ::buffa::alloc::vec::Vec<code_generator_response::File>,
     #[cfg_attr(feature = "json", serde(skip))]
     #[doc(hidden)]
@@ -1071,6 +1349,161 @@ impl ::buffa::text::TextFormat for CodeGeneratorResponse {
     }
 }
 #[cfg(feature = "json")]
+impl<'de> ::serde::Deserialize<'de> for CodeGeneratorResponse {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        let mut result = Self::default();
+        Self::deserialize_in_place(d, &mut result)?;
+        ::core::result::Result::Ok(result)
+    }
+    fn deserialize_in_place<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+        place: &mut Self,
+    ) -> ::core::result::Result<(), __D::Error> {
+        struct __BuffaVisitor<'a>(&'a mut CodeGeneratorResponse);
+        impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor<'_> {
+            type Value = ();
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct CodeGeneratorResponse")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<(), __E> {
+                ::core::result::Result::Ok(())
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<(), __A::Error> {
+                let __r = self.0;
+                let mut __f_error = false;
+                let mut __f_supported_features = false;
+                let mut __f_minimum_edition = false;
+                let mut __f_maximum_edition = false;
+                let mut __f_file = false;
+                while let ::core::option::Option::Some(key) = map
+                    .next_key_seed(::buffa::json_helpers::StringKeySeed)?
+                {
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &"a message object",
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "error" => {
+                            if __f_error {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("error"),
+                                );
+                            }
+                            __f_error = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.error, ::core::option::Option <
+                                ::buffa::alloc::string::String >,
+                                ::buffa::json_helpers::opt_string::deserialize
+                            );
+                        }
+                        "supportedFeatures" | "supported_features" => {
+                            if __f_supported_features {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "supported_features",
+                                    ),
+                                );
+                            }
+                            __f_supported_features = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.supported_features, ::core::option::Option < u64 >,
+                                ::buffa::json_helpers::opt_uint64::deserialize
+                            );
+                        }
+                        "minimumEdition" | "minimum_edition" => {
+                            if __f_minimum_edition {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "minimum_edition",
+                                    ),
+                                );
+                            }
+                            __f_minimum_edition = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.minimum_edition, ::core::option::Option < i32 >,
+                                ::buffa::json_helpers::opt_int32::deserialize
+                            );
+                        }
+                        "maximumEdition" | "maximum_edition" => {
+                            if __f_maximum_edition {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "maximum_edition",
+                                    ),
+                                );
+                            }
+                            __f_maximum_edition = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.maximum_edition, ::core::option::Option < i32 >,
+                                ::buffa::json_helpers::opt_int32::deserialize
+                            );
+                        }
+                        "file" => {
+                            if __f_file {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("file"),
+                                );
+                            }
+                            __f_file = true;
+                            ::buffa::__next_value_into!(
+                                map, __r.file, ::buffa::alloc::vec::Vec <
+                                code_generator_response::File >,
+                                ::buffa::json_helpers::repeated_message
+                            );
+                        }
+                        _ => {
+                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(())
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        ::buffa::Message::clear(place);
+        let __visitor = __BuffaVisitor(place);
+        if d.is_human_readable() {
+            d.deserialize_any(__visitor)
+        } else {
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "CodeGeneratorResponse",
+                &[
+                    "error",
+                    "supportedFeatures",
+                    "minimumEdition",
+                    "maximumEdition",
+                    "file",
+                ],
+                __visitor,
+            )
+        }
+    }
+}
+#[cfg(feature = "json")]
 impl ::buffa::json_helpers::ProtoElemJson for CodeGeneratorResponse {
     fn serialize_proto_json<__S: ::serde::Serializer>(
         v: &Self,
@@ -1201,7 +1634,7 @@ pub mod code_generator_response {
     }
     /// Represents a single generated file.
     #[derive(Clone, PartialEq, Default)]
-    #[cfg_attr(feature = "json", derive(::serde::Serialize, ::serde::Deserialize))]
+    #[cfg_attr(feature = "json", derive(::serde::Serialize))]
     #[cfg_attr(feature = "arbitrary", derive(::arbitrary::Arbitrary))]
     pub struct File {
         /// The file name, relative to the output directory.  The name must not
@@ -1225,7 +1658,6 @@ pub mod code_generator_response {
                 skip_serializing_if = "::core::option::Option::is_none"
             )
         )]
-        #[cfg_attr(feature = "json", serde(default))]
         pub name: ::core::option::Option<::buffa::alloc::string::String>,
         /// If non-empty, indicates that the named file should already exist, and the
         /// content here is to be inserted into that file at a defined insertion
@@ -1275,7 +1707,6 @@ pub mod code_generator_response {
                 skip_serializing_if = "::core::option::Option::is_none"
             )
         )]
-        #[cfg_attr(feature = "json", serde(default))]
         pub insertion_point: ::core::option::Option<::buffa::alloc::string::String>,
         /// The file contents.
         ///
@@ -1288,7 +1719,6 @@ pub mod code_generator_response {
                 skip_serializing_if = "::core::option::Option::is_none"
             )
         )]
-        #[cfg_attr(feature = "json", serde(default))]
         pub content: ::core::option::Option<::buffa::alloc::string::String>,
         /// Information describing the file content being inserted. If an insertion
         /// point is used, this information will be appropriately offset and inserted
@@ -1303,7 +1733,6 @@ pub mod code_generator_response {
                 skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
             )
         )]
-        #[cfg_attr(feature = "json", serde(default))]
         pub generated_code_info: ::buffa::MessageField<
             super::super::GeneratedCodeInfo,
             ::buffa::Inline<super::super::GeneratedCodeInfo>,
@@ -1568,6 +1997,144 @@ pub mod code_generator_response {
                 }
             }
             ::core::result::Result::Ok(())
+        }
+    }
+    #[cfg(feature = "json")]
+    impl<'de> ::serde::Deserialize<'de> for File {
+        fn deserialize<__D: ::serde::Deserializer<'de>>(
+            d: __D,
+        ) -> ::core::result::Result<Self, __D::Error> {
+            let mut result = Self::default();
+            Self::deserialize_in_place(d, &mut result)?;
+            ::core::result::Result::Ok(result)
+        }
+        fn deserialize_in_place<__D: ::serde::Deserializer<'de>>(
+            d: __D,
+            place: &mut Self,
+        ) -> ::core::result::Result<(), __D::Error> {
+            struct __BuffaVisitor<'a>(&'a mut File);
+            impl<'de> ::serde::de::Visitor<'de> for __BuffaVisitor<'_> {
+                type Value = ();
+                fn expecting(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
+                    f.write_str("struct File")
+                }
+                fn visit_none<__E: ::serde::de::Error>(
+                    self,
+                ) -> ::core::result::Result<(), __E> {
+                    ::core::result::Result::Ok(())
+                }
+                fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                    self,
+                    tagged: __A,
+                ) -> ::core::result::Result<Self::Value, __A::Error> {
+                    ::buffa::json_helpers::deserialize_tagged(self, tagged)
+                }
+                #[allow(clippy::field_reassign_with_default)]
+                fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                    self,
+                    mut map: __A,
+                ) -> ::core::result::Result<(), __A::Error> {
+                    let __r = self.0;
+                    let mut __f_name = false;
+                    let mut __f_insertion_point = false;
+                    let mut __f_content = false;
+                    let mut __f_generated_code_info = false;
+                    while let ::core::option::Option::Some(key) = map
+                        .next_key_seed(::buffa::json_helpers::StringKeySeed)?
+                    {
+                        if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::invalid_type(
+                                    ::serde::de::Unexpected::Other("number"),
+                                    &"a message object",
+                                ),
+                            );
+                        }
+                        match key.as_str() {
+                            "name" => {
+                                if __f_name {
+                                    return ::core::result::Result::Err(
+                                        <__A::Error as ::serde::de::Error>::duplicate_field("name"),
+                                    );
+                                }
+                                __f_name = true;
+                                ::buffa::__next_value_into!(
+                                    map, __r.name, ::core::option::Option <
+                                    ::buffa::alloc::string::String >,
+                                    ::buffa::json_helpers::opt_string::deserialize
+                                );
+                            }
+                            "insertionPoint" | "insertion_point" => {
+                                if __f_insertion_point {
+                                    return ::core::result::Result::Err(
+                                        <__A::Error as ::serde::de::Error>::duplicate_field(
+                                            "insertion_point",
+                                        ),
+                                    );
+                                }
+                                __f_insertion_point = true;
+                                ::buffa::__next_value_into!(
+                                    map, __r.insertion_point, ::core::option::Option <
+                                    ::buffa::alloc::string::String >,
+                                    ::buffa::json_helpers::opt_string::deserialize
+                                );
+                            }
+                            "content" => {
+                                if __f_content {
+                                    return ::core::result::Result::Err(
+                                        <__A::Error as ::serde::de::Error>::duplicate_field(
+                                            "content",
+                                        ),
+                                    );
+                                }
+                                __f_content = true;
+                                ::buffa::__next_value_into!(
+                                    map, __r.content, ::core::option::Option <
+                                    ::buffa::alloc::string::String >,
+                                    ::buffa::json_helpers::opt_string::deserialize
+                                );
+                            }
+                            "generatedCodeInfo" | "generated_code_info" => {
+                                if __f_generated_code_info {
+                                    return ::core::result::Result::Err(
+                                        <__A::Error as ::serde::de::Error>::duplicate_field(
+                                            "generated_code_info",
+                                        ),
+                                    );
+                                }
+                                __f_generated_code_info = true;
+                                ::buffa::json_helpers::next_value_into(
+                                    &mut map,
+                                    &mut __r.generated_code_info,
+                                )?;
+                            }
+                            _ => {
+                                map.next_value::<::serde::de::IgnoredAny>()?;
+                            }
+                        }
+                    }
+                    ::core::result::Result::Ok(())
+                }
+                ::buffa::json_helpers::reject_other_json_kinds!(
+                    bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit,
+                    seq
+                );
+            }
+            ::buffa::Message::clear(place);
+            let __visitor = __BuffaVisitor(place);
+            if d.is_human_readable() {
+                d.deserialize_any(__visitor)
+            } else {
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "File",
+                    &["name", "insertionPoint", "content", "generatedCodeInfo"],
+                    __visitor,
+                )
+            }
         }
     }
     #[cfg(feature = "json")]

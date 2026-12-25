@@ -1228,6 +1228,7 @@ pub enum CodecStrategy {
     /// - a message with a group field;
     /// - the message type of a group field;
     /// - a message that uses the `MessageSet` wire format;
+    /// - every message, when `reject_wire_type_mismatch` is set;
     /// - a message with extension ranges, when JSON code is generated and
     ///   unknown fields are preserved;
     /// - a message with a `map` field, when `map_entries_omit_defaults` is
@@ -1355,9 +1356,9 @@ pub struct CodeGenConfig {
     ///
     /// Lazy views implement `buffa::LazyMessageView`: `decode_lazy` performs
     /// a single non-recursive scan, recording singular/repeated message
-    /// fields as undecoded byte ranges (`LazyMessageFieldView` /
-    /// `LazyRepeatedView`) that decode on access — reading a few fields of
-    /// many sub-messages no longer allocates or recurses into untouched
+    /// fields and oneof message variants as undecoded byte ranges
+    /// (`LazyMessageFieldView` / `LazyRepeatedView`) that decode on access —
+    /// reading a few fields of many sub-messages no longer allocates or recurses into untouched
     /// sub-trees. The eager `MyMessageView` family is unchanged (output is
     /// byte-identical with or without this flag), so eager and lazy views
     /// coexist and generic `MessageView` consumers never silently inherit
@@ -1366,8 +1367,8 @@ pub struct CodeGenConfig {
     /// Semantics of the lazy family:
     ///
     /// - **Eager carve-outs**: groups / editions `DELIMITED` fields (no
-    ///   length prefix to defer), oneof message variants, and map message
-    ///   values use the eager view types.
+    ///   length prefix to defer) and map message values use the eager view
+    ///   types.
     /// - **Merge preserved**: a singular message field split across wire
     ///   occurrences is recorded as fragments and merged on access.
     /// - **Budgets flow**: the recursion depth, unknown-field allowance, and
@@ -1382,7 +1383,7 @@ pub struct CodeGenConfig {
     ///   eager family for those.
     ///
     /// Requires [`generate_views`](Self::generate_views) (the lazy family
-    /// reuses the eager view-oneof enums and eager sub-view types); with
+    /// reuses eager view-oneof enums and eager sub-view types); with
     /// views disabled the flag is ignored with a warning.
     pub lazy_views: bool,
     /// Whether to preserve unknown fields (default: true).
@@ -1414,6 +1415,17 @@ pub struct CodeGenConfig {
     /// A rule that matches no generated message produces a
     /// [`CodeGenWarning::PreserveUnknownFieldsRuleMatchedNothing`].
     pub preserve_unknown_fields_in: Vec<(String, bool)>,
+    /// Return an error for a field that arrives with an unexpected wire type,
+    /// rather than treat it as an unknown field (default: false).
+    ///
+    /// As an unknown field, it leaves the real field at its default or an earlier
+    /// value. If unknown fields aren't preserved, nothing shows that another
+    /// value was sent.
+    ///
+    /// Applies to the messages, views and lazy views generated in this run,
+    /// which all keep [`CodecStrategy::Unrolled`]. Extensions aren't checked, and
+    /// neither are the well-known types and `DynamicMessage`.
+    pub reject_wire_type_mismatch: bool,
     /// Whether generated JSON deserializers reject unknown fields
     /// (default: `false`, lenient).
     ///
@@ -1446,7 +1458,7 @@ pub struct CodeGenConfig {
     /// A rule that matches no generated message produces a
     /// [`CodeGenWarning::DenyUnknownJsonFieldsRuleMatchedNothing`].
     pub deny_unknown_json_fields_in: Vec<(String, bool)>,
-    /// Whether to derive `serde::Serialize` / `serde::Deserialize` on
+    /// Whether to implement `serde::Serialize` / `serde::Deserialize` for
     /// generated message structs and enum types, and emit `#[serde(with = "...")]`
     /// attributes for proto3 JSON's special scalar encodings (int64 as quoted
     /// string, bytes as base64, etc.).
@@ -1894,11 +1906,11 @@ pub struct CodeGenConfig {
     ///
     /// Defaults to `true`.
     pub generate_with_setters: bool,
-    /// Mark fields and enum values that have `[deprecated = true]` with
-    /// `#[deprecated]`.
+    /// Mark fields, oneof variants and enum values that have
+    /// `[deprecated = true]` with `#[deprecated]`.
     ///
     /// Turn this off where a build that denies warnings would otherwise fail
-    /// each time a `.proto` file deprecates a field that is still in use. A
+    /// each time a `.proto` file deprecates something that is still in use. A
     /// `#[deprecated]` given through `field_attributes` still applies.
     ///
     /// Defaults to `true`.
@@ -2298,6 +2310,7 @@ impl Default for CodeGenConfig {
             lazy_views: false,
             preserve_unknown_fields: true,
             preserve_unknown_fields_in: Vec::new(),
+            reject_wire_type_mismatch: false,
             deny_unknown_json_fields: false,
             deny_unknown_json_fields_in: Vec::new(),
             generate_json: false,
@@ -2405,6 +2418,30 @@ impl CodeGenConfig {
             })
         }
     }
+}
+
+/// `config` with each proto name in `extern_paths` normalized by
+/// [`normalize_extern_path_proto_name`].
+pub(crate) fn normalize_extern_paths(
+    config: &CodeGenConfig,
+) -> Result<std::borrow::Cow<'_, CodeGenConfig>, CodeGenError> {
+    let extern_paths = config
+        .extern_paths
+        .iter()
+        .map(|(proto_path, rust_path)| {
+            normalize_extern_path_proto_name(proto_path)
+                .map(|norm| (norm, rust_path.clone()))
+                .map_err(CodeGenError::Other)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(if extern_paths == config.extern_paths {
+        std::borrow::Cow::Borrowed(config)
+    } else {
+        std::borrow::Cow::Owned(CodeGenConfig {
+            extern_paths,
+            ..config.clone()
+        })
+    })
 }
 
 /// Compute the effective extern path list by starting with user-provided
@@ -4056,6 +4093,13 @@ pub fn generate_with_diagnostics(
     config.validate_type_name_prefix()?;
     context::validate_custom_attributes(config)?;
 
+    // A field with `type_name` set and `type` unset gets its type here,
+    // before the checks below, the feature overrides and every generation path
+    // read it, so none of them takes the unset `type` as `TYPE_DOUBLE`. Usually
+    // a borrow, since protoc always sets `type`.
+    let inferred = type_inference::infer_field_types(file_descriptors)?;
+    let file_descriptors: &[FileDescriptorProto] = inferred.as_deref().unwrap_or(file_descriptors);
+
     // Imported files too, because generated code refers to their types by name.
     for file in file_descriptors {
         validate_names(file)?;
@@ -4076,23 +4120,7 @@ pub fn generate_with_diagnostics(
     // Normalize and validate extern_paths proto names so direct `CodeGenConfig`
     // callers get the same leading-dot normalization and error reporting as
     // `protoc-gen-buffa` and `buffa-build`.
-    let normalized_extern_paths: Vec<(String, String)> = config
-        .extern_paths
-        .iter()
-        .map(|(proto_path, rust_path)| {
-            normalize_extern_path_proto_name(proto_path)
-                .map(|norm| (norm, rust_path.clone()))
-                .map_err(CodeGenError::Other)
-        })
-        .collect::<Result<_, _>>()?;
-    let effective_config: std::borrow::Cow<'_, CodeGenConfig> =
-        if normalized_extern_paths == config.extern_paths {
-            std::borrow::Cow::Borrowed(config)
-        } else {
-            let mut cloned = config.clone();
-            cloned.extern_paths = normalized_extern_paths;
-            std::borrow::Cow::Owned(cloned)
-        };
+    let effective_config = normalize_extern_paths(config)?;
     let config: &CodeGenConfig = &effective_config;
     // Drop files whose proto package is listed in `config.exclude_packages`
     // BEFORE building the codegen context, so that context decisions that key
@@ -4125,13 +4153,6 @@ pub fn generate_with_diagnostics(
             )
         };
     let files_to_generate: &[String] = &effective_files_to_generate;
-
-    // A field with `type_name` set and `type` unset gets its type here,
-    // before the feature overrides and every generation path read it, so
-    // none of them takes the unset `type` as `TYPE_DOUBLE`. Usually a
-    // borrow, since protoc always sets `type`.
-    let inferred = type_inference::infer_field_types(file_descriptors)?;
-    let file_descriptors: &[FileDescriptorProto] = inferred.as_deref().unwrap_or(file_descriptors);
 
     // Feature overrides are applied by mutating the descriptor set up front,
     // so every downstream consumer — feature resolution, all generation
@@ -5234,7 +5255,7 @@ fn validate_enum<'a>(
 /// Generated code uses the names as identifiers, module names and type paths.
 /// An absent name is reported where it is used.
 fn validate_names(file: &FileDescriptorProto) -> Result<(), CodeGenError> {
-    use crate::generated::descriptor::field_descriptor_proto::Type;
+    use crate::generated::descriptor::field_descriptor_proto::{Label, Type};
 
     // For a message or enum, `required_type_name` reports an empty name. An
     // empty default value means that there is none.
@@ -5247,6 +5268,15 @@ fn validate_names(file: &FileDescriptorProto) -> Result<(), CodeGenError> {
     }
     fn is_type_reference(name: &str) -> bool {
         is_package(name.strip_prefix('.').unwrap_or(name))
+    }
+    // protoc names the entry of the map field `_1password` `1passwordEntry`.
+    // Generated code has no item for it, so it needn't be an identifier.
+    fn is_map_entry(name: &str) -> bool {
+        is_proto_identifier(&format!("_{name}"))
+    }
+    fn is_map_entry_reference(name: &str) -> bool {
+        name.rsplit_once('.')
+            .is_some_and(|(parent, entry)| is_type_reference(parent) && is_map_entry(entry))
     }
     let check = |element, name: &Option<String>, valid: fn(&str) -> bool| match name {
         Some(name) if !valid(name) => Err(CodeGenError::InvalidName {
@@ -5261,17 +5291,33 @@ fn validate_names(file: &FileDescriptorProto) -> Result<(), CodeGenError> {
     check("file", &file.name, |name| !name.contains(['\n', '\r']))?;
     check("package", &file.package, is_package)?;
 
-    let mut messages: Vec<_> = file.message_type.iter().collect();
+    let mut messages: Vec<_> = file.message_type.iter().map(|m| (m, false)).collect();
     let mut enums: Vec<_> = file.enum_type.iter().collect();
     let mut fields: Vec<_> = file.extension.iter().collect();
-    while let Some(message) = messages.pop() {
-        check("message", &message.name, is_empty_or_ident)?;
+    while let Some((message, nested)) = messages.pop() {
+        let valid = if nested && message.options.map_entry == Some(true) {
+            is_map_entry
+        } else {
+            is_empty_or_ident
+        };
+        check("message", &message.name, valid)?;
         for oneof in &message.oneof_decl {
             check("oneof", &oneof.name, is_proto_identifier)?;
         }
-        messages.extend(&message.nested_type);
+        messages.extend(message.nested_type.iter().map(|m| (m, true)));
         enums.extend(&message.enum_type);
-        fields.extend(message.field.iter().chain(&message.extension));
+        fields.extend(&message.extension);
+        for field in &message.field {
+            if field.label == Some(Label::LABEL_REPEATED)
+                && matches!(field.r#type, None | Some(Type::TYPE_MESSAGE))
+                && message::find_map_entry(message, field).is_some()
+            {
+                check("field", &field.name, is_proto_identifier)?;
+                check("type reference", &field.type_name, is_map_entry_reference)?;
+            } else {
+                fields.push(field);
+            }
+        }
     }
     for enum_type in enums {
         check("enum", &enum_type.name, is_empty_or_ident)?;
@@ -5376,7 +5422,11 @@ fn validate_file(file: &FileDescriptorProto, type_name_prefix: &str) -> Result<(
             } else {
                 format!("{scope}.{name}")
             };
-            validate_proto_ident(name, "message", &fqn)?;
+            // validate_names checks the nested map-entry grammar separately.
+            // A synthetic entry for _1password starts with a digit and emits no Rust item.
+            if !(msg.options.map_entry == Some(true) && is_proto_identifier(&format!("_{name}"))) {
+                validate_proto_ident(name, "message", &fqn)?;
+            }
 
             for enum_type in &msg.enum_type {
                 validate_enum(enum_type, &fqn)?;

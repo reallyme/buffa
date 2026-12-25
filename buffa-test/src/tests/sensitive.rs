@@ -491,7 +491,11 @@ fn scalar_guards_and_collections_roundtrip_and_clear() {
 
 #[test]
 fn cleanup_enabled_json_errors_and_replacements_are_consistent() {
-    let value:Record=serde_json::from_str(r#"{"handle":"123","handle":"456","identity":"old","identity":"new","scores":{"same":1.25,"same":2.5}}"#).unwrap();
+    let value: Record = serde_json::from_str(
+        r#"{"handle":"456","identity":"new","scores":{"same":1.25,"same":2.5}}"#,
+    )
+    .unwrap();
+    assert!(serde_json::from_str::<Record>(r#"{"identity":"old","identity":"new"}"#).is_err());
     assert_eq!(value.handle, 456);
     assert_eq!(&*value.identity, "new");
     assert_eq!(value.scores.get("same"), Some(&2.5));
@@ -777,4 +781,24 @@ fn policy_elements_and_values_decode_straight_into_guarded_collections() {
             .to_string();
         assert!(!error.contains("secret"), "{input}: {error}");
     }
+}
+
+#[test]
+fn in_place_failure_clears_partial_guarded_values() {
+    use serde::Deserialize;
+    let mut record = Record::default();
+    for input in [
+        r#"{"handle":"123","identity":"sample","enabled":[]}"#,
+        r#"{"handle":"123","handle":"456"}"#,
+        r#"{"handle":"123","child":{"handle":"456","enabled":[]}}"#,
+    ] {
+        let mut decoder = serde_json::Deserializer::from_str(input);
+        assert!(Record::deserialize_in_place(&mut decoder, &mut record).is_err());
+        assert_eq!(record.handle, 0);
+        assert!(record.identity.is_empty());
+        assert!(record.child.is_unset());
+    }
+    let mut valid = serde_json::Deserializer::from_str(r#"{"handle":"789"}"#);
+    Record::deserialize_in_place(&mut valid, &mut record).unwrap();
+    assert_eq!(record.handle, 789);
 }

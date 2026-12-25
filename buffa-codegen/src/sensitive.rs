@@ -190,9 +190,7 @@ pub(crate) fn oneof_deprecated_allow(
     let any_deprecated = fields.iter().any(|field| {
         let name = field.name.as_deref().unwrap_or_default();
         let variant_fqn = format!("{proto_fqn}.{oneof_name}.{name}");
-        let field_fqn = format!("{proto_fqn}.{name}");
         crate::message::field_is_deprecated(ctx, field, &variant_fqn)
-            || crate::message::field_is_deprecated(ctx, field, &field_fqn)
     });
     if any_deprecated {
         quote! { #[allow(deprecated)] }

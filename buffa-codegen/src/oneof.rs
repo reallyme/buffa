@@ -322,6 +322,9 @@ struct VariantInfo {
     /// Custom attributes matched via `CodeGenConfig::field_attributes` on the
     /// variant's fully-qualified path (`{oneof_fqn}.{variant_proto_name}`).
     custom_attrs: TokenStream,
+    /// `#[deprecated]` from the member's `[deprecated = true]`, unless
+    /// `custom_attrs` has one: rustc permits only one per item.
+    deprecated_attr: Option<TokenStream>,
     /// Owned bytes representation for a `bytes` variant (default `Vec<u8>`).
     /// Drives both the variant type and the `arbitrary` shim selection.
     bytes_repr: crate::BytesRepr,
@@ -417,6 +420,9 @@ fn collect_variant_info(
             if ctx.config.generate_json && ctx.zeroizes_message(proto_fqn) {
                 crate::serde_input::parse(&custom_attrs, true)?;
             }
+            let deprecated_attr = (crate::message::is_deprecated(ctx, field)
+                && !crate::message::caller_deprecated_attr(ctx, &variant_fqn))
+            .then(|| quote! { #[deprecated] });
             // Recursive variants never make it into the resolved unboxed set
             // (see `resolve_unboxed_variants`), so a variant that an
             // *exact-path* rule names but that is still boxed can only have
@@ -454,6 +460,7 @@ fn collect_variant_info(
                 is_boxed,
                 is_null_value: is_null_value_field(field),
                 custom_attrs,
+                deprecated_attr,
                 bytes_repr,
                 string_repr,
                 pointer_repr: ctx.pointer_repr(&dotted_fqn),
@@ -528,7 +535,9 @@ pub(crate) fn generate_oneof_enum(
         .map(|v| {
             let ident = &v.variant_ident;
             let ty = &v.rust_type;
-            let attrs = &v.custom_attrs;
+            let custom_attrs = &v.custom_attrs;
+            let deprecated_attr = &v.deprecated_attr;
+            let attrs = quote! { #deprecated_attr #custom_attrs };
             // The arbitrary crate does not support #[arbitrary(...)] on
             // enum variants — the attribute must be on the inner field.
             // A non-default `bytes`/`string` variant attaches a type-agnostic
@@ -1021,7 +1030,7 @@ pub(crate) fn oneof_variant_deser_body(
     let dup_err_msg = format!("multiple oneof fields set for '{oneof_name}'");
     // For boxed variants, the deserialized inner value must be wrapped in the
     // configured pointer (`Box` by default).
-    let wrapped_v = if *is_boxed {
+    let wrapped_v = if *is_boxed && *null_forward {
         pointer_repr.pointer_new(variant_type, &quote! { v })?
     } else {
         quote! { v }
@@ -1128,6 +1137,15 @@ pub(crate) fn oneof_variant_deser_body(
                 }
                 let v: ::core::option::Option<#variant_type> = map.next_value_seed(
                     ::buffa::json_helpers::NullableDeserializeSeed(_DeserSeed)
+                )?;
+            }
+        } else if *is_boxed {
+            let pointer = pointer_repr.pointer_type(variant_type)?;
+            quote! {
+                let v: ::core::option::Option<#pointer> = map.next_value_seed(
+                    ::buffa::json_helpers::NullableDeserializeSeed(
+                        ::buffa::json_helpers::BoxedMessageSeed::<#variant_type, _>::new()
+                    )
                 )?;
             }
         } else {

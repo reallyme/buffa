@@ -22,9 +22,9 @@ impl<'a> ::core::ops::Drop for StructLazyView<'a> {
  [`::buffa::LazyMessageView`] for the deferred-validation contract;
  the eager, whole-tree-validated counterpart is named `StructView`.
 
- Oneof variants, map values, groups, and extern-typed fields (e.g.
- well-known types) hold eagerly-decoded `StructView`-family
- types; only singular/repeated message fields defer.
+ Map values, groups, and extern-typed fields (e.g. well-known types)
+ hold eagerly-decoded `StructView`-family types; only
+ singular/repeated message fields and oneof message variants defer.
 
  # Examples
 
@@ -435,9 +435,9 @@ impl<'a> ::core::ops::Drop for ValueLazyView<'a> {
  [`::buffa::LazyMessageView`] for the deferred-validation contract;
  the eager, whole-tree-validated counterpart is named `ValueView`.
 
- Oneof variants, map values, groups, and extern-typed fields (e.g.
- well-known types) hold eagerly-decoded `ValueView`-family
- types; only singular/repeated message fields defer.
+ Map values, groups, and extern-typed fields (e.g. well-known types)
+ hold eagerly-decoded `ValueView`-family types; only
+ singular/repeated message fields and oneof message variants defer.
 
  # Examples
 
@@ -940,9 +940,9 @@ impl<'a> ::core::ops::Drop for ListValueLazyView<'a> {
  [`::buffa::LazyMessageView`] for the deferred-validation contract;
  the eager, whole-tree-validated counterpart is named `ListValueView`.
 
- Oneof variants, map values, groups, and extern-typed fields (e.g.
- well-known types) hold eagerly-decoded `ListValueView`-family
- types; only singular/repeated message fields defer.
+ Map values, groups, and extern-typed fields (e.g. well-known types)
+ hold eagerly-decoded `ListValueView`-family types; only
+ singular/repeated message fields and oneof message variants defer.
 
  # Examples
 

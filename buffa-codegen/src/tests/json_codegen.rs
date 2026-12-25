@@ -127,12 +127,12 @@ fn test_json_message_has_derive_and_field_attrs() {
     let content = &joined(&files);
     // Struct gets serde derive and default
     assert!(
-        content.contains("derive(::serde::Serialize, ::serde::Deserialize)"),
+        content.contains("derive(::serde::Serialize)"),
         "missing serde derive on struct: {content}"
     );
     assert!(
-        content.contains("serde(default)"),
-        "missing #[serde(default)] on struct: {content}"
+        content.contains("let mut result = Self::default();"),
+        "visitor must start with message defaults: {content}"
     );
     // i32 field: rename + skip_serializing_if
     assert!(
@@ -313,9 +313,9 @@ fn test_json_oneof_deserialize_null_and_duplicate_handling() {
         "oneof deserialize must use NullableDeserializeSeed: {content}"
     );
 
-    // Duplicate detection: check for is_some() guard on the oneof variable
+    // Duplicate detection: check for is_some() guard on the oneof field
     assert!(
-        content.contains("__oneof_kind.is_some()"),
+        content.contains("__r.kind.is_some()"),
         "oneof deserialize must check for duplicate fields: {content}"
     );
 
@@ -342,17 +342,18 @@ fn test_json_oneof_deserialize_null_and_duplicate_handling() {
         "string variant must use proto_string: {content}"
     );
 
-    // Boxed message variant should use NestedBoxedMessageSeed (enforcing
+    // Boxed message variant should use BoxedMessageSeed (enforcing
     // recursion_limit and ProtoBox::HEAP_FOOTPRINT before deserializing).
     assert!(
-        content.contains("NestedBoxedMessageSeed"),
-        "boxed message variant must use NestedBoxedMessageSeed: {content}"
+        content.contains("BoxedMessageSeed"),
+        "boxed message variant must use BoxedMessageSeed: {content}"
     );
 
-    // The visitor sees every JSON kind and rejects the foreign ones itself.
+    // Check the JSON kind on human-readable carriers and request a map on binary carriers.
     assert!(
-        content.contains("d.deserialize_any(__BuffaVisitor)"),
-        "custom Deserialize must drive __BuffaVisitor with deserialize_any: {content}"
+        content.contains("d.deserialize_map(__visitor)")
+            && content.contains("d.deserialize_any(__visitor)"),
+        "custom Deserialize must request a map: {content}"
     );
     assert!(
         content.contains("::buffa::json_helpers::reject_other_json_kinds!"),
@@ -406,8 +407,8 @@ fn test_messages_named_underscore_v_and_s_do_not_clash_with_serde_helpers() {
         !content.contains("struct _S;"),
         "must not shadow message _S: {content}"
     );
-    assert!(content.contains("struct __BuffaVisitor;"), "{content}");
-    assert!(content.contains("struct __BuffaSeed;"), "{content}");
+    assert!(content.contains("struct __BuffaVisitor<"), "{content}");
+    assert!(content.contains("struct _DeserSeed;"), "{content}");
 }
 
 #[test]
