@@ -12,8 +12,8 @@ autobenches = false  # all bench targets are listed explicitly; keep benches/com
 bench = false
 
 [dependencies]
-buffa = { package = "reallyme-buffa", path = "../../buffa", version = "=0.1.6", features = ["json"] }
-buffa-descriptor = { package = "reallyme-buffa-descriptor", path = "../../buffa-descriptor", version = "=0.1.6", features = ["reflect", "json", "std"] }
+buffa = { package = "reallyme-buffa", path = "../../buffa", version = "=0.1.7", features = ["json"] }
+buffa-descriptor = { package = "reallyme-buffa-descriptor", path = "../../buffa-descriptor", version = "=0.1.7", features = ["reflect", "json", "std"] }
 buffa-smolstr = { path = "../../examples/buffa-smolstr", features = ["serde"], optional = true }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
@@ -21,7 +21,7 @@ bytes = "1.12.2"
 smallvec = { version = "1.16.6", features = ["serde"], optional = true }
 
 [build-dependencies]
-buffa-build = { package = "reallyme-buffa-build", path = "../../buffa-build", version = "=0.1.6" }
+buffa-build = { package = "reallyme-buffa-build", path = "../../buffa-build", version = "=0.1.7" }
 
 [dev-dependencies]
 criterion = "0.8.2"

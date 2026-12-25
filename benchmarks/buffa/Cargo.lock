@@ -77,7 +77,7 @@ dependencies = [
 
 [[package]]
 name = "buffa-smolstr"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "reallyme-buffa",
  "serde",
@@ -498,12 +498,13 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "base64",
  "bytes",
  "foldhash",
  "hashbrown",
+ "itoa",
  "once_cell",
  "rustversion",
  "serde",
@@ -514,7 +515,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-build"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-codegen",
@@ -523,7 +524,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-codegen"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "prettyplease",
  "proc-macro2",
@@ -539,8 +540,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-descriptor"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
+ "hashbrown",
  "reallyme-buffa",
  "rustversion",
  "serde",
@@ -550,7 +552,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-proto-options"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "reallyme-buffa",
  "serde",

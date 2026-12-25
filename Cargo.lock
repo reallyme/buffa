@@ -72,7 +72,7 @@ dependencies = [
 
 [[package]]
 name = "buffa-smolstr"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "reallyme-buffa",
  "serde",
@@ -81,7 +81,7 @@ dependencies = [
 
 [[package]]
 name = "buffa-test"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "arbitrary",
  "base64",
@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "buffa-yaml"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "buffa-test",
  "reallyme-buffa",
@@ -655,7 +655,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "arbitrary",
  "base64",
@@ -674,7 +674,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-build"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-codegen",
@@ -683,7 +683,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-codegen"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "prettyplease",
  "proc-macro2",
@@ -700,7 +700,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-descriptor"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "arbitrary",
  "hashbrown",
@@ -713,7 +713,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-proto-options"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "arbitrary",
  "reallyme-buffa",
@@ -723,7 +723,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-remote-derive"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "arbitrary",
  "ecow",
@@ -740,7 +740,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-types"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "arbitrary",
  "bytes",
@@ -759,7 +759,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-protoc-gen-buffa"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-codegen",
@@ -767,7 +767,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-protoc-gen-buffa-packaging"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-codegen",
@@ -1096,7 +1096,7 @@ dependencies = [
 
 [[package]]
 name = "wasm-erasure-tests"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
