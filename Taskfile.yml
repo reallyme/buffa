@@ -224,13 +224,14 @@ tasks:
   verify:
     desc: >-
       Run the full pre-commit verification pipeline: clippy, markdownlint,
-      rustdoc, tests, the arbitrary-feature lint and tests, then conformance
-      suite.  Stops on first failure.
+      rustdoc, tests, the arbitrary-feature lint and tests, the
+      arbitrary-precision tests, then conformance suite.  Stops on first failure.
     cmds:
       - task: lint
       - task: doc
       - task: test
       - task: test-arbitrary
+      - task: test-arbitrary-precision
       - task: conformance
 
   doc:
@@ -272,6 +273,16 @@ tasks:
     cmds:
       - cargo clippy -p buffa-test --all-targets --features arbitrary -- -D warnings
       - cargo test -p buffa-test --features arbitrary --lib --tests
+
+  test-arbitrary-precision:
+    desc: >-
+      Test JSON decoding with serde_json's `arbitrary_precision` feature on,
+      as any crate in a user's build can turn it on (#482). Local mirror of
+      the CI step named "(serde_json arbitrary_precision)".
+    cmds:
+      - >-
+        cargo test -p reallyme-buffa -p reallyme-buffa-types -p reallyme-buffa-descriptor --lib --tests
+        --features reallyme-buffa/json,reallyme-buffa-types/json,reallyme-buffa-descriptor/json,reallyme-buffa-descriptor/reflect,serde_json/arbitrary_precision
 
   test-codegen:
     desc: >-

@@ -45,8 +45,7 @@ fn a_nested_enum_keeps_its_generated_debug() {
 fn matched_views_omit_known_and_preserved_unknown_fields_from_debug() {
     let mut bytes = sample_token().encode_to_vec();
     // The older schema cannot annotate the unknown field for redaction.
-    bytes.extend_from_slice(&[0x9a, 0x06, 0x06]); // field 99, length-delimited, 6 bytes
-    bytes.extend_from_slice(b"future");
+    bytes.extend_from_slice(&super::length_delimited_field(99, b"future"));
 
     let view = TokenView::decode_view(&bytes).unwrap();
     assert_eq!(format!("{view:?}"), "TokenView([REDACTED])");

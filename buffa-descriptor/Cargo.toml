@@ -21,6 +21,7 @@ serde = { workspace = true, optional = true, features = ["derive"] }
 serde_json = { workspace = true, optional = true }
 arbitrary = { workspace = true, optional = true }
 thiserror = { workspace = true, optional = true }
+hashbrown = { workspace = true, optional = true }
 
 [features]
 # Generated impls are wrapped in `#[cfg(feature = "json"|"views"|"text")]`
@@ -50,7 +51,7 @@ text = ["buffa/text"]
 # Generated derives require std; forward it to buffa for the map representation.
 arbitrary = ["std", "buffa/arbitrary", "dep:arbitrary"]
 ## Runtime reflection: `DescriptorPool`, edition feature resolution.
-reflect = []
+reflect = ["dep:hashbrown"]
 ## Borrowed inspection of wipe-owning runtime collections.
 zeroize = ["buffa/zeroize", "dep:thiserror"]
 

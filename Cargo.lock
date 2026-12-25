@@ -662,6 +662,7 @@ dependencies = [
  "bytes",
  "foldhash",
  "hashbrown",
+ "itoa",
  "once_cell",
  "rustversion",
  "serde",
@@ -702,6 +703,7 @@ name = "reallyme-buffa-descriptor"
 version = "0.1.6"
 dependencies = [
  "arbitrary",
+ "hashbrown",
  "reallyme-buffa",
  "rustversion",
  "serde",

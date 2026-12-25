@@ -25,6 +25,7 @@
 
 mod containers;
 mod dynamic;
+mod field_map;
 #[cfg(feature = "zeroize")]
 mod inspect;
 #[cfg(feature = "json")]

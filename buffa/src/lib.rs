@@ -723,15 +723,81 @@ pub mod __private {
     /// holding it, for charging against
     /// [`DecodeContext::register_element_memory`](crate::DecodeContext::register_element_memory).
     ///
-    /// Takes the element by reference and reports `size_of::<T>()` — for a view
-    /// element that is the borrowed pointer's own width, not the length of what
-    /// it points at, which is what the collection actually grows by. Generated
-    /// code calls this rather than `size_of_val` so the distinction is named
-    /// rather than left to a reader to infer from a double reference.
+    /// Takes the element by reference, so that generated code does not have to
+    /// name its type. For an element of a view, see [`view_element_footprint`].
     #[inline(always)]
     #[must_use]
     pub fn element_footprint<T>(_element: &T) -> usize {
         core::mem::size_of::<T>()
+    }
+
+    /// The memory to charge for one element of a view's repeated field. This is
+    /// the size of the view element or of the owned element that it converts
+    /// to, whichever is larger.
+    ///
+    /// [`MessageView::to_owned_message`](crate::MessageView::to_owned_message)
+    /// does not charge, so decoding charges for the conversion too. `_owned` is
+    /// never called. It only sets the type of the owned element, which depends
+    /// on the representations that are configured.
+    #[inline(always)]
+    #[must_use]
+    pub fn view_element_footprint<V, M, L, T>(
+        _view: &impl core::ops::Deref<Target = [V]>,
+        _owned: impl Fn(&M) -> &L,
+    ) -> usize
+    where
+        L: core::ops::Deref<Target = [T]>,
+    {
+        core::mem::size_of::<V>().max(core::mem::size_of::<T>())
+    }
+
+    /// Both map representations retain keys and values in the view. Keep
+    /// guarded storage opaque so accounting cannot expose unredacted data.
+    pub trait ViewMapFootprint {
+        const ENTRY_SIZE: usize;
+    }
+
+    impl<K, V> ViewMapFootprint for crate::MapView<'_, K, V> {
+        const ENTRY_SIZE: usize = core::mem::size_of::<(K, V)>();
+    }
+
+    #[cfg(feature = "zeroize")]
+    impl<K, V> ViewMapFootprint for crate::sensitive::MapView<'_, K, V> {
+        const ENTRY_SIZE: usize = core::mem::size_of::<(K, V)>();
+    }
+
+    /// Include the owned map's protected heap storage in the conversion budget.
+    #[inline(always)]
+    #[must_use]
+    pub fn view_entry_footprint<V: ViewMapFootprint, M, C: crate::MapStorage>(
+        _view: &V,
+        _owned: impl Fn(&M) -> &C,
+    ) -> usize {
+        V::ENTRY_SIZE.max(C::ENTRY_FOOTPRINT)
+    }
+
+    /// The memory to charge before decoding into a message field that stores its
+    /// message behind a pointer: the size of the message, or 0 if the field is
+    /// already set.
+    #[inline(always)]
+    #[must_use]
+    pub fn boxed_message_footprint<T: Default, P: crate::ProtoBox<T>>(
+        field: &crate::MessageField<T, P>,
+    ) -> usize {
+        if field.is_set() {
+            0
+        } else {
+            core::mem::size_of::<T>()
+        }
+    }
+
+    /// The memory to charge for the view of a message that the owned message
+    /// stores behind a pointer. As for [`view_element_footprint`], this is the
+    /// larger of the two sizes.
+    #[inline(always)]
+    #[must_use]
+    pub fn boxed_view_footprint<'a, V: crate::MessageView<'a>>() -> usize {
+        core::mem::size_of::<V>().max(core::mem::size_of::<V::Owned>())
     }
 
     /// Re-exported for use in generated `DefaultInstance` implementations.

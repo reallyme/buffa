@@ -63,17 +63,13 @@
 //!
 //! # The `arbitrary_precision` feature of `serde_json`
 //!
-//! `buffa`'s JSON decoding does not support that feature. With it, a number
-//! that has a fraction or an exponent, or a whole number outside the `i64`
-//! and `u64` ranges, reaches a visitor as an object with the key
-//! `$serde_json::private::Number`. The numeric helpers, such as
-//! [`double`](super::double) and [`int64`](super::int64), reject that object,
-//! so an integer field also rejects `1.0` and `1e3`.
+//! In a build with that feature, a number that has a fraction or an exponent,
+//! or a whole number outside the `i64` and `u64` ranges, reaches a visitor as
+//! an object with the key `$serde_json::private::Number`. The types in this
+//! module read that object as a number and keep its text, as `Value` does.
 //!
-//! The types in this module read that key as data, so the JSON text
-//! `{"$serde_json::private::Number": "1"}` stays an object in every build.
-//! With the feature on, the number `1.5` therefore buffers as an object with
-//! that key, where `Value` holds a number.
+//! When arbitrary precision is enabled, reject a literal reserved key in
+//! streaming JSON. Already-buffered Serde input may have lost its origin.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -83,18 +79,15 @@ use core::fmt;
 use serde::de::{Deserialize, DeserializeSeed, Deserializer, Error, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Number, Value};
 
+use super::number::{classify, Object};
+
 /// A [`serde_json::Value`], deserialized with every object key read as data.
 ///
 /// The wrapper selects the `Deserialize` impl and carries no invariant: any
 /// `Value` can be wrapped. It accepts the input that `Value` accepts, and
-/// builds the same `Value` except in two cases:
-///
-/// - An object with the key `$serde_json::private::RawValue` stays an object.
-/// - In a build with `serde_json`'s `arbitrary_precision` feature, a number
-///   that has a fraction or an exponent, or that is outside the `i64` and
-///   `u64` ranges, buffers as an object and not as a number.
-///
-/// The [module documentation](self) explains both.
+/// builds the same `Value`, except that an object with the key
+/// `$serde_json::private::RawValue` stays an object. The
+/// [module documentation](self) explains why.
 ///
 /// # Examples
 ///
@@ -139,8 +132,8 @@ impl From<BufferedObject> for Map<String, Value> {
 /// Deserializes a [`serde_json::Value`] as [`BufferedValue`] does.
 ///
 /// Name it in `#[serde(deserialize_with = "...")]` on a field of type `Value`.
-/// The result differs from what `Value`'s own impl builds in the two cases
-/// that [`BufferedValue`] lists.
+/// The result differs from what `Value`'s own impl builds in the case that
+/// [`BufferedValue`] describes.
 ///
 /// # Errors
 ///
@@ -735,7 +728,10 @@ impl<'de> Visitor<'de> for ValueVisitor {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Value, A::Error> {
-        read_object(map, false).map(Value::Object)
+        match classify(map)? {
+            Object::Number(number) => Ok(Value::Number(number)),
+            Object::Map(entries) => read_object(entries, false).map(Value::Object),
+        }
     }
 
     fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Value, A::Error> {
@@ -977,7 +973,10 @@ impl<'de> Visitor<'de> for ChargingValueVisitor<'_> {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Value, A::Error> {
-        read_charging_object(map, self.0, false).map(Value::Object)
+        match classify(map)? {
+            Object::Number(number) => Ok(Value::Number(number)),
+            Object::Map(entries) => read_charging_object(entries, self.0, false).map(Value::Object),
+        }
     }
 
     fn visit_enum<A: serde::de::EnumAccess<'de>>(self, tagged: A) -> Result<Value, A::Error> {
@@ -1045,12 +1044,28 @@ mod tests {
             "{}",
             r#"[1, [2, [3, {"a": [null]}]], "x"]"#,
             r#"{"a": 1, "b": {"c": [true, false]}, "a": 2}"#,
-            r#"{"$serde_json::private::Number": "1"}"#,
         ] {
             let expected = serde_json::from_str::<Value>(text).map_err(|e| e.to_string());
             let got = buffer(text).map_err(|e| e.to_string());
             assert_eq!(got, expected, "{text}");
         }
+    }
+
+    #[test]
+    fn streaming_keys_reject_spoofed_numbers_and_redact_non_strings() {
+        let text = r#"{"$serde_json::private::Number": "1"}"#;
+        if super::super::number::numbers_are_objects() {
+            assert!(buffer(text).is_err());
+        } else {
+            assert_eq!(
+                buffer(text).unwrap(),
+                serde_json::from_str::<Value>(text).unwrap()
+            );
+        }
+        let entries = [(123456789_u64, 1_u64)].into_iter().filter(|_| true);
+        let input = serde::de::value::MapDeserializer::<_, serde::de::value::Error>::new(entries);
+        let error = BufferedValue::deserialize(input).unwrap_err().to_string();
+        assert!(!error.contains("123456789"));
     }
 
     #[test]
@@ -1170,12 +1185,15 @@ mod tests {
         let err = BufferedObject::deserialize(map_de).unwrap_err().to_string();
         assert!(!err.contains("123456789"), "{err}");
 
-        let err = BufferedValue::deserialize(serde::de::value::U128Deserializer::<
+        let wide = BufferedValue::deserialize(serde::de::value::U128Deserializer::<
             serde::de::value::Error,
-        >::new(u128::MAX))
-        .unwrap_err()
-        .to_string();
-        assert!(!err.contains(&u128::MAX.to_string()), "{err}");
+        >::new(u128::MAX));
+        if super::super::number::numbers_are_objects() {
+            assert_eq!(wide.unwrap().0.to_string(), u128::MAX.to_string());
+        } else {
+            let err = wide.unwrap_err().to_string();
+            assert!(!err.contains(&u128::MAX.to_string()), "{err}");
+        }
     }
 
     #[test]

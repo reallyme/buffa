@@ -1355,6 +1355,15 @@ mod tests {
             });
         }
 
+        #[test]
+        fn serialize_any_with_a_value_and_no_type_url_is_an_error() {
+            let any = Any {
+                value: vec![0x08, 0x2A].into(),
+                ..Default::default()
+            };
+            assert!(serde_json::to_string(&any).is_err());
+        }
+
         const RAW_VALUE_KEY: &str = "$serde_json::private::RawValue";
 
         /// The tests of the private key also pass against

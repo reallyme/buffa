@@ -756,18 +756,17 @@ pub mod helpers {
         serde_json::to_value(&m).map_err(|e| alloc::format!("field {n}: {e}"))
     }
 
-    /// JSON decode for a message-typed extension.
-    pub fn message_from_json<M>(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String>
-    where
-        M: crate::Message + Default + for<'de> serde::Deserialize<'de>,
-    {
+    fn decode_extension_json<M: for<'de> serde::Deserialize<'de>>(
+        v: serde_json::Value,
+        n: u32,
+    ) -> Result<M, String> {
         #[cfg(feature = "zeroize")]
         let v = crate::__private::WipingJsonValue(v);
         let v_ref: &serde_json::Value = &v;
         // Preserve unprefixed resource-limit diagnostics so
         // `buffa::json::{is_element_memory_limit_error, is_recursion_limit_error}`
         // and `Any` limit preservation recognize failures inside extensions.
-        let m: M = M::deserialize(v_ref).map_err(|e| {
+        M::deserialize(v_ref).map_err(|e| {
             if crate::json::is_element_memory_limit_error(&e) {
                 String::from(crate::json::ELEMENT_MEMORY_LIMIT_EXCEEDED)
             } else if crate::json::is_recursion_limit_error(&e) {
@@ -775,7 +774,15 @@ pub mod helpers {
             } else {
                 alloc::format!("field {n}: {e}")
             }
-        })?;
+        })
+    }
+
+    /// JSON decode for a message-typed extension.
+    pub fn message_from_json<M>(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String>
+    where
+        M: crate::Message + Default + for<'de> serde::Deserialize<'de>,
+    {
+        let m = decode_extension_json::<M>(v, n)?;
         let bytes = m
             .try_encode_to_vec()
             .map_err(|e| alloc::format!("field {n}: {e}"))?;
@@ -783,6 +790,41 @@ pub mod helpers {
             number: n,
             data: UnknownFieldData::LengthDelimited(bytes),
         }])
+    }
+
+    /// JSON encode for a group-encoded extension. The JSON is the same as for
+    /// a length-delimited message.
+    pub fn group_to_json<M>(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String>
+    where
+        M: crate::Message + Default + serde::Serialize,
+    {
+        let rem = crate::type_registry::remaining_expansion_depth();
+        let (m, used) = GroupCodec::<M>::decode_with_depth_limit(n, f, rem)
+            .map_err(|_| {
+                alloc::format!(
+                    "field {n}: extension expansion nested deeper than {} levels",
+                    crate::type_registry::MAX_ANY_EXPANSION_DEPTH
+                )
+            })?
+            .ok_or_else(|| missing(n))?;
+        let Some(_guard) = crate::type_registry::enter_expansion(used) else {
+            return Err(alloc::format!(
+                "field {n}: extension expansion nested deeper than {} levels",
+                crate::type_registry::MAX_ANY_EXPANSION_DEPTH
+            ));
+        };
+        serde_json::to_value(&m).map_err(|e| alloc::format!("field {n}: {e}"))
+    }
+
+    /// JSON decode for a group-encoded extension.
+    pub fn group_from_json<M>(v: serde_json::Value, n: u32) -> Result<Vec<UnknownField>, String>
+    where
+        M: crate::Message + Default + for<'de> serde::Deserialize<'de>,
+    {
+        let m = decode_extension_json::<M>(v, n)?;
+        let data =
+            GroupCodec::<M>::try_encode_one(&m).map_err(|e| alloc::format!("field {n}: {e}"))?;
+        Ok(alloc::vec![UnknownField { number: n, data }])
     }
 
     // ── Repeated: JSON array, per-element conversion respects proto type ────
@@ -1090,13 +1132,23 @@ pub mod helpers {
     where
         M: crate::Message + Default + serde::Serialize,
     {
+        repeated_to_json::<M>(n, f, ExtensionEncoding::LengthDelimited)
+    }
+
+    fn repeated_to_json<M: crate::Message + Default + serde::Serialize>(
+        n: u32,
+        f: &UnknownFields,
+        encoding: ExtensionEncoding,
+    ) -> Result<serde_json::Value, String> {
         let rem = crate::type_registry::remaining_expansion_depth();
-        let ms = MessageCodec::<M>::decode_repeated_with_depth_limit(n, f, rem).map_err(|_| {
-            alloc::format!(
-                "field {n}: extension expansion nested deeper than {} levels",
-                crate::type_registry::MAX_ANY_EXPANSION_DEPTH
-            )
-        })?;
+        let ms = MessageCodec::<M>::decode_repeated_with_depth_limit(n, f, rem, encoding).map_err(
+            |_| {
+                alloc::format!(
+                    "field {n}: extension expansion nested deeper than {} levels",
+                    crate::type_registry::MAX_ANY_EXPANSION_DEPTH
+                )
+            },
+        )?;
         let mut arr = Vec::with_capacity(ms.len());
         for (m, used) in ms {
             let Some(_guard) = crate::type_registry::enter_expansion(used) else {
@@ -1119,6 +1171,25 @@ pub mod helpers {
         M: crate::Message + Default + for<'de> serde::Deserialize<'de>,
     {
         repeated_from_array(v, n, message_from_json::<M>)
+    }
+
+    /// JSON encode for a repeated group-encoded extension.
+    pub fn repeated_group_to_json<M>(n: u32, f: &UnknownFields) -> Result<serde_json::Value, String>
+    where
+        M: crate::Message + Default + serde::Serialize,
+    {
+        repeated_to_json::<M>(n, f, ExtensionEncoding::Group)
+    }
+
+    /// JSON decode for a repeated group-encoded extension.
+    pub fn repeated_group_from_json<M>(
+        v: serde_json::Value,
+        n: u32,
+    ) -> Result<Vec<UnknownField>, String>
+    where
+        M: crate::Message + Default + for<'de> serde::Deserialize<'de>,
+    {
+        repeated_from_array(v, n, group_from_json::<M>)
     }
 }
 
@@ -1979,7 +2050,7 @@ mod tests {
                 }
                 let err = serde_json::to_string(&cur)
                     .expect_err("300-deep nested extension must fail, not stack-overflow");
-                assert!(err.to_string().contains("100 levels"), "{err}");
+                assert!(err.to_string().contains(&alloc::format!("{} levels",crate::type_registry::MAX_ANY_EXPANSION_DEPTH)), "{err}");
 
                 // 2) Alternating 30-deep regular submessages + extension hop × 10 hops (300 total).
                 let mut cur = ExtNode::default();
@@ -2000,7 +2071,7 @@ mod tests {
                 }
                 let err = serde_json::to_string(&cur)
                     .expect_err("total depth across submessages + extensions must be bounded");
-                assert!(err.to_string().contains("100 levels"), "{err}");
+                assert!(err.to_string().contains(&alloc::format!("{} levels",crate::type_registry::MAX_ANY_EXPANSION_DEPTH)), "{err}");
 
                 // 3) JSON deserialize of 150-deep nested extension Value.
                 let mut val = serde_json::json!({});
@@ -2054,8 +2125,10 @@ mod tests {
                     assert_eq!(open, close, "braces must be balanced, got: {text}");
                     assert_eq!(
                         open,
-                        crate::type_registry::MAX_ANY_EXPANSION_DEPTH as usize,
-                        "expansion should stop cleanly at cap"
+                        // At the boundary the registered name has an empty
+                        // body, with no further invocation of the encoder.
+                        crate::type_registry::MAX_ANY_EXPANSION_DEPTH as usize + 1,
+                        "expansion should stop with one empty placeholder"
                     );
                 }
             })

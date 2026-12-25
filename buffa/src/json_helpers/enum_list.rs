@@ -61,7 +61,11 @@ impl<E: crate::Enumeration> EnumSeed<E> {
     }
     #[cfg(feature = "zeroize")]
     pub(super) fn optional(mut self) -> Self {
-        self.null_policy = NullPolicy::Absent;
+        self.null_policy = if E::IS_NULL_VALUE {
+            NullPolicy::Zero
+        } else {
+            NullPolicy::Absent
+        };
         self
     }
 }
@@ -156,7 +160,19 @@ impl<'de, E: crate::Enumeration> DeserializeSeed<'de> for EnumSeed<E> {
 
 /// Protobuf JSON enum arrays decoded directly into an open-enum collection.
 pub mod open {
-    pub use super::super::repeated_enum::serialize;
+    /// Preserve ProtoJSON nulls while retaining the representation of binary formats.
+    /// # Errors
+    /// Propagates failures from the output serializer.
+    pub fn serialize<E: crate::Enumeration, S: serde::Serializer>(
+        value: &[crate::EnumValue<E>],
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        if E::IS_NULL_VALUE && s.is_human_readable() {
+            super::super::repeated_null_value::serialize(value, s)
+        } else {
+            super::super::repeated_enum::serialize(value, s)
+        }
+    }
     use super::*;
     /// Decode an enum array or null, applying the configured unknown-name policy.
     /// # Errors

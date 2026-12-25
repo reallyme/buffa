@@ -9,7 +9,8 @@
     clippy::match_single_binding,
     clippy::uninlined_format_args,
     clippy::doc_lazy_continuation,
-    clippy::module_inception
+    clippy::module_inception,
+    rustdoc::redundant_explicit_links
 )]
 
 #[allow(

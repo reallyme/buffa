@@ -71,6 +71,7 @@ use buffa::Message;
 use buffa_codegen::generated::compiler::code_generator_response::File as CodeGeneratorResponseFile;
 use buffa_codegen::generated::compiler::{CodeGeneratorRequest, CodeGeneratorResponse};
 use buffa_codegen::generated::descriptor::FileDescriptorProto;
+use buffa_codegen::idents::is_proto_identifier;
 
 /// File-inclusion filter. Extend with new variants as downstream packaging
 /// needs emerge (e.g., `has_ext:<name>` for extension-gated output).
@@ -166,6 +167,7 @@ fn main() {
     match run() {
         Ok(()) => {}
         Err(e) => {
+            // It carries the edition range too, or buf rejects it unread.
             let response = CodeGeneratorResponse {
                 error: Some(e),
                 ..buffa_codegen::plugin_response_metadata()
@@ -206,9 +208,14 @@ fn generate(request: &CodeGeneratorRequest) -> Result<CodeGeneratorResponse, Str
             format!("file_to_generate entry {proto_name:?} has no FileDescriptorProto")
         })?;
         if selection.include(fd) {
-            let pkg = fd.package.as_deref().unwrap_or("");
-            buffa_codegen::validate_package_name(pkg).map_err(|e| e.to_string())?;
-            packages.insert(pkg.to_string());
+            let package = fd.package.as_deref().unwrap_or("");
+            // `generate_module_tree` panics on a name that protoc rejects.
+            if !package.is_empty() && !package.split('.').all(is_proto_identifier) {
+                return Err(format!(
+                    "{proto_name:?}: package {package:?} is not a valid protobuf name"
+                ));
+            }
+            packages.insert(package.to_string());
         }
     }
     let entries: Vec<(String, String)> = packages
@@ -379,6 +386,12 @@ mod tests {
         assert_eq!(resp.supported_features, meta.supported_features);
         assert_eq!(resp.minimum_edition, meta.minimum_edition);
         assert_eq!(resp.maximum_edition, meta.maximum_edition);
+    }
+
+    #[test]
+    fn invalid_package_returns_error() {
+        let req = request(None, vec![file("a.proto", "two words", false)]);
+        assert!(generate(&req).unwrap_err().contains("two words"));
     }
 
     #[test]

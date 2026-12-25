@@ -46,7 +46,11 @@ fn whole_field_null_and_explicit_null_value_elements_are_preserved() {
                 );
             }
             let alternate = r#"{"nulls":[null,0,"NULL_VALUE",99]}"#;
-            let expected_nulls = serde_json::json!({"nulls":[null,null,null,99]});
+            // Preserve the unknown number in memory and on the wire. The
+            // ProtoJSON spelling of every NullValue is the literal null.
+            let parsed: Plain = serde_json::from_str(alternate).unwrap();
+            assert_eq!(parsed.nulls[3].to_i32(), 99);
+            let expected_nulls = serde_json::json!({"nulls":[null,null,null,null]});
             assert_eq!(
                 serde_json::to_value(serde_json::from_str::<Plain>(alternate).unwrap()).unwrap(),
                 expected_nulls
