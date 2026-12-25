@@ -41,6 +41,8 @@ pub mod proto_list;
 #[doc(hidden)]
 pub use ignored_key::{IgnoredObjectKey, IgnoredValue};
 #[doc(hidden)]
+pub mod number;
+#[doc(hidden)]
 pub mod wkt;
 
 #[doc(hidden)]
@@ -744,6 +746,16 @@ pub struct EnumSeqJson<'a, E: crate::Enumeration>(pub &'a [crate::EnumValue<E>])
 impl<E: crate::Enumeration> serde::Serialize for EnumSeqJson<'_, E> {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         repeated_enum::serialize(self.0, s)
+    }
+}
+
+/// Serialize a slice of `google.protobuf.NullValue` values, each as `null`
+/// (see [`repeated_null_value`]).
+#[doc(hidden)]
+pub struct NullValueSeqJson<'a, E: crate::Enumeration>(pub &'a [crate::EnumValue<E>]);
+impl<E: crate::Enumeration> serde::Serialize for NullValueSeqJson<'_, E> {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        repeated_null_value::serialize(self.0, s)
     }
 }
 
@@ -1553,7 +1565,7 @@ pub mod proto_enum {
                 }
             }
         }
-        d.deserialize_any(V(core::marker::PhantomData))
+        super::number::deserialize_enum_number(d, V(core::marker::PhantomData))
     }
 }
 
@@ -1773,8 +1785,7 @@ pub mod repeated_enum {
                 Ok(out)
             }
         }
-        d.deserialize_any(V::<E>(core::marker::PhantomData))
-            .map(C::from)
+        super::number::deserialize_any(d, V::<E>(core::marker::PhantomData)).map(C::from)
     }
 }
 
@@ -1815,11 +1826,24 @@ pub mod map_enum {
         C::Value: serde::de::DeserializeOwned,
         D: Deserializer<'de>,
     {
-        struct V<C>(core::marker::PhantomData<C>);
-        impl<'de, C> serde::de::Visitor<'de> for V<C>
+        deserialize_with_keys(d, super::map_key::KeySeed::<C::Key>::new)
+    }
+
+    pub(super) fn deserialize_with_keys<'de, C, D, K>(
+        d: D,
+        key_seed: fn() -> K,
+    ) -> Result<C, D::Error>
+    where
+        C: MapStorage + Default,
+        K: serde::de::DeserializeSeed<'de, Value = C::Key>,
+        C::Value: serde::de::DeserializeOwned,
+        D: Deserializer<'de>,
+    {
+        struct V<C, K>(fn() -> K, core::marker::PhantomData<C>);
+        impl<'de, C, K> serde::de::Visitor<'de> for V<C, K>
         where
             C: MapStorage + Default,
-            C::Key: serde::Deserialize<'de>,
+            K: serde::de::DeserializeSeed<'de, Value = C::Key>,
             C::Value: serde::de::DeserializeOwned,
         {
             type Value = C;
@@ -1849,7 +1873,7 @@ pub mod map_enum {
                 let mut local_used = 0usize;
                 let entry_size = C::ENTRY_FOOTPRINT.max(1);
                 let mut out = C::default();
-                while let Some(key) = map.next_key_seed(super::map_key::KeySeed::<C::Key>::new())? {
+                while let Some(key) = map.next_key_seed((self.0)())? {
                     let key = crate::erasing::Erasing::new(key, C::storage_erase_key);
                     let super::BufferedValue(raw) = map.next_value()?;
                     #[cfg(feature = "zeroize")]
@@ -1867,7 +1891,146 @@ pub mod map_enum {
                 Ok(out)
             }
         }
-        d.deserialize_any(V::<C>(core::marker::PhantomData))
+        d.deserialize_any(V::<C, K>(key_seed, core::marker::PhantomData))
+    }
+}
+
+// ── NullValue: google.protobuf.NullValue fields as JSON null ─────────────────
+//
+// ProtoJSON writes every `google.protobuf.NullValue` as the literal `null`,
+// whatever its number, and reads `null` back as `NULL_VALUE`. The enum modules
+// above write the proto name and read `null` as "unset" for an optional field,
+// so codegen routes NullValue fields through these modules instead. Oneof
+// members and extensions handle NullValue in their own generated code.
+
+/// Serde with-module for a singular `EnumValue<NullValue>` field.
+pub mod null_value {
+    use serde::{Deserializer, Serializer};
+
+    pub fn serialize<E: crate::Enumeration, S: Serializer>(
+        _value: &crate::EnumValue<E>,
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        s.serialize_unit()
+    }
+
+    pub fn deserialize<'de, E: crate::Enumeration, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<crate::EnumValue<E>, D::Error> {
+        super::proto_enum::deserialize(d)
+    }
+}
+
+/// Serde with-module for an explicit-presence `Option<EnumValue<NullValue>>`
+/// field. Unlike [`opt_enum`], JSON `null` sets the field.
+pub mod opt_null_value {
+    use serde::{Deserializer, Serializer};
+
+    pub fn serialize<E: crate::Enumeration, S: Serializer>(
+        value: &Option<crate::EnumValue<E>>,
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        match value {
+            Some(_) => s.serialize_unit(),
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, E: crate::Enumeration, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<Option<crate::EnumValue<E>>, D::Error> {
+        let super::BufferedValue(raw) = serde::Deserialize::deserialize(d)?;
+        #[cfg(feature = "zeroize")]
+        let raw = super::buffered::WipingJsonValue(raw);
+        super::try_deserialize_enum::<crate::EnumValue<E>>(&raw).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Serde with-module for a repeated `google.protobuf.NullValue` field. Each
+/// element is written as `null`; `null` for the whole field is an empty list.
+pub mod repeated_null_value {
+    use alloc::vec::Vec;
+    use serde::{Deserializer, Serializer};
+
+    pub fn serialize<E: crate::Enumeration, S: Serializer>(
+        value: &[crate::EnumValue<E>],
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeSeq;
+        let mut seq = s.serialize_seq(Some(value.len()))?;
+        for _ in value {
+            seq.serialize_element(&())?;
+        }
+        seq.end()
+    }
+
+    pub fn deserialize<'de, E, C, D>(d: D) -> Result<C, D::Error>
+    where
+        E: crate::Enumeration,
+        C: From<Vec<crate::EnumValue<E>>>,
+        D: Deserializer<'de>,
+    {
+        super::repeated_enum::deserialize::<E, C, D>(d)
+    }
+}
+
+/// Serde with-module for a map field whose value is `google.protobuf.NullValue`.
+/// Keys are handled as in [`map_enum`].
+pub mod map_null_value {
+    use crate::map_codec::MapStorage;
+    use serde::{Deserializer, Serializer};
+
+    pub fn serialize<C, S>(value: &C, s: S) -> Result<S::Ok, S::Error>
+    where
+        C: MapStorage,
+        C::Key: serde::Serialize,
+        S: Serializer,
+    {
+        use serde::ser::SerializeMap;
+        let mut map = s.serialize_map(Some(value.storage_len()))?;
+        for (k, _) in value.storage_iter() {
+            map.serialize_entry(k, &())?;
+        }
+        map.end()
+    }
+
+    pub fn deserialize<'de, C, D>(d: D) -> Result<C, D::Error>
+    where
+        C: MapStorage + Default,
+        C::Key: serde::Deserialize<'de>,
+        C::Value: serde::de::DeserializeOwned,
+        D: Deserializer<'de>,
+    {
+        super::map_enum::deserialize(d)
+    }
+}
+
+/// [`map_null_value`] for `Vec<u8>` keys, which are base64-encoded as in
+/// [`bytes_key_map`].
+pub mod bytes_key_null_value_map {
+    use crate::map_codec::MapStorage;
+    use serde::{Deserializer, Serializer};
+
+    pub fn serialize<C, S>(value: &C, s: S) -> Result<S::Ok, S::Error>
+    where
+        C: MapStorage<Key = alloc::vec::Vec<u8>>,
+        S: Serializer,
+    {
+        use serde::ser::SerializeMap;
+        let mut map = s.serialize_map(Some(value.storage_len()))?;
+        for (k, _) in value.storage_iter() {
+            map.serialize_entry(&super::Base64Wrapper(k), &())?;
+        }
+        map.end()
+    }
+
+    pub fn deserialize<'de, C, D>(d: D) -> Result<C, D::Error>
+    where
+        C: MapStorage<Key = alloc::vec::Vec<u8>> + Default,
+        C::Value: serde::de::DeserializeOwned,
+        D: Deserializer<'de>,
+    {
+        super::map_enum::deserialize_with_keys(d, || super::Base64KeySeed)
     }
 }
 
@@ -2263,7 +2426,7 @@ macro_rules! int_serde_module {
                     visit_wide_ints!(JsonValueError::$reason);
                     crate::reject_other_json_kinds!(bytes, byte_buf);
                 }
-                d.deserialize_any(Vis)
+                number::deserialize_any(d, Vis)
             }
         }
     };
@@ -2308,7 +2471,8 @@ int_serde_module!(
         }
         #[cfg(not(feature = "zeroize"))]
         {
-            s.collect_str(v)
+            let mut buffer = itoa::Buffer::new();
+            s.serialize_str(buffer.format(*v))
         }
     },
     expecting = "an i64 as a quoted decimal string, integer, float, or null",
@@ -2334,7 +2498,8 @@ int_serde_module!(
         }
         #[cfg(not(feature = "zeroize"))]
         {
-            s.collect_str(v)
+            let mut buffer = itoa::Buffer::new();
+            s.serialize_str(buffer.format(*v))
         }
     },
     expecting = "a u64 as a quoted decimal string, integer, float, or null",
@@ -2460,7 +2625,7 @@ pub mod float {
                 Ok(v as f32)
             }
         }
-        d.deserialize_any(V)
+        super::number::deserialize_any(d, V)
     }
 }
 
@@ -2553,7 +2718,7 @@ pub mod double {
                 Ok(v as f64)
             }
         }
-        d.deserialize_any(V)
+        super::number::deserialize_any(d, V)
     }
 }
 
@@ -2804,6 +2969,9 @@ where
     Self: serde::Serialize + serde::de::DeserializeOwned,
 {
     fn serialize_proto_json<S: serde::Serializer>(v: &Self, s: S) -> Result<S::Ok, S::Error> {
+        if E::IS_NULL_VALUE && s.is_human_readable() {
+            return s.serialize_unit();
+        }
         serde::Serialize::serialize(v, s)
     }
     fn deserialize_proto_json<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -2933,7 +3101,7 @@ pub mod bytes_key_map {
                 Ok(out)
             }
         }
-        d.deserialize_any(Vis::<C>(core::marker::PhantomData))
+        super::number::deserialize_any(d, Vis::<C>(core::marker::PhantomData))
     }
 }
 
@@ -3006,7 +3174,7 @@ pub mod bytes_key_bytes_val_map {
                 Ok(out)
             }
         }
-        d.deserialize_any(V::<C>(core::marker::PhantomData))
+        super::number::deserialize_any(d, V::<C>(core::marker::PhantomData))
     }
 }
 
@@ -3667,10 +3835,13 @@ pub mod closed_enum {
                 }
             }
         }
-        d.deserialize_any(V {
-            allow_lenient,
-            marker: core::marker::PhantomData,
-        })
+        super::number::deserialize_enum_number(
+            d,
+            V {
+                allow_lenient,
+                marker: core::marker::PhantomData,
+            },
+        )
     }
 }
 
@@ -3805,8 +3976,7 @@ pub mod repeated_closed_enum {
                 Ok(out)
             }
         }
-        d.deserialize_any(V::<E>(core::marker::PhantomData))
-            .map(C::from)
+        super::number::deserialize_any(d, V::<E>(core::marker::PhantomData)).map(C::from)
     }
 }
 

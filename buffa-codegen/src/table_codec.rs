@@ -13,6 +13,7 @@ use crate::context::{ancillary_prefix, AncillaryKind, MessageScope};
 use crate::generated::descriptor::field_descriptor_proto::Type;
 use crate::generated::descriptor::{DescriptorProto, FieldDescriptorProto};
 use crate::idents::rust_path_to_tokens;
+
 use crate::message::classify_field;
 use crate::table_plan::{
     table_fields, type_stem, Card, MapField, OneofMembership, PlainField, Shape, TableField,
@@ -546,7 +547,13 @@ impl Oneofs {
                 } else {
                     quote! { ::buffa::table::MsgVt::direct_via_message::<#child>() }
                 };
-                let new = if crate::oneof::variant_boxed(ctx, plain.ty, &variant_fqn) {
+                let boxed = crate::oneof::variant_boxed(ctx, plain.ty, &variant_fqn);
+                let msg_vt = if boxed {
+                    quote! { #msg_vt.boxed::<#child>() }
+                } else {
+                    msg_vt
+                };
+                let new = if boxed {
                     match ctx.pointer_repr(&variant_fqn) {
                         crate::PointerRepr::Box => quote! { ::buffa::alloc::boxed::Box::default() },
                         repr => repr.pointer_new(&child, &default)?,

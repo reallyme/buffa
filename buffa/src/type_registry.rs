@@ -58,34 +58,21 @@ fn any_type_name(type_url: &str) -> Option<&str> {
 /// expansions across JSON serialization, JSON deserialization, and textproto
 /// formatting.
 ///
-/// `Any` is a flat two-field message (`string type_url`, `bytes value`) whose
-/// nesting lives entirely inside the opaque `value` bytes. A binary decoder
-/// therefore spends a single [`RECURSION_LIMIT`](crate::RECURSION_LIMIT) level
-/// on a chain of any length — the recursion happens later, when JSON or
-/// textproto expands each level in turn by decoding and encoding it (or when
-/// JSON deserialization expands nested `@type` / extension objects). That
-/// cumulative expansion is what this bounds.
+/// Both are stored as encoded bytes, so a decoder spends one
+/// [`RECURSION_LIMIT`](crate::RECURSION_LIMIT) level on a chain of any length.
+/// The recursion happens later, when a serializer decodes each level in turn
+/// and serializes the result. That expansion is what this bounds.
 ///
-/// Set to the same value as [`RECURSION_LIMIT`](crate::RECURSION_LIMIT): both
-/// bound how deeply one message may nest inside another, and one number is
-/// easier to reason about than two. Legitimate `Any` nesting is one or two
-/// levels.
+/// Each expanded message can itself nest
+/// [`RECURSION_LIMIT`](crate::RECURSION_LIMIT) levels before the next
+/// expansion, so the stack that a serialization needs grows with the product
+/// of the two limits.
 ///
-/// This cap is a constant.
+/// The cap is 10, or 100 without the `std` feature, because all threads then
+/// share one count of JSON expansions.
 /// [`DecodeOptions::with_recursion_limit`](crate::DecodeOptions::with_recursion_limit)
-/// does not move it, since it bounds JSON/text expansion rather than wire
-/// decoding.
-///
-/// # Multi-threaded `no_std` caveat
-///
-/// Under `std`, JSON `Any`/extension expansion depth is tracked per-thread in
-/// thread-local storage. Under `no_std` (without `std`), no thread-local
-/// storage is available, so the depth counter is a single process-wide atomic;
-/// concurrent threads expanding deep JSON `Any` payloads on a multi-threaded
-/// `no_std` host share this budget and may hit the cap earlier than
-/// `MAX_ANY_EXPANSION_DEPTH` individually, though it can never admit unbounded
-/// recursion.
-pub const MAX_ANY_EXPANSION_DEPTH: u32 = crate::RECURSION_LIMIT;
+/// does not move it, since it bounds serialization rather than decoding.
+pub const MAX_ANY_EXPANSION_DEPTH: u32 = if cfg!(feature = "std") { 10 } else { 100 };
 
 // ── Any-expansion depth tracking ───────────────────────────────────────────
 //
@@ -180,7 +167,7 @@ impl Drop for AnyExpansionGuard {
     }
 }
 
-/// Enter one level of `Any` JSON expansion, or return `None` at the cap.
+/// Enter one level of JSON expansion, or return `None` at the cap.
 ///
 /// Hold the returned guard for the duration of the nested serialization. A
 /// `None` return means the caller should refuse rather than recurse — see
@@ -240,11 +227,6 @@ pub fn decode_within_expansion_budget<M: crate::Message>(
     let guard = enter_expansion(used).ok_or(crate::DecodeError::RecursionLimitExceeded)?;
     Ok((msg, guard))
 }
-
-// A cap this high stops bounding anything: 100 levels of expansion is already
-// two orders of magnitude past any legitimate `Any` nesting, and the whole
-// point of the constant is that the stack cost stays bounded.
-const _: () = assert!(MAX_ANY_EXPANSION_DEPTH <= 128);
 
 // ── JSON re-exports ────────────────────────────────────────────────────────
 

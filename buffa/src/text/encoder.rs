@@ -54,13 +54,10 @@ enum Last {
 pub struct TextEncoder<'a> {
     w: &'a mut dyn Write,
     depth: u32,
-    /// Nesting depth of `Any` expansions on the current path, bounded by
-    /// [`MAX_ANY_EXPANSION_DEPTH`]. Separate from `depth`, which counts
+    /// Nesting depth of `Any` and extension expansions on the current path,
+    /// bounded by [`MAX_ANY_EXPANSION_DEPTH`]. Separate from `depth`, which counts
     /// textproto braces for indentation and is not a bound.
-    any_depth: u32,
-    /// Nesting depth of extension expansions on the current path, bounded by
-    /// [`MAX_ANY_EXPANSION_DEPTH`].
-    ext_depth: u32,
+    expansion_depth: u32,
     pretty: bool,
     emit_unknown: bool,
     last: Last,
@@ -85,8 +82,7 @@ impl<'a> TextEncoder<'a> {
         Self {
             w,
             depth: 0,
-            any_depth: 0,
-            ext_depth: 0,
+            expansion_depth: 0,
             pretty: false,
             emit_unknown: false,
             last: Last::Open,
@@ -101,8 +97,7 @@ impl<'a> TextEncoder<'a> {
         Self {
             w,
             depth: 0,
-            any_depth: 0,
-            ext_depth: 0,
+            expansion_depth: 0,
             pretty: true,
             emit_unknown: false,
             last: Last::Open,
@@ -297,7 +292,7 @@ impl<'a> TextEncoder<'a> {
     /// `{ ... }` block (`self.depth + 1`).
     #[inline]
     pub(crate) fn remaining_decode_depth(&self) -> u32 {
-        MAX_ANY_EXPANSION_DEPTH
+        crate::RECURSION_LIMIT
             .saturating_sub(self.depth)
             .saturating_sub(1)
     }
@@ -347,13 +342,10 @@ impl<'a> TextEncoder<'a> {
         let Some(entry) = crate::type_registry::global_text_any(type_url) else {
             return Ok(false);
         };
-        // An `Any` whose payload is another `Any` (or deep sub-messages
-        // ending in an `Any`) re-enters here through the registered encoder.
-        // Check total `self.depth` as well as `any_depth` so alternating
-        // regular messages and `Any` hops share one `MAX_ANY_EXPANSION_DEPTH`
-        // budget. Past the cap, fall back to the vanilla `type_url`/`value`
-        // form: still valid textproto, and finite.
-        if self.depth >= MAX_ANY_EXPANSION_DEPTH || self.any_depth >= MAX_ANY_EXPANSION_DEPTH {
+        // An `Any` whose payload is another `Any` re-enters here through the
+        // registered encoder. Past the cap, fall back to the vanilla
+        // `type_url`/`value` form: still valid textproto, and finite.
+        if self.depth >= crate::RECURSION_LIMIT || self.expansion_depth >= MAX_ANY_EXPANSION_DEPTH {
             return Ok(false);
         }
         // Defer emitting the separator and `[type_url]` header until the entry
@@ -425,8 +417,8 @@ impl<'a> TextEncoder<'a> {
             let mut child = TextEncoder {
                 w: &mut lazy,
                 depth: self.depth,
-                any_depth: self.any_depth + 1,
-                ext_depth: self.ext_depth,
+                expansion_depth: self.expansion_depth + 1,
+
                 pretty: self.pretty,
                 emit_unknown: self.emit_unknown,
                 last: Last::Name,
@@ -458,7 +450,8 @@ impl<'a> TextEncoder<'a> {
     /// message or group extension.
     /// Unregistered field numbers are left for the caller's
     /// [`write_unknown_fields`](Self::write_unknown_fields) (debug-only,
-    /// default off).
+    /// default off). An extension nested past [`MAX_ANY_EXPANSION_DEPTH`] is
+    /// written with an empty body.
     ///
     /// Called by generated `encode_text` on messages with extension ranges.
     /// Never a no-op in the way `write_unknown_fields` is — extensions in
@@ -478,14 +471,6 @@ impl<'a> TextEncoder<'a> {
         if fields.is_empty() {
             return Ok(());
         }
-        // Self-referential extensions decoded opaquely into `UnknownFields`
-        // re-enter here through the registered encoder. Stop expanding once
-        // total nesting depth or extension depth reaches the cap — returning
-        // `Ok(())` rather than `Err(fmt::Error)` so enclosing messages still
-        // emit their closing braces cleanly instead of truncating output.
-        if self.depth >= MAX_ANY_EXPANSION_DEPTH || self.ext_depth >= MAX_ANY_EXPANSION_DEPTH {
-            return Ok(());
-        }
         // One `text_encode` call per field number: the entry reads every
         // record at that number. Mirrors JSON's `serialize_extensions` dedup
         // loop.
@@ -499,12 +484,18 @@ impl<'a> TextEncoder<'a> {
                 continue;
             };
             self.write_extension_name(entry.full_name)?;
+            if self.depth >= crate::RECURSION_LIMIT
+                || self.expansion_depth >= MAX_ANY_EXPANSION_DEPTH
+            {
+                self.write_map_entry(|_| Ok(()))?;
+                continue;
+            }
             self.ext_name = Some(entry.full_name);
-            self.ext_depth += 1;
-            let res = (entry.text_encode)(uf.number, fields, self);
-            self.ext_depth -= 1;
+            self.expansion_depth += 1;
+            let r = (entry.text_encode)(uf.number, fields, self);
+            self.expansion_depth -= 1;
             self.ext_name = None;
-            res?;
+            r?;
         }
         Ok(())
     }
@@ -1222,7 +1213,7 @@ mod tests {
         let mut s = String::new();
         {
             let mut enc = TextEncoder::new(&mut s);
-            enc.ext_depth = MAX_ANY_EXPANSION_DEPTH;
+            enc.expansion_depth = MAX_ANY_EXPANSION_DEPTH;
             // Must return Ok(()) (leaving enclosing braces balanced) and emit nothing.
             enc.write_extension_fields("test.Extendee", &fields)
                 .expect("depth cap must stop expanding cleanly without fmt::Error");
@@ -1232,7 +1223,7 @@ mod tests {
         // Total `self.depth` at the cap must stop expanding as well.
         {
             let mut enc = TextEncoder::new(&mut s);
-            enc.depth = MAX_ANY_EXPANSION_DEPTH;
+            enc.depth = crate::RECURSION_LIMIT;
             enc.write_extension_fields("test.Extendee", &fields)
                 .expect("total depth cap must stop expanding cleanly");
         }

@@ -20,9 +20,9 @@ use crate::features::ResolvedFeatures;
 use crate::impl_message::{
     closed_enum_decode, closed_enum_decode_with_unknown, decode_fn_token, effective_type,
     effective_type_in_map_entry, extend_packed_fn_token, extend_packed_varint_fn_token,
-    field_string_repr, find_map_entry_fields, is_explicit_presence_scalar, is_packed_type,
-    is_real_oneof_member, is_required_field, is_supported_field_type, map_string_repr,
-    map_value_bytes_repr, packed_decode_fn_token, validated_field_number, wire_type_check,
+    field_arm_pattern, field_string_repr, find_map_entry_fields, is_explicit_presence_scalar,
+    is_packed_type, is_real_oneof_member, is_required_field, is_supported_field_type,
+    map_string_repr, map_value_bytes_repr, packed_decode_fn_token, validated_field_number,
     wire_type_token,
 };
 use crate::message::{is_closed_enum, is_map_field, make_field_ident, rust_path_to_tokens};
@@ -327,23 +327,9 @@ pub(crate) fn generate_view_with_nesting(
         #(#oneof_view_enums)*
     };
 
-    // Path from the view-struct scope (depth `nesting + 2`) to its owned
-    // counterpart at the mirrored owned-tree position. Same package by
-    // construction; `rust_type_relative` returns `super^(n+2)::<within>`.
-    let owned_path: TokenStream = {
-        let dotted = format!(".{proto_fqn}");
-        let p = ctx
-            .rust_type_relative(&dotted, current_package, view_depth)
-            .ok_or_else(|| {
-                CodeGenError::Other(format!(
-                    "owned type for '{proto_fqn}' not resolvable from view tree"
-                ))
-            })?;
-        rust_path_to_tokens(&p)
-    };
+    let owned_path = resolve_owned_self_path(view_scope)?;
 
-    let view_doc =
-        crate::comments::doc_attrs_resolved(ctx.comment(proto_fqn), proto_fqn, &ctx.type_map);
+    let view_doc = crate::comments::doc_attrs_resolved(ctx.comment(proto_fqn), view_scope);
 
     // `FooOwnedView`: a `'static` OwnedView handle with per-field accessors.
     // Omit the wrapper and its HasMessageView route for borrowed-only types.
@@ -491,7 +477,7 @@ pub(crate) fn generate_view_with_nesting(
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
+                match (tag.field_number(), tag.wire_type()) {
                     #(#scalar_arms)*
                     #(#repeated_arms)*
                     #(#oneof_arms)*
@@ -559,15 +545,17 @@ pub(crate) fn generate_view_with_nesting(
 }
 
 /// Generate a custom `Default` impl for an eager/lazy view struct when a
-/// bare-stored enum field's default differs from the derived one.
+/// bare-stored field's default differs from the derived one.
 ///
-/// Views normally derive `Default`. The exception is a proto2 required
-/// closed enum field opened by an enum-type override: `EnumValue::default()` is
-/// raw wire zero, but the field's declared default is the enum's first value
-/// (or an explicit `[default = ...]`). The owned struct already gets a
-/// custom `Default`; views need the same initializer because decoders start
-/// from `Self::default()`. Returns `None` (derive as usual) when no field
-/// needs it.
+/// Views normally derive `Default`. The exceptions are the fields the owned
+/// struct's custom `Default` initializes: a proto2 `required` / editions
+/// `LEGACY_REQUIRED` field with a declared `[default = ...]`, and a required
+/// closed enum field opened by an enum-type override, whose
+/// `EnumValue::default()` is raw wire zero rather than the enum's first value.
+/// Views need the same initializers because decoders start from
+/// `Self::default()`: a required field missing from the wire keeps it, and
+/// `to_owned_message` copies it into the owned struct. Returns `None` (derive
+/// as usual) when no field needs it.
 pub(crate) fn custom_view_default_impl(
     scope: MessageScope<'_>,
     msg: &DescriptorProto,
@@ -575,15 +563,17 @@ pub(crate) fn custom_view_default_impl(
     has_phantom_field: bool,
 ) -> Result<Option<TokenStream>, CodeGenError> {
     let ctx = scope.ctx;
-    // A view default can spell out `Enum::VARIANT` (an opened bare-enum field
-    // whose declared default is non-wire-zero), so this impl needs the same
-    // guard the owned message's does when a deprecated member is involved.
+    // A view default can spell out `Enum::VARIANT` (a bare enum field whose
+    // declared default is non-wire-zero), so this impl needs the same guard
+    // the owned message's does when a deprecated member is involved.
     let deprecated_field_allow = crate::message::deprecated_field_allow(ctx, msg, scope.proto_fqn);
 
-    // The triggering condition (bare open enum with a non-wire-zero declared
-    // default) can only arise through an enum-type feature override, so the
-    // default configuration skips the per-field scan entirely.
-    if !ctx.config.has_enum_type_overrides() {
+    // Same gate as the owned message's `Default`: declared defaults count only
+    // in a message with explicit presence, and an opened enum field needs an
+    // enum-type feature override. Without either, skip the per-field scan.
+    let presence_explicit =
+        scope.features.field_presence == crate::features::FieldPresence::Explicit;
+    if !presence_explicit && !ctx.config.has_enum_type_overrides() {
         return Ok(None);
     }
 
@@ -602,8 +592,9 @@ pub(crate) fn custom_view_default_impl(
             .as_deref()
             .ok_or(CodeGenError::MissingField("field.name"))?;
         let field_ident = ctx.field_ident(field_name, field.number.unwrap_or(0));
-        if let Some(expr) = view_open_enum_default_expr(scope, msg, field)? {
-            has_custom = true;
+        let (declared, open_enum) = view_bare_default_exprs(scope, msg, field)?;
+        has_custom |= (presence_explicit && declared.is_some()) || open_enum.is_some();
+        if let Some(expr) = declared.or(open_enum) {
             field_inits.push(quote! { #field_ident: #expr, });
         } else {
             field_inits.push(quote! { #field_ident: ::core::default::Default::default(), });
@@ -661,14 +652,16 @@ pub(crate) fn custom_view_default_impl(
     }))
 }
 
-/// The non-derived default expression for a view field, if it needs one:
-/// a bare-stored (required) enum field with open representation whose
-/// declared default differs from wire zero. `None` for everything else.
-fn view_open_enum_default_expr(
+/// The non-derived default expressions a bare-stored view field can need, as
+/// `(declared, open_enum)`: its declared `[default = ...]` as a view-typed
+/// literal, and the default of a required enum field with open representation
+/// whose declared default differs from wire zero. Both `None` for repeated,
+/// map, message and explicit-presence fields.
+fn view_bare_default_exprs(
     scope: MessageScope<'_>,
     msg: &DescriptorProto,
     field: &FieldDescriptorProto,
-) -> Result<Option<TokenStream>, CodeGenError> {
+) -> Result<(Option<TokenStream>, Option<TokenStream>), CodeGenError> {
     let MessageScope {
         ctx,
         current_package,
@@ -677,22 +670,32 @@ fn view_open_enum_default_expr(
         ..
     } = scope;
     if field.label.unwrap_or_default() == Label::LABEL_REPEATED || is_map_field(msg, field) {
-        return Ok(None);
+        return Ok((None, None));
     }
 
     let field_features = crate::features::resolve_field(ctx, field, parent_features);
     let ty = effective_type(ctx, field, &field_features);
-    if ty != Type::TYPE_ENUM || is_explicit_presence_scalar(field, ty, &field_features) {
-        return Ok(None);
+    if matches!(ty, Type::TYPE_MESSAGE | Type::TYPE_GROUP)
+        || is_explicit_presence_scalar(field, ty, &field_features)
+    {
+        return Ok((None, None));
     }
 
-    crate::defaults::open_enum_bare_default_value(
+    let declared = crate::defaults::parse_view_default_value(
         field,
         ctx,
         current_package,
         &field_features,
         nesting,
-    )
+    )?;
+    let open_enum = crate::defaults::open_enum_bare_default_value(
+        field,
+        ctx,
+        current_package,
+        &field_features,
+        nesting,
+    )?;
+    Ok((declared, open_enum))
 }
 
 // ---------------------------------------------------------------------------
@@ -737,12 +740,7 @@ fn view_struct_field(
         let ident = ctx.field_ident(field_name, field.number.unwrap_or(0));
         let number = field.number.unwrap_or(0);
         let tag_line = format!("Field {number}: `{field_name}` (map)");
-        let doc = crate::comments::doc_attrs_with_tag_resolved(
-            proto_comment,
-            &tag_line,
-            proto_fqn,
-            &ctx.type_map,
-        );
+        let doc = crate::comments::doc_attrs_with_tag_resolved(proto_comment, &tag_line, scope);
         let map_ty = view_map_type(scope, msg, field, &quote! { 'a })?;
         let deprecated_attr = view_field_deprecated_attr(ctx, field, &field_fqn);
         let tokens = quote! {
@@ -753,19 +751,14 @@ fn view_struct_field(
         return Ok(Some((
             tokens,
             ident,
-            crate::message::is_debug_redacted(field) || ctx.zeroizes_message(proto_fqn),
+            crate::message::is_hidden_in_debug(scope, field) || ctx.zeroizes_message(proto_fqn),
         )));
     }
 
     let ident = ctx.field_ident(field_name, field.number.unwrap_or(0));
     let number = field.number.unwrap_or(0);
     let tag_line = format!("Field {number}: `{field_name}`");
-    let doc = crate::comments::doc_attrs_with_tag_resolved(
-        proto_comment,
-        &tag_line,
-        proto_fqn,
-        &ctx.type_map,
-    );
+    let doc = crate::comments::doc_attrs_with_tag_resolved(proto_comment, &tag_line, scope);
 
     let rust_type = if is_repeated {
         view_repeated_type(scope, field, &quote! { 'a })?
@@ -802,7 +795,7 @@ fn view_struct_field(
     Ok(Some((
         tokens,
         ident,
-        crate::message::is_debug_redacted(field) || ctx.zeroizes_message(proto_fqn),
+        crate::message::is_hidden_in_debug(scope, field) || ctx.zeroizes_message(proto_fqn),
     )))
 }
 
@@ -1546,9 +1539,7 @@ pub(crate) fn scalar_decode_arm(
     let field_number = validated_field_number(field)?;
     let ty = effective_type(ctx, field, features);
     let ident = ctx.field_ident(field_name, field.number.unwrap_or(0));
-    let wire_type = wire_type_token(ty);
-
-    let wire_check = wire_type_check(&quote! { tag }, &wire_type);
+    let pattern = field_arm_pattern(field_number, ty);
 
     if is_explicit_presence_scalar(field, ty, features) {
         let assign = match ty {
@@ -1577,10 +1568,12 @@ pub(crate) fn scalar_decode_arm(
                 quote! { view.#ident = #some(#dfn(&mut cur)?); }
             }
         };
-        return Ok(quote! { #field_number => { #wire_check #assign } });
+        return Ok(quote! { #pattern => { #assign } });
     }
 
     let bit_stmt = required_bit_stmt.cloned().unwrap_or_default();
+    let owned_is_boxed = crate::impl_message::field_pointer_repr(ctx, scope.proto_fqn, field_name)
+        != crate::PointerRepr::Inline;
     let assign = match ty {
         Type::TYPE_STRING => {
             quote! { view.#ident = ::buffa::types::borrow_str(&mut cur)?; #bit_stmt }
@@ -1602,6 +1595,7 @@ pub(crate) fn scalar_decode_arm(
         }
         Type::TYPE_MESSAGE => {
             let vt = resolve_view_decode_tokens(scope, field)?;
+            let charge = charge_boxed_view(owned_is_boxed, &vt);
             quote! {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
@@ -1612,16 +1606,17 @@ pub(crate) fn scalar_decode_arm(
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
-                        ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
+                        #charge
                         view.#ident = ::buffa::MessageFieldView::set(
                             <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
-                        );
+                        )
                     }
                 }
             }
         }
         Type::TYPE_GROUP => {
             let vt = resolve_view_decode_tokens(scope, field)?;
+            let charge = charge_boxed_view(owned_is_boxed, &vt);
             quote! {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_group(&mut cur, #field_number, __sub_ctx.depth())?;
@@ -1630,10 +1625,10 @@ pub(crate) fn scalar_decode_arm(
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     ::core::option::Option::None => {
-                        ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
+                        #charge
                         view.#ident = ::buffa::MessageFieldView::set(
                             <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
-                        );
+                        )
                     }
                 }
             }
@@ -1644,7 +1639,38 @@ pub(crate) fn scalar_decode_arm(
         }
     };
 
-    Ok(quote! { #field_number => { #wire_check #assign } })
+    Ok(quote! { #pattern => { #assign } })
+}
+
+/// Charge the element-memory budget for one element of the view field `ident`,
+/// at its size in the view or in the owned message, whichever is larger.
+///
+/// `footprint` is the `::buffa::__private` function for the field's kind. The
+/// view and owned fields have the same name.
+fn charge_element(
+    scope: MessageScope<'_>,
+    ident: &proc_macro2::Ident,
+    footprint: TokenStream,
+) -> Result<TokenStream, CodeGenError> {
+    let owned_path = resolve_owned_self_path(scope)?;
+    Ok(quote! {
+        ctx.register_element_memory(
+            ::buffa::__private::#footprint(&view.#ident, |__owned: &#owned_path| &__owned.#ident),
+        )?;
+    })
+}
+
+/// Charge the element-memory budget for a singular message or oneof member, at
+/// its size in the view or in the owned message, whichever is larger.
+///
+/// Inline owned fields are covered by the parent, but eager views still allocate.
+fn charge_boxed_view(owned_is_boxed: bool, view_ty: &TokenStream) -> TokenStream {
+    if !owned_is_boxed {
+        return quote! { ctx.register_element_memory(::core::mem::size_of::<#view_ty>())?; };
+    }
+    quote! {
+        ctx.register_element_memory(::buffa::__private::boxed_view_footprint::<#view_ty>())?;
+    }
 }
 
 pub(crate) fn repeated_decode_arm(
@@ -1665,20 +1691,17 @@ pub(crate) fn repeated_decode_arm(
     let field_number = validated_field_number(field)?;
     let ty = effective_type(ctx, field, features);
     let ident = ctx.field_ident(field_name, field.number.unwrap_or(0));
+    let charge = charge_element(scope, &ident, quote! { view_element_footprint })?;
+    let pattern = field_arm_pattern(field_number, ty);
 
     // Message: always LengthDelimited, unpacked.
     if ty == Type::TYPE_MESSAGE {
-        let ld_check = wire_type_check(
-            &quote! { tag },
-            &quote! { ::buffa::encoding::WireType::LengthDelimited },
-        );
         let vt = resolve_view_decode_tokens(scope, field)?;
         return Ok(quote! {
-            #field_number => {
-                #ld_check
+            #pattern => {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
-                ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
+                #charge
                 view.#ident.push(<#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?);
             }
         });
@@ -1686,17 +1709,12 @@ pub(crate) fn repeated_decode_arm(
 
     // Group: StartGroup wire type, unpacked.
     if ty == Type::TYPE_GROUP {
-        let sg_check = wire_type_check(
-            &quote! { tag },
-            &quote! { ::buffa::encoding::WireType::StartGroup },
-        );
         let vt = resolve_view_decode_tokens(scope, field)?;
         return Ok(quote! {
-            #field_number => {
-                #sg_check
+            #pattern => {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_group(&mut cur, #field_number, __sub_ctx.depth())?;
-                ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
+                #charge
                 view.#ident.push(<#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?);
             }
         });
@@ -1704,10 +1722,6 @@ pub(crate) fn repeated_decode_arm(
 
     // String and bytes: unpacked only (no packed encoding for LD types).
     if !is_packed_type(ty) {
-        let ld_check = wire_type_check(
-            &quote! { tag },
-            &quote! { ::buffa::encoding::WireType::LengthDelimited },
-        );
         let borrow = match ty {
             Type::TYPE_STRING => quote! { ::buffa::types::borrow_str(&mut cur)? },
             Type::TYPE_BYTES => quote! { ::buffa::types::borrow_bytes(&mut cur)? },
@@ -1735,17 +1749,15 @@ pub(crate) fn repeated_decode_arm(
             }
         };
         return Ok(quote! {
-            #field_number => {
-                #ld_check
+            #pattern => {
                 let __elem = #borrow;
-                ctx.register_element_memory(::buffa::__private::element_footprint(&__elem))?;
+                #charge
                 view.#ident.push(__elem);
             }
         });
     }
 
     // Packed numeric/enum: accept both packed (LengthDelimited) and unpacked.
-    let elem_wire_type = wire_type_token(ty);
     let closed = is_closed_enum(features);
     let push_known = quote! { view.#ident.push(__v); };
     let packed_elem = if ty == Type::TYPE_ENUM {
@@ -1826,23 +1838,13 @@ pub(crate) fn repeated_decode_arm(
     };
 
     Ok(quote! {
-        #field_number => {
-            if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
-                // Packed: extract payload, decode elements via local cursor.
-                let payload = ::buffa::types::borrow_bytes(&mut cur)?;
-                #packed_body
-            } else if tag.wire_type() == #elem_wire_type {
-                // Unpacked (backward-compat with old encoders).
-                #unpacked_elem
-            } else {
-                // Accepts LengthDelimited (packed) or the element wire type
-                // (unpacked); report the packed wire type as expected.
-                return ::core::result::Result::Err(::buffa::encoding::wire_type_mismatch(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                ));
-            }
+        // Packed: extract payload, decode elements via local cursor.
+        (#field_number, ::buffa::encoding::WireType::LengthDelimited) => {
+            let payload = ::buffa::types::borrow_bytes(&mut cur)?;
+            #packed_body
         }
+        // Unpacked (backward-compat with old encoders).
+        #pattern => { #unpacked_elem }
     })
 }
 
@@ -1861,10 +1863,7 @@ pub(crate) fn map_decode_arm(
     let ident = ctx.field_ident(field_name, field.number.unwrap_or(0));
     let (key_fd, val_fd) = find_map_entry_fields(msg, field)?;
 
-    let ld_check = wire_type_check(
-        &quote! { tag },
-        &quote! { ::buffa::encoding::WireType::LengthDelimited },
-    );
+    let pattern = field_arm_pattern(field_number, Type::TYPE_MESSAGE);
 
     // Default values for key and value when the entry sub-message omits them.
     let key_default = match effective_type_in_map_entry(ctx, key_fd, features) {
@@ -1945,6 +1944,7 @@ pub(crate) fn map_decode_arm(
     } else {
         quote! { view.#ident.push(key, val); }
     };
+    let charge = charge_element(scope, &ident, quote! { view_entry_footprint })?;
     let (entry_unknown_decl, entry_finish) = if val_is_closed_enum {
         let finish = if preserve_unknown_fields {
             quote! {
@@ -1964,16 +1964,12 @@ pub(crate) fn map_decode_arm(
     };
 
     Ok(quote! {
-        #field_number => {
-            #ld_check
+        #pattern => {
             let entry_bytes = ::buffa::types::borrow_bytes(&mut cur)?;
             let mut entry_cur: &'a [u8] = entry_bytes;
             let #slot_mut key = #key_default;
             let #slot_mut val #val_type = #val_default;
-            ctx.register_element_memory(
-                ::buffa::__private::element_footprint(&key)
-                    + ::buffa::__private::element_footprint(&val),
-            )?;
+            #charge
             #guard_init
             #entry_unknown_decl
             while !entry_cur.is_empty() {
@@ -2007,7 +2003,6 @@ fn map_view_entry_decode(
     let features = &crate::features::resolve_field(ctx, fd, parent_features);
     let ty = effective_type_in_map_entry(ctx, fd, features);
     let wire_type = wire_type_token(ty);
-    let tag_check = wire_type_check(&quote! { entry_tag }, &wire_type);
 
     let assign = match ty {
         Type::TYPE_STRING => quote! { #var = ::buffa::types::borrow_str(&mut entry_cur)?; },
@@ -2045,7 +2040,10 @@ fn map_view_entry_decode(
         }
     };
 
-    Ok(quote! { #tag_check #assign })
+    Ok(quote! {
+        ::buffa::encoding::check_wire_type(entry_tag, #wire_type)?;
+        #assign
+    })
 }
 
 pub(crate) fn oneof_decode_arms(
@@ -2072,21 +2070,22 @@ pub(crate) fn oneof_decode_arms(
             let ty = effective_type(ctx, field, features);
             let field_features = crate::features::resolve_field(ctx, field, features);
             let variant = crate::oneof::oneof_variant_ident(name);
-            let wire_type = wire_type_token(ty);
-            let wire_check = wire_type_check(&quote! { tag }, &wire_type);
+            let variant_fqn = format!(".{}.{oneof_name}.{name}", scope.proto_fqn);
+            let owned_is_boxed = crate::oneof::variant_boxed(ctx, ty, &variant_fqn);
+            let pattern = field_arm_pattern(field_number, ty);
 
             let value = match ty {
                 Type::TYPE_STRING => quote! { ::buffa::types::borrow_str(&mut cur)? },
                 Type::TYPE_BYTES => quote! { ::buffa::types::borrow_bytes(&mut cur)? },
                 Type::TYPE_MESSAGE => {
                     let vt = resolve_view_decode_tokens(scope, field)?;
+                    let charge = charge_boxed_view(owned_is_boxed, &vt);
                     // Proto merge semantics: if this same variant is already set,
                     // merge into the existing boxed view rather than replacing.
                     // Uses an early `return Ok(...)` since the merge path doesn't
                     // fit the `value` expression shape used by scalar variants.
                     return Ok(quote! {
-                        #field_number => {
-                            #wire_check
+                        #pattern => {
                             let __sub_ctx = ctx.descend()?;
                             let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                             if let #some(#view_enum::#variant(ref mut existing)) = view.#field_ident {
@@ -2096,7 +2095,7 @@ pub(crate) fn oneof_decode_arms(
                                     __sub_ctx,
                                 )?;
                             } else {
-                                ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
+                                #charge
                                 view.#field_ident = #some(#view_enum::#variant(
                                     ::buffa::alloc::boxed::Box::new(
                                         <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
@@ -2108,9 +2107,9 @@ pub(crate) fn oneof_decode_arms(
                 }
                 Type::TYPE_GROUP => {
                     let vt = resolve_view_decode_tokens(scope, field)?;
+                    let charge = charge_boxed_view(owned_is_boxed, &vt);
                     return Ok(quote! {
-                        #field_number => {
-                            #wire_check
+                        #pattern => {
                             let __sub_ctx = ctx.descend()?;
                             let sub = ::buffa::types::borrow_group(&mut cur, #field_number, __sub_ctx.depth())?;
                             if let #some(#view_enum::#variant(ref mut existing)) = view.#field_ident {
@@ -2120,7 +2119,7 @@ pub(crate) fn oneof_decode_arms(
                                     __sub_ctx,
                                 )?;
                             } else {
-                                ctx.register_element_memory(::core::mem::size_of::<#vt>())?;
+                                #charge
                                 view.#field_ident = #some(#view_enum::#variant(
                                     ::buffa::alloc::boxed::Box::new(
                                         <#vt as ::buffa::MessageView>::decode_view_ctx(sub, __sub_ctx)?
@@ -2140,8 +2139,7 @@ pub(crate) fn oneof_decode_arms(
                             unknown_route,
                         );
                         return Ok(quote! {
-                            #field_number => {
-                                #wire_check
+                            #pattern => {
                                 #decode
                             }
                         });
@@ -2155,8 +2153,7 @@ pub(crate) fn oneof_decode_arms(
             };
 
             Ok(quote! {
-                #field_number => {
-                    #wire_check
+                #pattern => {
                     view.#field_ident = #some(#view_enum::#variant(#value));
                 }
             })
@@ -2849,10 +2846,13 @@ pub(crate) fn view_field_serialize_stmt(
         };
 
         // Value wrapper struct (for types needing special encoding).
+        let val_is_null_value =
+            val_raw == Type::TYPE_ENUM && !is_closed_enum(&val_f) && is_null_value_field(val_fd);
         let (val_wrapper, val_expr) = if let Some((kind, owned)) = &val_policy {
             (quote! {}, kind.serialize_borrowed(owned, &quote! { v }))
         } else {
             match val_raw {
+                Type::TYPE_ENUM if val_is_null_value => (quote! {}, quote! { &() }),
                 // v: &&[u8] — deref coercion to &[u8] at the adapter field.
                 Type::TYPE_BYTES => (quote! {}, quote! { &::buffa::json_helpers::BytesJson(v) }),
                 Type::TYPE_ENUM if is_closed_enum(&val_f) => (
@@ -2864,6 +2864,12 @@ pub(crate) fn view_field_serialize_stmt(
                 }
                 _ => (quote! {}, quote! { v }),
             }
+        };
+
+        let val_pat = if val_is_null_value {
+            quote! { _ }
+        } else {
+            quote! { v }
         };
 
         // Include '__a only when key/val types actually reference the view lifetime.
@@ -2907,7 +2913,7 @@ pub(crate) fn view_field_serialize_stmt(
                         // length-prefixed serializer would reject.
                         let __entries = self.0.iter_unique();
                         let mut __m = __s.serialize_map(::core::option::Option::Some(__entries.len()))?;
-                        for (k, v) in __entries {
+                        for (k, #val_pat) in __entries {
                             __m.serialize_entry(#key_expr, #val_expr)?;
                         }
                         __m.end()
@@ -2935,6 +2941,9 @@ pub(crate) fn view_field_serialize_stmt(
             Type::TYPE_BYTES => quote! { ::buffa::json_helpers::BytesSeqJson },
             Type::TYPE_ENUM if is_closed_enum(&f_features) => {
                 quote! { ::buffa::json_helpers::ClosedEnumSeqJson }
+            }
+            Type::TYPE_ENUM if is_null_value_field(field) => {
+                quote! { ::buffa::json_helpers::NullValueSeqJson }
             }
             Type::TYPE_ENUM => quote! { ::buffa::json_helpers::EnumSeqJson },
             scalar_ty_val if serde_helper_path(scalar_ty_val).is_some() => {
@@ -2994,6 +3003,11 @@ pub(crate) fn view_field_serialize_stmt(
                     }
                 }
             }
+            Type::TYPE_ENUM if is_null_value_field(field) => quote! {
+                if self.#ident.is_some() {
+                    __map.serialize_entry(#json_name, &())?;
+                }
+            },
             Type::TYPE_ENUM => quote! {
                 if let ::core::option::Option::Some(ref __v) = self.#ident {
                     __map.serialize_entry(#json_name, __v)?;
@@ -3064,7 +3078,11 @@ pub(crate) fn view_field_serialize_stmt(
             }
             Type::TYPE_ENUM => (
                 quote! { !::buffa::json_helpers::skip_if::is_default_enum_value(&self.#ident) },
-                quote! { __map.serialize_entry(#json_name, &self.#ident)?; },
+                if is_null_value_field(field) {
+                    quote! { __map.serialize_entry(#json_name, &())?; }
+                } else {
+                    quote! { __map.serialize_entry(#json_name, &self.#ident)?; }
+                },
             ),
             scalar if serde_helper_path(scalar).is_some() => {
                 let skip_path = scalar_skip_predicate(scalar);
@@ -3349,6 +3367,30 @@ fn resolve_view_family_path(
     };
     let view_ident = make_field_ident(&format!("{last}{suffix}"));
     Ok(quote! { #to_pkg #sentinel :: #tree :: #within_prefix #view_ident })
+}
+
+/// Compute the path from a view scope to its message's own owned struct.
+///
+/// The struct is at the mirrored position in the owned tree of the same
+/// package, so [`CodeGenContext::rust_type_relative`] returns
+/// `super^nesting::<within>`.
+pub(crate) fn resolve_owned_self_path(
+    scope: MessageScope<'_>,
+) -> Result<TokenStream, CodeGenError> {
+    let proto_fqn = scope.proto_fqn;
+    let path = scope
+        .ctx
+        .rust_type_relative(
+            &format!(".{proto_fqn}"),
+            scope.current_package,
+            scope.nesting,
+        )
+        .ok_or_else(|| {
+            CodeGenError::Other(format!(
+                "owned type for '{proto_fqn}' not resolvable from view tree"
+            ))
+        })?;
+    Ok(rust_path_to_tokens(&path))
 }
 
 pub(crate) fn resolve_owned_path(

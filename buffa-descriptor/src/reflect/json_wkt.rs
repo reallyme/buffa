@@ -446,7 +446,7 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
             // match the binary reflective decoder exactly.
             charge(
                 self.budget,
-                core::mem::size_of::<Value>() + super::dynamic::DYNAMIC_BTREE_LEAF_BYTES,
+                core::mem::size_of::<Value>() + super::dynamic::NESTED_FIELD_BUDGET,
             )?;
             let lv_idx = self
                 .pool
@@ -470,7 +470,7 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
             // match the binary reflective decoder exactly.
             charge(
                 self.budget,
-                core::mem::size_of::<Value>() + super::dynamic::DYNAMIC_BTREE_LEAF_BYTES,
+                core::mem::size_of::<Value>() + super::dynamic::NESTED_FIELD_BUDGET,
             )?;
             let s_idx = self
                 .pool
@@ -488,7 +488,7 @@ fn deserialize_json_value<'de, D: Deserializer<'de>>(
             Ok(m)
         }
     }
-    d.deserialize_any(ValueVisitor {
+    buffa::json_helpers::number::deserialize_any(d, ValueVisitor {
         pool,
         midx,
         budget,

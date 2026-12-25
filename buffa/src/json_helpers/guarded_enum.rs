@@ -22,7 +22,19 @@ fn optional<'de, E: Enumeration, D: Deserializer<'de>>(
 
 /// Singular open enums, with null and ignored names mapping to zero.
 pub mod open {
-    pub use super::super::proto_enum::serialize;
+    /// Preserve ProtoJSON nulls while retaining the representation of binary formats.
+    /// # Errors
+    /// Propagates failures from the output serializer.
+    pub fn serialize<E: crate::Enumeration, S: serde::Serializer>(
+        value: &crate::EnumValue<E>,
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        if E::IS_NULL_VALUE && s.is_human_readable() {
+            super::super::null_value::serialize(value, s)
+        } else {
+            super::super::proto_enum::serialize(value, s)
+        }
+    }
     use super::*;
     /// Decode a scalar enum directly without owned JSON scratch.
     /// # Errors
@@ -54,7 +66,19 @@ pub mod closed {
 
 /// Explicit-presence open enums, with null and ignored names unset.
 pub mod optional_open {
-    pub use super::super::opt_enum::serialize;
+    /// Preserve ProtoJSON nulls while retaining the representation of binary formats.
+    /// # Errors
+    /// Propagates failures from the output serializer.
+    pub fn serialize<E: crate::Enumeration, S: serde::Serializer>(
+        value: &Option<crate::EnumValue<E>>,
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        if E::IS_NULL_VALUE && s.is_human_readable() {
+            super::super::opt_null_value::serialize(value, s)
+        } else {
+            super::super::opt_enum::serialize(value, s)
+        }
+    }
     use super::*;
     /// Decode an optional enum directly, retaining unknown numeric values.
     /// # Errors
@@ -147,7 +171,7 @@ pub mod map_open {
         let null_sentinel = E::IS_NULL_VALUE && s.is_human_readable();
         let mut map = s.serialize_map(Some(value.storage_len()))?;
         for (k, v) in value.storage_iter() {
-            if null_sentinel && v.to_i32() == 0 {
+            if null_sentinel {
                 map.serialize_entry(&super::super::DisplayKey(k), &())?;
             } else {
                 map.serialize_entry(&super::super::DisplayKey(k), v)?;
@@ -196,7 +220,7 @@ pub mod map_closed {
         let null_sentinel = C::Value::IS_NULL_VALUE && s.is_human_readable();
         let mut map = s.serialize_map(Some(value.storage_len()))?;
         for (k, v) in value.storage_iter() {
-            if null_sentinel && v.to_i32() == 0 {
+            if null_sentinel {
                 map.serialize_entry(&super::super::DisplayKey(k), &())?;
             } else {
                 map.serialize_entry(
@@ -535,6 +559,18 @@ mod tests {
             decoded.get(&7),
             Some(&EnumValue::Known(NullMarker::NullValue))
         );
+
+        open_null.insert(7, EnumValue::Unknown(17));
+        buf.clear();
+        map_open::serialize(&open_null, &mut serde_json::Serializer::new(&mut buf)).unwrap();
+        assert_eq!(buf, br#"{"7":null}"#);
+        let unknown = EnumValue::<NullMarker>::Unknown(17);
+        let value = crate::json_helpers::ProtoElemJson::serialize_proto_json(
+            &unknown,
+            serde_json::value::Serializer,
+        )
+        .unwrap();
+        assert!(value.is_null());
 
         let mut closed_null = crate::sensitive::Map::<i32, NullMarker>::default();
         closed_null.insert(9, NullMarker::NullValue);
