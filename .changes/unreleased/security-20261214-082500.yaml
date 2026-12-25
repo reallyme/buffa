@@ -1,0 +1,4 @@
+kind: Security
+body: |-
+  **Plugin verification checks the exact signing workflow and dispatch ref** (#919). CI also verifies action pins against their source repositories, and signed tools images build without the shared Actions cache (#922).
+time: 2026-12-14T08:25:00+00:00

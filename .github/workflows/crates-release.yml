@@ -42,7 +42,9 @@ jobs:
           path: reallyme/buffa
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@d5e4d57b030548f435d0befec15ff413a2c60eff # 1.100.0
+        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # master (sha-pinned)
+        with:
+          toolchain: 1.100.0
 
       - name: Install Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -164,7 +166,9 @@ jobs:
           path: reallyme/buffa
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@d5e4d57b030548f435d0befec15ff413a2c60eff # 1.100.0
+        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # master (sha-pinned)
+        with:
+          toolchain: 1.100.0
 
       - name: Install Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -276,8 +280,9 @@ jobs:
               --title "Release $RELEASE_VERSION" \
               --notes-file ".changes/reallyme/$RELEASE_VERSION.md"
           fi
-          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              --json assets --jq '.assets[].name' | grep -Fxq release.json; then
+          assets=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --json assets --jq '.assets[].name')
+          if ! grep -Fxq -- release.json <<< "$assets"; then
             gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
               "$RUNNER_TEMP/reviewed-crates/release.json"
           fi
