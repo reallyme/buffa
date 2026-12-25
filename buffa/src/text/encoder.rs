@@ -325,7 +325,7 @@ impl<'a> TextEncoder<'a> {
     /// vanilla `type_url: "..." value: "..."` fallback. `false` means
     /// nothing was written — the caller should fall through. Returns
     /// `Ok(false)` when `type_url` is unregistered, contains unsafe bracket
-    /// bytes, or expanding it would exceed [`MAX_OWN_EXPANSION_DEPTH`].
+    /// bytes, or expanding it would nest more than ten levels deep.
     ///
     /// The URL is written between the brackets as given, with no escaping,
     /// so it is expanded only when it is made of ASCII letters, digits and
