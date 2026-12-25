@@ -1753,7 +1753,27 @@ impl<'de> ::serde::Deserialize<'de> for FileDescriptorProto {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "FileDescriptorProto",
+                &[
+                    "name",
+                    "package",
+                    "dependency",
+                    "publicDependency",
+                    "weakDependency",
+                    "optionDependency",
+                    "messageType",
+                    "enumType",
+                    "service",
+                    "extension",
+                    "options",
+                    "sourceCodeInfo",
+                    "syntax",
+                    "edition",
+                ],
+                __visitor,
+            )
         }
     }
 }
@@ -2672,7 +2692,24 @@ impl<'de> ::serde::Deserialize<'de> for DescriptorProto {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "DescriptorProto",
+                &[
+                    "name",
+                    "field",
+                    "extension",
+                    "nestedType",
+                    "enumType",
+                    "extensionRange",
+                    "oneofDecl",
+                    "options",
+                    "reservedRange",
+                    "reservedName",
+                    "visibility",
+                ],
+                __visitor,
+            )
         }
     }
 }
@@ -3052,7 +3089,12 @@ pub mod descriptor_proto {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "ExtensionRange",
+                    &["start", "end", "options"],
+                    __visitor,
+                )
             }
         }
     }
@@ -3374,7 +3416,12 @@ pub mod descriptor_proto {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "ReservedRange",
+                    &["start", "end"],
+                    __visitor,
+                )
             }
         }
     }
@@ -4561,7 +4608,12 @@ pub mod extension_range_options {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "Declaration",
+                    &["number", "fullName", "type", "reserved", "repeated"],
+                    __visitor,
+                )
             }
         }
     }
@@ -5480,7 +5532,24 @@ impl<'de> ::serde::Deserialize<'de> for FieldDescriptorProto {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "FieldDescriptorProto",
+                &[
+                    "name",
+                    "number",
+                    "label",
+                    "type",
+                    "typeName",
+                    "extendee",
+                    "defaultValue",
+                    "oneofIndex",
+                    "jsonName",
+                    "options",
+                    "proto3Optional",
+                ],
+                __visitor,
+            )
         }
     }
 }
@@ -6132,7 +6201,12 @@ impl<'de> ::serde::Deserialize<'de> for OneofDescriptorProto {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "OneofDescriptorProto",
+                &["name", "options"],
+                __visitor,
+            )
         }
     }
 }
@@ -6724,7 +6798,19 @@ impl<'de> ::serde::Deserialize<'de> for EnumDescriptorProto {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "EnumDescriptorProto",
+                &[
+                    "name",
+                    "value",
+                    "options",
+                    "reservedRange",
+                    "reservedName",
+                    "visibility",
+                ],
+                __visitor,
+            )
         }
     }
 }
@@ -7053,7 +7139,12 @@ pub mod enum_descriptor_proto {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "EnumReservedRange",
+                    &["start", "end"],
+                    __visitor,
+                )
             }
         }
     }
@@ -7443,7 +7534,12 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueDescriptorProto {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "EnumValueDescriptorProto",
+                &["name", "number", "options"],
+                __visitor,
+            )
         }
     }
 }
@@ -7840,7 +7936,12 @@ impl<'de> ::serde::Deserialize<'de> for ServiceDescriptorProto {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "ServiceDescriptorProto",
+                &["name", "method", "options"],
+                __visitor,
+            )
         }
     }
 }
@@ -8411,7 +8512,19 @@ impl<'de> ::serde::Deserialize<'de> for MethodDescriptorProto {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "MethodDescriptorProto",
+                &[
+                    "name",
+                    "inputType",
+                    "outputType",
+                    "options",
+                    "clientStreaming",
+                    "serverStreaming",
+                ],
+                __visitor,
+            )
         }
     }
 }
@@ -13033,7 +13146,12 @@ pub mod field_options {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "EditionDefault",
+                    &["edition", "value"],
+                    __visitor,
+                )
             }
         }
     }
@@ -13536,7 +13654,17 @@ pub mod field_options {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "FeatureSupport",
+                    &[
+                        "editionIntroduced",
+                        "editionDeprecated",
+                        "deprecationWarning",
+                        "editionRemoved",
+                    ],
+                    __visitor,
+                )
             }
         }
     }
@@ -17017,7 +17145,20 @@ impl<'de> ::serde::Deserialize<'de> for UninterpretedOption {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "UninterpretedOption",
+                &[
+                    "name",
+                    "identifierValue",
+                    "positiveIntValue",
+                    "negativeIntValue",
+                    "doubleValue",
+                    "stringValue",
+                    "aggregateValue",
+                ],
+                __visitor,
+            )
         }
     }
 }
@@ -17313,7 +17454,12 @@ pub mod uninterpreted_option {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "NamePart",
+                    &["namePart", "isExtension"],
+                    __visitor,
+                )
             }
         }
     }
@@ -19057,7 +19203,12 @@ pub mod feature_set {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "VisibilityFeature",
+                    &[],
+                    __visitor,
+                )
             }
         }
     }
@@ -19625,7 +19776,12 @@ impl<'de> ::serde::Deserialize<'de> for FeatureSetDefaults {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "FeatureSetDefaults",
+                &["defaults", "minimumEdition", "maximumEdition"],
+                __visitor,
+            )
         }
     }
 }
@@ -20055,7 +20211,12 @@ pub mod feature_set_defaults {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "FeatureSetEditionDefault",
+                    &["edition", "overridableFeatures", "fixedFeatures"],
+                    __visitor,
+                )
             }
         }
     }
@@ -21142,7 +21303,18 @@ pub mod source_code_info {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "Location",
+                    &[
+                        "path",
+                        "span",
+                        "leadingComments",
+                        "trailingComments",
+                        "leadingDetachedComments",
+                    ],
+                    __visitor,
+                )
             }
         }
     }
@@ -21437,7 +21609,12 @@ impl<'de> ::serde::Deserialize<'de> for GeneratedCodeInfo {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "GeneratedCodeInfo",
+                &["annotation"],
+                __visitor,
+            )
         }
     }
 }
@@ -21992,7 +22169,12 @@ pub mod generated_code_info {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "Annotation",
+                    &["path", "sourceFile", "begin", "end", "semantic"],
+                    __visitor,
+                )
             }
         }
     }

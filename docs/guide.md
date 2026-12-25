@@ -1789,9 +1789,11 @@ relative to the owned form: extension fields are not included in view JSON outpu
 
 For human-readable input, generated oneof messages normally use `deserialize_any` so the visitor can reject a scalar or a null YAML sequence item without echoing its value. A human-readable carrier that only supports typed map requests may be incompatible. Binary carriers receive a typed map request.
 
-The serde impls are for JSON and formats like it, such as YAML. A format that
-stores a struct as a plain sequence of values, such as `bincode`, can't read a
-generated message back. Use the protobuf binary format there.
+The fork preserves positional binary input for ordinary messages when a
+non-human-readable Serde format supplies every field in declaration order.
+This covers previously supported Postcard inputs. Skipped defaults, oneofs,
+extensions and cleanup-enabled messages do not have this guarantee. Use
+protobuf binary encoding for reliable message round trips.
 
 For untrusted JSON input, prefer `DecodeOptions::decode_json_from_slice` or
 `DecodeOptions::decode_json_from_str` (on `std`), which enforce

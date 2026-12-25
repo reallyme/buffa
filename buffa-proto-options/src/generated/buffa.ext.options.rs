@@ -697,7 +697,12 @@ impl<'de> ::serde::Deserialize<'de> for FileOptions {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "FileOptions",
+                &["adapters"],
+                __visitor,
+            )
         }
     }
 }
@@ -1003,7 +1008,12 @@ impl<'de> ::serde::Deserialize<'de> for MessageOptions {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "MessageOptions",
+                &[],
+                __visitor,
+            )
         }
     }
 }
@@ -1309,7 +1319,12 @@ impl<'de> ::serde::Deserialize<'de> for FieldOptions {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "FieldOptions",
+                &[],
+                __visitor,
+            )
         }
     }
 }
@@ -1615,7 +1630,12 @@ impl<'de> ::serde::Deserialize<'de> for OneofOptions {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "OneofOptions",
+                &[],
+                __visitor,
+            )
         }
     }
 }
@@ -1921,7 +1941,12 @@ impl<'de> ::serde::Deserialize<'de> for EnumOptions {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "EnumOptions",
+                &[],
+                __visitor,
+            )
         }
     }
 }
@@ -2227,7 +2252,12 @@ impl<'de> ::serde::Deserialize<'de> for EnumValueOptions {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "EnumValueOptions",
+                &[],
+                __visitor,
+            )
         }
     }
 }
@@ -2856,7 +2886,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeAdapters {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeAdapters",
+                &["version", "selectors", "payloads", "borrowed", "ports"],
+                __visitor,
+            )
         }
     }
 }
@@ -3241,7 +3276,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeErrorMapping {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeErrorMapping",
+                &["rustType", "value"],
+                __visitor,
+            )
         }
     }
 }
@@ -3628,7 +3668,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeWireEnum {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeWireEnum",
+                &["source", "rustType"],
+                __visitor,
+            )
         }
     }
 }
@@ -4126,7 +4171,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeSelectorVariant {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeSelectorVariant",
+                &["source", "name", "aliases", "identifier"],
+                __visitor,
+            )
         }
     }
 }
@@ -4509,7 +4559,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeNormalization {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeNormalization",
+                &["source", "target"],
+                __visitor,
+            )
         }
     }
 }
@@ -5000,7 +5055,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeLegacySelector {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeLegacySelector",
+                &["wire", "normalizations", "rejected"],
+                __visitor,
+            )
         }
     }
 }
@@ -5888,7 +5948,23 @@ impl<'de> ::serde::Deserialize<'de> for NativeClosedSelector {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeClosedSelector",
+                &[
+                    "file",
+                    "name",
+                    "wire",
+                    "error",
+                    "nonExhaustive",
+                    "variants",
+                    "normalizations",
+                    "rejected",
+                    "legacy",
+                    "identifierError",
+                ],
+                __visitor,
+            )
         }
     }
 }
@@ -6289,7 +6365,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeFieldSource {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeFieldSource",
+                &["message", "path"],
+                __visitor,
+            )
         }
     }
 }
@@ -6791,7 +6872,12 @@ impl<'de> ::serde::Deserialize<'de> for NativePayloadType {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativePayloadType",
+                &["kind", "source", "rustType"],
+                __visitor,
+            )
         }
     }
 }
@@ -7259,7 +7345,12 @@ impl<'de> ::serde::Deserialize<'de> for NativePayloadField {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativePayloadField",
+                &["name", "source", "representation"],
+                __visitor,
+            )
         }
     }
 }
@@ -7759,7 +7850,12 @@ impl<'de> ::serde::Deserialize<'de> for NativePayload {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativePayload",
+                &["kind", "fields", "port"],
+                __visitor,
+            )
         }
     }
 }
@@ -8214,7 +8310,12 @@ impl<'de> ::serde::Deserialize<'de> for NativePayloadVariant {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativePayloadVariant",
+                &["name", "cases", "payload"],
+                __visitor,
+            )
         }
     }
 }
@@ -8698,7 +8799,12 @@ impl<'de> ::serde::Deserialize<'de> for NativePayloadSelector {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativePayloadSelector",
+                &["file", "name", "source", "variants"],
+                __visitor,
+            )
         }
     }
 }
@@ -9258,7 +9364,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeBorrowedSource {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeBorrowedSource",
+                &["kind", "source", "message", "name"],
+                __visitor,
+            )
         }
     }
 }
@@ -9766,7 +9877,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeBorrowedAdapter {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeBorrowedAdapter",
+                &["file", "name", "source", "variants"],
+                __visitor,
+            )
         }
     }
 }
@@ -10151,7 +10267,12 @@ impl<'de> ::serde::Deserialize<'de> for NativeCapabilityPort {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "NativeCapabilityPort",
+                &["name", "rustTrait"],
+                __visitor,
+            )
         }
     }
 }

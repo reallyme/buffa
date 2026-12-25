@@ -455,6 +455,82 @@ pub fn discard_rejected_bytes(bytes: alloc::vec::Vec<u8>) {
     drop(bytes);
 }
 
+/// Preserve struct decoding for non-human-readable Serde formats. Only
+/// ordinary messages have a fixed sequence of fields. Flattened oneofs and
+/// extensions use the map representation instead.
+#[doc(hidden)]
+pub fn deserialize_binary_struct<'de, D, V>(
+    d: D,
+    name: &'static str,
+    fields: &'static [&'static str],
+    visitor: V,
+) -> Result<V::Value, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    V: serde::de::Visitor<'de>,
+{
+    struct BinaryVisitor<V> {
+        fields: &'static [&'static str],
+        visitor: V,
+    }
+
+    impl<'de, V: serde::de::Visitor<'de>> serde::de::Visitor<'de> for BinaryVisitor<V> {
+        type Value = V::Value;
+
+        fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            self.visitor.expecting(f)
+        }
+
+        fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+            self.visitor.visit_map(map)
+        }
+
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+            // Supply only schema keys. Values still pass directly through the
+            // generated in-place seeds, including nesting and memory charges.
+            self.visitor.visit_map(PositionalFields {
+                keys: self.fields.iter(),
+                seq,
+            })
+        }
+    }
+
+    struct PositionalFields<A> {
+        keys: core::slice::Iter<'static, &'static str>,
+        seq: A,
+    }
+
+    impl<'de, A: serde::de::SeqAccess<'de>> serde::de::MapAccess<'de> for PositionalFields<A> {
+        type Error = A::Error;
+
+        fn next_key_seed<K: serde::de::DeserializeSeed<'de>>(
+            &mut self,
+            seed: K,
+        ) -> Result<Option<K::Value>, A::Error> {
+            match self.keys.next() {
+                Some(key) => seed
+                    .deserialize(serde::de::value::BorrowedStrDeserializer::new(key))
+                    .map(Some),
+                None if self.seq.size_hint().is_some_and(|left| left > 0) => Err(
+                    serde::de::Error::custom("unexpected trailing message fields"),
+                ),
+                None => Ok(None),
+            }
+        }
+
+        fn next_value_seed<S: serde::de::DeserializeSeed<'de>>(
+            &mut self,
+            seed: S,
+        ) -> Result<S::Value, A::Error> {
+            self.seq
+                .next_element_seed(seed)?
+                .ok_or_else(|| serde::de::Error::custom("missing positional message field"))
+        }
+    }
+
+    d.deserialize_struct(name, fields, BinaryVisitor { fields, visitor })
+}
+
 /// `DeserializeSeed` for a JSON object key string whose wrong-kind errors
 /// name the kind without quoting the rejected key value.
 #[doc(hidden)]

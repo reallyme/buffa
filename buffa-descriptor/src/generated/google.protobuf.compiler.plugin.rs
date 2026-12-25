@@ -394,7 +394,12 @@ impl<'de> ::serde::Deserialize<'de> for Version {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "Version",
+                &["major", "minor", "patch", "suffix"],
+                __visitor,
+            )
         }
     }
 }
@@ -949,7 +954,18 @@ impl<'de> ::serde::Deserialize<'de> for CodeGeneratorRequest {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "CodeGeneratorRequest",
+                &[
+                    "fileToGenerate",
+                    "parameter",
+                    "protoFile",
+                    "sourceFileDescriptors",
+                    "compilerVersion",
+                ],
+                __visitor,
+            )
         }
     }
 }
@@ -1472,7 +1488,18 @@ impl<'de> ::serde::Deserialize<'de> for CodeGeneratorResponse {
         if d.is_human_readable() {
             d.deserialize_any(__visitor)
         } else {
-            d.deserialize_map(__visitor)
+            ::buffa::json_helpers::deserialize_binary_struct(
+                d,
+                "CodeGeneratorResponse",
+                &[
+                    "error",
+                    "supportedFeatures",
+                    "minimumEdition",
+                    "maximumEdition",
+                    "file",
+                ],
+                __visitor,
+            )
         }
     }
 }
@@ -2101,7 +2128,12 @@ pub mod code_generator_response {
             if d.is_human_readable() {
                 d.deserialize_any(__visitor)
             } else {
-                d.deserialize_map(__visitor)
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d,
+                    "File",
+                    &["name", "insertionPoint", "content", "generatedCodeInfo"],
+                    __visitor,
+                )
             }
         }
     }

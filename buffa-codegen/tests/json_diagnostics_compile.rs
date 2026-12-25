@@ -30,6 +30,16 @@ fn generated_diagnostics_preserve_downstream_encodings() {
     )
     .unwrap();
     fs::write(
+        temp.path().join("proto/range.proto"),
+        r#"syntax = "proto2";
+           package compat;
+           message WithRange {
+             optional bool enabled = 1;
+             extensions 100 to 199;
+           }"#,
+    )
+    .unwrap();
+    fs::write(
         temp.path().join("build.rs"),
         include_str!("fixtures/json_diagnostics/build.rs"),
     )

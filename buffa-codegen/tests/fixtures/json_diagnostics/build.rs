@@ -1,6 +1,6 @@
 fn main() {
     buffa_build::Config::new()
-        .files(&["proto/compat.proto"])
+        .files(&["proto/compat.proto", "proto/range.proto"])
         .includes(&["proto"])
         .generate_views(false)
         .generate_json(true)

@@ -48,6 +48,25 @@ fn optional_native_postcard() {
     });
 }
 #[test]
+fn range_without_preserved_extensions_keeps_struct_layout() {
+    roundtrip(WithRange {
+        enabled: Some(true),
+    });
+}
+
+#[test]
+fn positional_messages_reject_truncation_and_json_sequences() {
+    let bytes = postcard::to_allocvec(&Optional {
+        flag: Some(true),
+        text: Some("sample".into()),
+    }).unwrap();
+    for end in 0..bytes.len() {
+        assert!(postcard::from_bytes::<Optional>(&bytes[..end]).is_err());
+    }
+    assert!(serde_json::from_str::<Optional>(r#"[true,"sample"]"#).is_err());
+    assert!(serde_norway::from_str::<Optional>("[true, sample]").is_err());
+}
+#[test]
 fn custom_optional_roundtrip() {
     let v = CustomOptional {
         text: Some(Text("payload".into())),

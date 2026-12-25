@@ -1707,9 +1707,28 @@ fn generate_custom_deserialize(
             }
         }
     } else {
+        quote! { d.deserialize_any(__visitor) }
+    };
+
+    let deserialize_body = if guarded {
+        deserialize_body
+    } else {
+        // Before in-place decoding, ordinary messages derived Deserialize.
+        // Binary carriers can supply those structs in declaration order.
+        // Oneofs and extensions flatten into a map with no fixed layout.
+        let binary = if !ext_arm.is_empty() || msg.field.iter().any(is_real_oneof_member) {
+            quote! { d.deserialize_map(__visitor) }
+        } else {
+            let names = match_arms.iter().filter_map(|arm| arm.keys.first());
+            let name = name_ident.to_string();
+            quote! {
+                ::buffa::json_helpers::deserialize_binary_struct(
+                    d, #name, &[#(#names),*], __visitor,
+                )
+            }
+        };
         quote! {
-            if d.is_human_readable() { d.deserialize_any(__visitor) }
-            else { d.deserialize_map(__visitor) }
+            if d.is_human_readable() { #deserialize_body } else { #binary }
         }
     };
 
