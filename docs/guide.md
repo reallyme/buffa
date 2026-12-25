@@ -510,6 +510,30 @@ From a checked-out release, install with `cargo install --locked --path protoc-g
 
 For any prebuilt binaries offered separately, use only the [ReallyMe release](https://github.com/reallyme/buffa/releases) for the matching version and verify its published checksums. The upstream Homebrew formula and hosted plugin do not install this fork.
 
+For a binary built by dispatching the release workflow from `main`, verify
+the artifact against the exact workflow identity before running it. For example,
+with the Linux x86-64 assets and their corresponding signatures and certificates
+in the current directory, run the following in Bash.
+
+```bash
+set -euo pipefail
+tag=reallyme-v0.1.6
+identity=https://github.com/reallyme/buffa/.github/workflows/release.yml@refs/heads/main
+for plugin in protoc-gen-reallyme-buffa protoc-gen-reallyme-buffa-packaging; do
+  binary="${plugin}-${tag}-linux-x86_64"
+  gh attestation verify "$binary" --repo reallyme/buffa --cert-identity "$identity"
+  cosign verify-blob --certificate "$binary.pem" --signature "$binary.sig" \
+    --certificate-identity "$identity" \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com "$binary"
+done
+```
+
+The dispatch ref identifies the workflow that signed the assets. The workflow
+separately checks the requested release tag, package version and published
+release before building from the tag's commit. Confirm the intended tag in
+the release run. If it was dispatched from an approved tag, use that exact
+`refs/tags/...` identity instead of `refs/heads/main`.
+
 ### Using buf
 
 [buf](https://buf.build/docs/cli/) is the recommended way to invoke the plugins. It has a built-in protobuf compiler and handles dependency management, so no separate `protoc` install is needed.

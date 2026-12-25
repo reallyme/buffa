@@ -113,8 +113,9 @@ jobs:
       # fails with E0463 (this bit the v0.7.1 darwin-x86_64 job). Keep in
       # sync with rust-toolchain.toml and ci.yml; bump together.
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@d5e4d57b030548f435d0befec15ff413a2c60eff # 1.100.0 (sha-pinned)
+        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # master (sha-pinned)
         with:
+          toolchain: 1.100.0
           targets: ${{ matrix.target }}
 
       # musl cross-compilation tools for Linux targets.
@@ -196,7 +197,10 @@ jobs:
 
       # GitHub-native signed SLSA provenance. Stored in the GitHub
       # attestation API, verifiable without downloading sig/pem:
-      #   gh attestation verify <binary> --repo <owner>/buffa
+      # For a dispatch from main, verify the workflow identity separately
+      # from the release tag checked by the verify job.
+      #   gh attestation verify "$binary" --repo reallyme/buffa \
+      #     --cert-identity https://github.com/reallyme/buffa/.github/workflows/release.yml@refs/heads/main
       #
       # Runs before cosign so the glob matches only the binaries.
       - name: Attest build provenance
@@ -227,8 +231,9 @@ jobs:
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null
           for file in artifacts/"${BINARY_PREFIX}"-* artifacts/checksums-sha256.txt; do
             asset_name="${file##*/}"
-            if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-                --json assets --jq '.assets[].name' | grep -Fxq "$asset_name"; then
+            assets=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+                --json assets --jq '.assets[].name')
+            if ! grep -Fxq -- "$asset_name" <<< "$assets"; then
               gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "$file"
             fi
           done
