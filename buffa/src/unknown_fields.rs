@@ -52,7 +52,8 @@ impl UnknownFields {
     ///
     /// `Vec` would make room for four, which costs the most memory in input
     /// made of many groups with one field each.
-    pub(crate) fn push_compact(&mut self, field: UnknownField) {
+    #[doc(hidden)]
+    pub fn push_compact(&mut self, field: UnknownField) {
         if self.fields.is_empty() {
             self.fields.reserve_exact(1);
         }
@@ -108,38 +109,34 @@ impl UnknownFields {
     /// Returns [`DecodeError`](crate::DecodeError) if `data` contains a
     /// malformed tag, truncated field, or exceeds the recursion limit or
     /// unknown-field limit.
-    pub fn decode_from_slice(mut data: &[u8]) -> Result<Self, crate::DecodeError> {
-        use crate::encoding::{decode_unknown_field, Tag};
-        use crate::message::{DecodeContext, DEFAULT_UNKNOWN_FIELD_LIMIT, RECURSION_LIMIT};
-        let limit = core::cell::Cell::new(DEFAULT_UNKNOWN_FIELD_LIMIT);
-        let ctx = DecodeContext::new(RECURSION_LIMIT, &limit);
-        let mut out = Self::new();
-        while !data.is_empty() {
-            let tag = Tag::decode(&mut data)?;
-            out.push(decode_unknown_field(tag, &mut data, ctx)?);
-        }
-        Ok(out)
+    pub fn decode_from_slice(data: &[u8]) -> Result<Self, crate::DecodeError> {
+        let limit = core::cell::Cell::new(crate::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        Self::decode_with_context(
+            data,
+            crate::DecodeContext::new(crate::RECURSION_LIMIT, &limit),
+        )
     }
 
-    /// Decode freshly self-encoded message bytes without enforcing the
-    /// untrusted-input unknown-field count cap, while still enforcing
-    /// [`RECURSION_LIMIT`](crate::message::RECURSION_LIMIT) minus one level
-    /// for the enclosing `UnknownFieldData::Group` wrapper.
+    /// Like [`decode_from_slice`](Self::decode_from_slice), but as the fields
+    /// of a group, which takes a level and a slot of `field_limit` itself.
     ///
-    /// Used by `GroupCodec::try_encode` on bytes just produced by
-    /// `Message::try_encode_to_vec`, so valid large in-memory messages (for
-    /// example >1,000,000 unpacked repeated records) can be converted into
-    /// `UnknownFieldData::Group`, while groups nested too deeply to be
-    /// decoded back safely (including the outer group level) are rejected
-    /// instead of stored.
-    pub(crate) fn decode_from_slice_unbounded(mut data: &[u8]) -> Result<Self, crate::DecodeError> {
+    /// What this accepts, a default decode of the message around the group
+    /// accepts too, if `field_limit` is the default and the message has no
+    /// other unknown fields.
+    pub(crate) fn decode_in_group(
+        data: &[u8],
+        field_limit: &core::cell::Cell<usize>,
+    ) -> Result<Self, crate::DecodeError> {
+        let ctx = crate::DecodeContext::new(crate::RECURSION_LIMIT, field_limit);
+        ctx.register_unknown_field()?;
+        Self::decode_with_context(data, ctx.descend()?)
+    }
+
+    fn decode_with_context(
+        mut data: &[u8],
+        ctx: crate::DecodeContext<'_>,
+    ) -> Result<Self, crate::DecodeError> {
         use crate::encoding::{decode_unknown_field, Tag};
-        use crate::message::{DecodeContext, RECURSION_LIMIT};
-        let limit = core::cell::Cell::new(usize::MAX);
-        // Reserve 1 level for the outer `UnknownFieldData::Group` wrapper
-        // that `GroupCodec` creates around `out`, so anything accepted here
-        // stays within `RECURSION_LIMIT` when re-encoded and decoded back.
-        let ctx = DecodeContext::new(RECURSION_LIMIT.saturating_sub(1), &limit);
         let mut out = Self::new();
         while !data.is_empty() {
             let tag = Tag::decode(&mut data)?;
@@ -234,7 +231,7 @@ pub enum UnknownFieldData {
 }
 
 impl UnknownFieldData {
-    fn wire_type_value(&self) -> u64 {
+    pub(crate) fn wire_type_value(&self) -> u64 {
         match self {
             Self::Varint(_) => 0,
             Self::Fixed64(_) => 1,

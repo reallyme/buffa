@@ -833,6 +833,8 @@ tasks:
       - rustup target add thumbv7em-none-eabihf
       - cargo check -p reallyme-buffa --no-default-features
       - cargo test -p reallyme-buffa --no-default-features --features json --test nostd_json_options
+      - cargo test -p reallyme-buffa --no-default-features --features text --test nostd_text_expansion
+      - cargo test -p reallyme-buffa-types --no-default-features --features json --test nostd_json_expansion
       - cargo check -p reallyme-buffa --no-default-features --target thumbv7em-none-eabihf
       - cargo check -p reallyme-buffa-types --no-default-features
       - cargo check -p reallyme-buffa-types --no-default-features --features chrono

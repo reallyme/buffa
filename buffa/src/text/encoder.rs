@@ -15,7 +15,7 @@
 use core::fmt::Write;
 
 use super::string::{escape_bytes, escape_str};
-use crate::type_registry::MAX_ANY_EXPANSION_DEPTH;
+use crate::type_registry::MAX_OWN_EXPANSION_DEPTH;
 use crate::unknown_fields::{UnknownFieldData, UnknownFields};
 
 /// Depth cap for heuristically parsing length-delimited unknown fields as
@@ -55,8 +55,8 @@ pub struct TextEncoder<'a> {
     w: &'a mut dyn Write,
     depth: u32,
     /// Nesting depth of `Any` and extension expansions on the current path,
-    /// bounded by [`MAX_ANY_EXPANSION_DEPTH`]. Separate from `depth`, which counts
-    /// textproto braces for indentation and is not a bound.
+    /// bounded by [`MAX_OWN_EXPANSION_DEPTH`]. Separate from `depth`, which
+    /// counts textproto braces for indentation and is not a bound.
     expansion_depth: u32,
     pretty: bool,
     emit_unknown: bool,
@@ -73,7 +73,7 @@ pub struct TextEncoder<'a> {
     /// when an `Any` payload decode exceeds the remaining depth budget, so
     /// [`try_write_any_expanded`](Self::try_write_any_expanded) discards the
     /// staged expansion and falls back losslessly to `type_url`/`value`.
-    any_expansion_aborted: bool,
+    any_expansion_aborted: Option<bool>,
 }
 
 impl<'a> TextEncoder<'a> {
@@ -87,7 +87,7 @@ impl<'a> TextEncoder<'a> {
             emit_unknown: false,
             last: Last::Open,
             ext_name: None,
-            any_expansion_aborted: false,
+            any_expansion_aborted: None,
         }
     }
 
@@ -102,7 +102,7 @@ impl<'a> TextEncoder<'a> {
             emit_unknown: false,
             last: Last::Open,
             ext_name: None,
-            any_expansion_aborted: false,
+            any_expansion_aborted: None,
         }
     }
 
@@ -302,19 +302,30 @@ impl<'a> TextEncoder<'a> {
     /// [`try_write_any_expanded`](Self::try_write_any_expanded) to fall back
     /// losslessly to the raw `type_url`/`value` form.
     #[inline]
-    pub(crate) fn mark_any_expansion_aborted(&mut self) {
-        self.any_expansion_aborted = true;
+    pub(crate) fn mark_any_expansion_aborted(&mut self, bytes: &[u8]) -> core::fmt::Result {
+        if let Some(aborted) = &mut self.any_expansion_aborted {
+            *aborted = true;
+            Ok(())
+        } else {
+            // A direct registry call has already emitted its field name.
+            self.write_bytes(bytes)
+        }
     }
 
     /// Write `[type_url] { fields }` when the registry has an entry for
     /// `type_url` or for its message full name; otherwise write nothing and
-    /// return `false`.
+    /// return `false`. Also return `false` if decoding `value` exceeds a default
+    /// limit of [`DecodeOptions`](crate::DecodeOptions). The element-memory
+    /// limit is larger here for a large `value`: 32 bytes for each encoded byte,
+    /// but at least
+    /// [`DEFAULT_ELEMENT_MEMORY_LIMIT`](crate::DEFAULT_ELEMENT_MEMORY_LIMIT) and at
+    /// most 256 MiB. Inside another `Any` or extension it is the default.
     ///
     /// `true` means the expanded form was written — the caller skips its
     /// vanilla `type_url: "..." value: "..."` fallback. `false` means
     /// nothing was written — the caller should fall through. Returns
     /// `Ok(false)` when `type_url` is unregistered, contains unsafe bracket
-    /// bytes, or expanding it would exceed [`MAX_ANY_EXPANSION_DEPTH`].
+    /// bytes, or expanding it would exceed [`MAX_OWN_EXPANSION_DEPTH`].
     ///
     /// The URL is written between the brackets as given, with no escaping,
     /// so it is expanded only when it is made of ASCII letters, digits and
@@ -345,7 +356,7 @@ impl<'a> TextEncoder<'a> {
         // An `Any` whose payload is another `Any` re-enters here through the
         // registered encoder. Past the cap, fall back to the vanilla
         // `type_url`/`value` form: still valid textproto, and finite.
-        if self.depth >= crate::RECURSION_LIMIT || self.expansion_depth >= MAX_ANY_EXPANSION_DEPTH {
+        if self.depth >= crate::RECURSION_LIMIT || self.expansion_depth >= MAX_OWN_EXPANSION_DEPTH {
             return Ok(false);
         }
         // Defer emitting the separator and `[type_url]` header until the entry
@@ -423,14 +434,14 @@ impl<'a> TextEncoder<'a> {
                 emit_unknown: self.emit_unknown,
                 last: Last::Name,
                 ext_name: None,
-                any_expansion_aborted: false,
+                any_expansion_aborted: Some(false),
             };
             let res = (entry.text_encode)(value, &mut child);
             (res, child.any_expansion_aborted, child.last)
         };
         let header_written = lazy.header_written;
         res?;
-        if aborted && !header_written {
+        if aborted == Some(true) && !header_written {
             return Ok(false);
         }
         if !header_written {
@@ -445,13 +456,20 @@ impl<'a> TextEncoder<'a> {
         Ok(true)
     }
 
+    pub(crate) fn is_outermost_expansion(&self) -> bool {
+        self.expansion_depth <= 1
+    }
+
     /// Write registered extensions from `fields` as `[full_name] { ... }`
     /// entries: one entry per extension, or one per element for a repeated
     /// message or group extension.
     /// Unregistered field numbers are left for the caller's
     /// [`write_unknown_fields`](Self::write_unknown_fields) (debug-only,
-    /// default off). An extension nested past [`MAX_ANY_EXPANSION_DEPTH`] is
-    /// written with an empty body.
+    /// default off). An extension nested more than 10 expansions deep, or one
+    /// that exceeds the element-memory limit, is written as a bytes literal of
+    /// its records in wire format, `[full_name]: "..."`. That keeps the data,
+    /// and a parser rejects it, because it is not a message or is nested too
+    /// deep.
     ///
     /// Called by generated `encode_text` on messages with extension ranges.
     /// Never a no-op in the way `write_unknown_fields` is — extensions in
@@ -485,9 +503,9 @@ impl<'a> TextEncoder<'a> {
             };
             self.write_extension_name(entry.full_name)?;
             if self.depth >= crate::RECURSION_LIMIT
-                || self.expansion_depth >= MAX_ANY_EXPANSION_DEPTH
+                || self.expansion_depth >= MAX_OWN_EXPANSION_DEPTH
             {
-                self.write_map_entry(|_| Ok(()))?;
+                self.write_extension_records(uf.number, fields)?;
                 continue;
             }
             self.ext_name = Some(entry.full_name);
@@ -498,6 +516,33 @@ impl<'a> TextEncoder<'a> {
             r?;
         }
         Ok(())
+    }
+
+    /// Write the records of extension `number` in wire format as one bytes
+    /// literal, after its name.
+    pub(crate) fn write_extension_records(
+        &mut self,
+        number: u32,
+        fields: &UnknownFields,
+    ) -> core::fmt::Result {
+        let matching = fields.iter().filter(|record| record.number == number);
+        // Reserve once so growth cannot leave a copy of an earlier record.
+        let len = matching.clone().try_fold(0usize, |total, record| {
+            total
+                .checked_add(record.encoded_len())
+                .ok_or(core::fmt::Error)
+        })?;
+        let mut records = alloc::vec::Vec::new();
+        records
+            .try_reserve_exact(len)
+            .map_err(|_| core::fmt::Error)?;
+        #[cfg(feature = "zeroize")]
+        let mut records = zeroize::Zeroizing::new(records);
+        let output: &mut alloc::vec::Vec<u8> = &mut records;
+        for record in matching {
+            record.write_to(output);
+        }
+        self.write_bytes(&records)
     }
 
     /// Write a message's preserved unknown fields by field number.
@@ -1213,7 +1258,7 @@ mod tests {
         let mut s = String::new();
         {
             let mut enc = TextEncoder::new(&mut s);
-            enc.expansion_depth = MAX_ANY_EXPANSION_DEPTH;
+            enc.expansion_depth = MAX_OWN_EXPANSION_DEPTH;
             // Must return Ok(()) (leaving enclosing braces balanced) and emit nothing.
             enc.write_extension_fields("test.Extendee", &fields)
                 .expect("depth cap must stop expanding cleanly without fmt::Error");

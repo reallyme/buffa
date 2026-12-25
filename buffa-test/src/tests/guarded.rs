@@ -86,8 +86,9 @@ fn singular_optional_oneof_and_map_replacements_preserve_wire_semantics() {
     assert_eq!(&*value.key, b"new");
     assert_eq!(&*value.identity, "new-name");
     assert_eq!(value.credential, replacement.credential);
+    assert!(serde_json::from_str::<Credentials>(r#"{"key":"b2xk","key":"bmV3"}"#).is_err());
     let decoded = serde_json::from_str::<Credentials>(
-        r#"{"key":"b2xk","key":"bmV3","keys":{"same":"b2xk","same":"bmV3"}}"#,
+        r#"{"key":"bmV3","keys":{"same":"b2xk","same":"bmV3"}}"#,
     )
     .unwrap();
     assert_eq!(&*decoded.key, b"new");

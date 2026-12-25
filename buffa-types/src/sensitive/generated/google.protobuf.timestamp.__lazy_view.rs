@@ -19,9 +19,9 @@ impl<'a> ::core::ops::Drop for TimestampLazyView<'a> {
  [`::buffa::LazyMessageView`] for the deferred-validation contract;
  the eager, whole-tree-validated counterpart is named `TimestampView`.
 
- Oneof variants, map values, groups, and extern-typed fields (e.g.
- well-known types) hold eagerly-decoded `TimestampView`-family
- types; only singular/repeated message fields defer.
+ Map values, groups, and extern-typed fields (e.g. well-known types)
+ hold eagerly-decoded `TimestampView`-family types; only
+ singular/repeated message fields and oneof message variants defer.
 
  # Examples
 
