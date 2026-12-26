@@ -6,9 +6,9 @@ edition = "2021"
 publish = false
 
 [dependencies]
-buffa = { package = "reallyme-buffa", path = "../../buffa", version = "=0.1.6", features = ["json"] }
+buffa = { package = "reallyme-buffa", path = "../../buffa", version = "=0.1.7", features = ["json"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 
 [build-dependencies]
-buffa-build = { package = "reallyme-buffa-build", path = "../../buffa-build", version = "=0.1.6" }
+buffa-build = { package = "reallyme-buffa-build", path = "../../buffa-build", version = "=0.1.7" }

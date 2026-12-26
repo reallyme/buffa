@@ -7,6 +7,31 @@ Versioning is independent of upstream. Compatible updates increment the patch ve
 
 Release 0.1.3 is an explicit exception to patch compatibility: it raises the MSRV to Rust 1.100, changes external integration lines, and removes ordinary owned-view wrappers for messages that opt into cleanup. Its Breaking changes section records the required migration.
 
+Releases 0.1.6 and 0.1.7 also include compatibility exceptions. Review their migration notes before updating generated code.
+
+## [0.1.7] - 2026-12-25
+
+This release integrates upstream Buffa 0.10.0 at `bf467e179bb722669e35b3a8d207e0d32c7f16e0` through ReallyMe commit `42873a9ea409c9b0366a80e47280f685521419fa`. Update the runtime and generators together and regenerate all bindings. Rust 1.100 remains the minimum supported version.
+
+### Compatibility and migration
+
+This patch includes changes to decoding behavior. Review these before upgrading applications that validate untrusted messages.
+
+- A known field with an unexpected wire type now follows unknown-field handling. Its previous or default value remains, and the input can be discarded if preservation is disabled. To reject mismatches in generated messages and views, set `buffa_build::Config::new().reject_wire_type_mismatch(true)` or pass `reject_wire_type_mismatch=true` to the plugin. This selects the unrolled codec. The setting does not cover extensions, well-known types or `DynamicMessage`.
+- Generated JSON parsing and text format limit nested `Any` and extension expansions to ten levels. JSON output also charges nested messages decoded from stored payloads. Without `std`, JSON output shares a limit of 100 across threads. Deep output can still exhaust a small stack.
+- Text output for an editions `DELIMITED` field whose type is declared outside the enclosing message now uses the field name. The default parser rejects the old type name. Generate with `.text_accept_delimited_type_names(true)` or `text_accept_delimited_type_names=true` to read legacy text while writing the new spelling.
+- JSON arrays and maps of open enums reject null elements. Deprecated oneof members can trigger new compiler warnings. Consumers that deny warnings can use `.deprecated_markers(false)` while migrating.
+- Serde input for ordinary messages again accepts complete positional structs from binary formats such as Postcard. Skipped defaults, oneofs, extensions and cleanup-enabled messages have no general positional round-trip guarantee. Human-readable oneof input checks the value kind and may be incompatible with carriers that accept only typed map requests.
+
+### Security and reliability
+
+- Clear partially populated guarded destinations after failed in-place JSON deserialization. Keep eager validation for cleanup-enabled oneof fields in lazy views and reject duplicate JSON fields, including a repeated key with a null value.
+- Account for boxed message allocations and text extension records. Reject group extension payloads that exceed decoding limits through the fallible setter.
+- Check `DynamicMessage::has_undecoded_fields()` before trusting a reflected snapshot. Fields that could not be decoded can remain in unknown storage.
+- Build release artifacts from committed files without checkout attribute transformations. The manual publication and attestation checks remain in place.
+
+[0.1.7]: https://github.com/reallyme/buffa/releases/tag/reallyme-v0.1.7
+
 ## [0.1.6] - 2026-12-21
 
 ### Added
